@@ -1,10 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
+import '../data/product_repository.dart';
+import '../data/sample_products.dart';
+import '../models/product.dart';
+import '../theme/app_theme.dart';
+import '../utils/category_icon.dart';
+import '../widgets/warranty_ring.dart';
 import 'profile_screen.dart';
 
-/// "Kasa" iskelet ekranı — alt gezinme ve ortada ekle butonu.
+/// Bu eşiğin altında/eşitinde olan ürünler "yaklaşan garanti" sayılır.
+const int upcomingWarrantyThresholdDays = 30;
+
+/// Geri sayım halkasında kırmızı gösterilecek eşik.
+const int ringDangerThresholdDays = 15;
+
+/// "Kasa" ekranı — alt gezinme ve ortada ekle butonu.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  final ProductRepository repository;
+
+  const HomeScreen({
+    super.key,
+    this.repository = const SampleProductRepository(),
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -26,11 +44,10 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final body = _selectedIndex == 0
-        ? const _VaultBody()
+        ? _VaultBody(repository: widget.repository)
         : const ProfileScreen();
 
     return Scaffold(
-      appBar: _selectedIndex == 0 ? AppBar(title: const Text('Mühür')) : null,
       body: SafeArea(child: body),
       floatingActionButton: FloatingActionButton(
         onPressed: _onAddPressed,
@@ -66,41 +83,341 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _VaultBody extends StatelessWidget {
-  const _VaultBody();
+class _VaultBody extends StatefulWidget {
+  final ProductRepository repository;
+
+  const _VaultBody({required this.repository});
+
+  @override
+  State<_VaultBody> createState() => _VaultBodyState();
+}
+
+class _VaultBodyState extends State<_VaultBody> {
+  late final Future<List<Product>> _future = widget.repository.fetchProducts();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.inventory_2_outlined,
-              size: 72,
-              color: theme.colorScheme.primary.withValues(alpha: 0.5),
+    return FutureBuilder<List<Product>>(
+      future: _future,
+      builder: (context, snapshot) {
+        final products = snapshot.data ?? const <Product>[];
+        return _VaultContent(products: products);
+      },
+    );
+  }
+}
+
+class _VaultContent extends StatelessWidget {
+  final List<Product> products;
+
+  const _VaultContent({required this.products});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MuhurColors.of(context);
+
+    final upcoming =
+        products
+            .where(
+              (p) =>
+                  p.remainingWarrantyDays >= 0 &&
+                  p.remainingWarrantyDays <= upcomingWarrantyThresholdDays,
+            )
+            .toList()
+          ..sort(
+            (a, b) =>
+                a.remainingWarrantyDays.compareTo(b.remainingWarrantyDays),
+          );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      children: [
+        const _TopBar(),
+        const SizedBox(height: 16),
+        if (upcoming.isNotEmpty) ...[
+          _WarningBanner(count: upcoming.length, colors: colors),
+          const SizedBox(height: 20),
+          _SectionLabel(text: 'YAKLAŞAN GARANTİLER', colors: colors),
+          const SizedBox(height: 10),
+          // Sabit yükseklik yerine SingleChildScrollView + Row: kartların
+          // yüksekliği içeriğe göre belirlenir, büyük textScaler'da taşmaz.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < upcoming.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 10),
+                  _WarrantyRingCard(product: upcoming[i], colors: colors),
+                ],
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              'Kasan boş — ilk faturanı ekle',
-              style: theme.textTheme.titleMedium,
-              textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 20),
+        ],
+        _SectionLabel(text: 'TÜM ÜRÜNLER · ${products.length}', colors: colors),
+        const SizedBox(height: 10),
+        for (final product in products) ...[
+          _ProductRow(product: product, colors: colors),
+          const SizedBox(height: 8),
+        ],
+      ],
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            'Mühür',
+            style: TextStyle(
+              color: AppPalette.primary,
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
             ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('yakında')));
-              },
-              icon: const Icon(Icons.add),
-              label: const Text('Fatura Ekle'),
-            ),
-          ],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
+        const SizedBox(width: 12),
+        const _Avatar(),
+      ],
+    );
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 28,
+      height: 28,
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppPalette.primary,
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          // Baş harf her zaman aynı boyutta kalsın — büyük textScaler'da
+          // halkayı taşırmasın.
+          child: MediaQuery.withNoTextScaling(
+            child: const Text(
+              'B',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+              maxLines: 1,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WarningBanner extends StatelessWidget {
+  final int count;
+  final MuhurColors colors;
+
+  const _WarningBanner({required this.count, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.warningBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.warningBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('⚠', style: TextStyle(color: colors.warningText, fontSize: 13)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$count ürünün garantisi $upcomingWarrantyThresholdDays gün '
+              'içinde bitiyor',
+              style: TextStyle(
+                color: colors.warningText,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+  final MuhurColors colors;
+
+  const _SectionLabel({required this.text, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        color: colors.sectionLabel,
+        fontSize: 11,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 0.8,
+      ),
+    );
+  }
+}
+
+class _WarrantyRingCard extends StatelessWidget {
+  final Product product;
+  final MuhurColors colors;
+
+  const _WarrantyRingCard({required this.product, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final remaining = product.remainingWarrantyDays;
+    final totalDays = product.warrantyEndDate
+        .difference(product.purchaseDate)
+        .inDays;
+    final ringColor = remaining < ringDangerThresholdDays
+        ? colors.ringRed
+        : colors.ringAmber;
+
+    return Container(
+      width: 128,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          WarrantyRing(
+            remainingDays: remaining,
+            totalWarrantyDays: totalDays,
+            ringColor: ringColor,
+            trackColor: colors.cardBorder,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            product.name,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${product.store} · ${product.purchaseDate.year}',
+            style: TextStyle(fontSize: 10.5, color: colors.sectionLabel),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProductRow extends StatelessWidget {
+  final Product product;
+  final MuhurColors colors;
+
+  const _ProductRow({required this.product, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final remaining = product.remainingWarrantyDays;
+    final bucket = dayBucketFor(remaining);
+    final priceText = NumberFormat.currency(
+      locale: 'tr_TR',
+      symbol: '₺',
+      decimalDigits: 0,
+    ).format(product.amountValue);
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.iconBoxBg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(
+              categoryIcon(product.categoryId),
+              size: 18,
+              color: AppPalette.primary,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  product.name,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${product.store} · $priceText',
+                  style: TextStyle(fontSize: 10.5, color: colors.sectionLabel),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: colors.chipBg(bucket),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              '$remaining gün',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: colors.chipText(bucket),
+              ),
+              maxLines: 1,
+            ),
+          ),
+        ],
       ),
     );
   }

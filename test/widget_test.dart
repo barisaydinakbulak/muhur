@@ -6,13 +6,14 @@ import 'package:muhur/screens/home_screen.dart';
 import 'package:muhur/theme/app_theme.dart';
 
 void main() {
-  testWidgets('Kasa ekranı boş durumu ve gezinmeyi gösterir', (
+  testWidgets('Kasa ekranı örnek ürünleri ve gezinmeyi gösterir', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const MuhurApp());
+    await tester.pump();
 
     expect(find.text('Mühür'), findsOneWidget);
-    expect(find.text('Kasan boş — ilk faturanı ekle'), findsOneWidget);
+    expect(find.textContaining('TÜM ÜRÜNLER ·'), findsOneWidget);
     expect(find.text('Kasa'), findsOneWidget);
     expect(find.text('Profil'), findsOneWidget);
 
