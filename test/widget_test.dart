@@ -1,29 +1,74 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:muhur/data/product_repository.dart';
+import 'package:muhur/data/sample_products.dart';
 import 'package:muhur/main.dart';
+import 'package:muhur/models/product.dart';
+import 'package:muhur/screens/add_product_screen.dart';
 import 'package:muhur/screens/home_screen.dart';
 import 'package:muhur/theme/app_theme.dart';
+
+class _FakeRepository implements ProductRepository {
+  final List<Product> products;
+  final List<Product> added = [];
+  final List<String> deleted = [];
+
+  _FakeRepository(this.products);
+
+  @override
+  Stream<List<Product>> watchProducts() => Stream.value(products);
+
+  @override
+  Future<void> addProduct(Product product) async {
+    added.add(product);
+    products.add(product);
+  }
+
+  @override
+  Future<void> deleteProduct(String id) async {
+    deleted.add(id);
+    products.removeWhere((p) => p.id == id);
+  }
+}
 
 void main() {
   testWidgets('Kasa ekranı örnek ürünleri ve gezinmeyi gösterir', (
     WidgetTester tester,
   ) async {
-    await tester.pumpWidget(const MuhurApp());
+    await tester.pumpWidget(
+      MuhurApp(home: const HomeScreen(repository: SampleProductRepository())),
+    );
     await tester.pump();
 
     expect(find.text('Mühür'), findsOneWidget);
     expect(find.textContaining('TÜM ÜRÜNLER ·'), findsOneWidget);
     expect(find.text('Kasa'), findsOneWidget);
     expect(find.text('Profil'), findsOneWidget);
+  });
+
+  testWidgets('FAB, Ürün Ekle ekranını kendi Scaffold\'uyla açar', (
+    WidgetTester tester,
+  ) async {
+    final repository = _FakeRepository([]);
+    await tester.pumpWidget(MuhurApp(home: HomeScreen(repository: repository)));
+    await tester.pump();
 
     await tester.tap(find.byIcon(Icons.add).first);
-    await tester.pump();
-    expect(find.text('yakında'), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AddProductScreen), findsOneWidget);
+    expect(find.text('Ürün Ekle'), findsOneWidget);
+    expect(find.text('Kasaya ekle'), findsOneWidget);
+    // Pushed screen'in kendi Scaffold'u olmalı (Material atası eksikse
+    // tema/stil gelmez).
+    expect(find.byType(Scaffold), findsWidgets);
   });
 
   testWidgets('Profil sekmesine geçilebiliyor', (WidgetTester tester) async {
-    await tester.pumpWidget(const MuhurApp());
+    await tester.pumpWidget(
+      MuhurApp(home: const HomeScreen(repository: SampleProductRepository())),
+    );
 
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
@@ -48,7 +93,9 @@ void main() {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-        child: const MuhurApp(),
+        child: MuhurApp(
+          home: const HomeScreen(repository: SampleProductRepository()),
+        ),
       ),
     );
 

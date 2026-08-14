@@ -7,6 +7,8 @@ import '../models/product.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_icon.dart';
 import '../widgets/warranty_ring.dart';
+import 'add_product_screen.dart';
+import 'product_detail_screen.dart';
 import 'profile_screen.dart';
 
 /// Bu eşiğin altında/eşitinde olan ürünler "yaklaşan garanti" sayılır.
@@ -31,10 +33,17 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
-  void _onAddPressed() {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('yakında')));
+  Future<void> _onAddPressed() async {
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AddProductScreen(repository: widget.repository),
+      ),
+    );
+    if (added == true && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Kasaya eklendi')));
+    }
   }
 
   void _onNavTap(int index) {
@@ -93,15 +102,15 @@ class _VaultBody extends StatefulWidget {
 }
 
 class _VaultBodyState extends State<_VaultBody> {
-  late final Future<List<Product>> _future = widget.repository.fetchProducts();
+  late final Stream<List<Product>> _stream = widget.repository.watchProducts();
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Product>>(
-      future: _future,
+    return StreamBuilder<List<Product>>(
+      stream: _stream,
       builder: (context, snapshot) {
         final products = snapshot.data ?? const <Product>[];
-        return _VaultContent(products: products);
+        return _VaultContent(products: products, repository: widget.repository);
       },
     );
   }
@@ -109,8 +118,9 @@ class _VaultBodyState extends State<_VaultBody> {
 
 class _VaultContent extends StatelessWidget {
   final List<Product> products;
+  final ProductRepository repository;
 
-  const _VaultContent({required this.products});
+  const _VaultContent({required this.products, required this.repository});
 
   @override
   Widget build(BuildContext context) {
@@ -157,11 +167,58 @@ class _VaultContent extends StatelessWidget {
         ],
         _SectionLabel(text: 'TÜM ÜRÜNLER · ${products.length}', colors: colors),
         const SizedBox(height: 10),
-        for (final product in products) ...[
-          _ProductRow(product: product, colors: colors),
-          const SizedBox(height: 8),
-        ],
+        if (products.isEmpty)
+          _EmptyState(colors: colors)
+        else
+          for (final product in products) ...[
+            _ProductRow(
+              product: product,
+              colors: colors,
+              repository: repository,
+            ),
+            const SizedBox(height: 8),
+          ],
       ],
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  final MuhurColors colors;
+
+  const _EmptyState({required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Column(
+        children: [
+          Icon(
+            Icons.inventory_2_outlined,
+            size: 36,
+            color: colors.sectionLabel,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Kasanız henüz boş',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Aşağıdaki + butonuna dokunarak ilk ürününüzü ekleyin.',
+            style: TextStyle(color: colors.sectionLabel, fontSize: 12.5),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -339,8 +396,13 @@ class _WarrantyRingCard extends StatelessWidget {
 class _ProductRow extends StatelessWidget {
   final Product product;
   final MuhurColors colors;
+  final ProductRepository repository;
 
-  const _ProductRow({required this.product, required this.colors});
+  const _ProductRow({
+    required this.product,
+    required this.colors,
+    required this.repository,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -352,72 +414,86 @@ class _ProductRow extends StatelessWidget {
       decimalDigits: 0,
     ).format(product.amountValue);
 
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.iconBoxBg,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              categoryIcon(product.categoryId),
-              size: 18,
-              color: AppPalette.primary,
-            ),
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) =>
+                ProductDetailScreen(product: product, repository: repository),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  product.name,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  '${product.store} · $priceText',
-                  style: TextStyle(fontSize: 10.5, color: colors.sectionLabel),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: colors.chipBg(bucket),
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              '$remaining gün',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: colors.chipText(bucket),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.iconBoxBg,
+                borderRadius: BorderRadius.circular(10),
               ),
-              maxLines: 1,
+              child: Icon(
+                categoryIcon(product.categoryId),
+                size: 18,
+                color: AppPalette.primary,
+              ),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    product.name,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${product.store} · $priceText',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: colors.sectionLabel,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: colors.chipBg(bucket),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                '$remaining gün',
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: colors.chipText(bucket),
+                ),
+                maxLines: 1,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

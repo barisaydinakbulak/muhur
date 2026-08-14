@@ -5,14 +5,28 @@ import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/data/sample_products.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/home_screen.dart';
+import 'package:muhur/screens/product_detail_screen.dart';
 import 'package:muhur/theme/app_theme.dart';
 
 class _FakeRepository implements ProductRepository {
   final List<Product> products;
-  const _FakeRepository(this.products);
+  final List<Product> added = [];
+  final List<String> deleted = [];
+
+  _FakeRepository(this.products);
 
   @override
-  Future<List<Product>> fetchProducts() async => products;
+  Stream<List<Product>> watchProducts() => Stream.value(products);
+
+  @override
+  Future<void> addProduct(Product product) async {
+    added.add(product);
+  }
+
+  @override
+  Future<void> deleteProduct(String id) async {
+    deleted.add(id);
+  }
 }
 
 /// [remainingWarrantyDays] tam olarak [remainingDays] gün çıkacak şekilde bir
@@ -119,6 +133,47 @@ void main() {
 
     expect(find.textContaining('₺32.499'), findsOneWidget);
   });
+
+  testWidgets('Koleksiyon boşsa boş-durum kartı gösterilir', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: HomeScreen(repository: _FakeRepository(const [])),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('TÜM ÜRÜNLER · 0'), findsOneWidget);
+    expect(find.text('Kasanız henüz boş'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Ürün satırına dokununca detay ekranı kendi Scaffold\'uyla açılır',
+    (tester) async {
+      final products = [
+        _product(
+          id: 'p1',
+          name: 'Test Ürün',
+          remainingDays: 200,
+          warrantyMonths: 12,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: HomeScreen(repository: _FakeRepository(products)),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('Test Ürün'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProductDetailScreen), findsOneWidget);
+      expect(find.byType(Scaffold), findsWidgets);
+    },
+  );
 
   testWidgets('Örnek veri deposu 360dp genişlikte, 1.3x textScaler ve koyu '
       'temada taşma olmadan render edilir', (tester) async {

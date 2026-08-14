@@ -108,10 +108,17 @@ final List<Product> sampleProducts = [
   ),
 ];
 
-/// [ProductRepository]'nin örnek veriyle çalışan uygulaması.
+/// [ProductRepository]'nin örnek veriyle çalışan uygulaması. Yalnız UI
+/// konseptini göstermek içindir; ekleme/silme işlemleri kalıcı değildir.
 class SampleProductRepository implements ProductRepository {
   const SampleProductRepository();
 
   @override
-  Future<List<Product>> fetchProducts() async => sampleProducts;
+  Stream<List<Product>> watchProducts() => Stream.value(sampleProducts);
+
+  @override
+  Future<void> addProduct(Product product) async {}
+
+  @override
+  Future<void> deleteProduct(String id) async {}
 }
