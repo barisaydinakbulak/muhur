@@ -1,7 +1,15 @@
 import '../models/product.dart';
 
-/// Kasadaki ürünleri sağlayan kaynağın arayüzü. Şimdilik [SampleProductRepository]
-/// örnek veri döner; ileride Firestore tabanlı bir uygulama bu arayüzü karşılar.
+/// Kasadaki ürünleri sağlayan kaynağın arayüzü.
+/// [SampleProductRepository] örnek veri döner; [FirestoreProductRepository]
+/// gerçek kullanıcı verisiyle Firestore üzerinden çalışır.
 abstract class ProductRepository {
-  Future<List<Product>> fetchProducts();
+  /// Aktif ürünleri canlı olarak akıtır.
+  Stream<List<Product>> watchProducts();
+
+  /// Yeni bir ürün ekler (ya da aynı id'ye sahip ürünü günceller).
+  Future<void> addProduct(Product product);
+
+  /// Ürünü kalıcı olarak siler.
+  Future<void> deleteProduct(String id);
 }

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "819096797194",
+    "project_id": "muhur-kasa",
+    "storage_bucket": "muhur-kasa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:819096797194:android:d79dcc8918aa5d7acb9ff3",
+        "android_client_info": {
+          "package_name": "com.kirpictures.muhur"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB34b4_fdIuw_pzz98lgCJWvczfM9Em9Sk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
