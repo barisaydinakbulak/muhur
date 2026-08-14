@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getStorage } from "firebase-admin/storage";
+import { logger } from "firebase-functions/v2";
 import { defineSecret } from "firebase-functions/params";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 
@@ -131,7 +132,8 @@ export const parseReceipt = onCall(
     }
 
     const contentBlock = buildContentBlock(mimeType, buffer.toString("base64"));
-    const client = new Anthropic({ apiKey: anthropicApiKey.value() });
+    // Yapıştırmadan gelebilecek satır sonu/boşluklara karşı koruma.
+    const client = new Anthropic({ apiKey: anthropicApiKey.value().trim() });
 
     try {
       let model: string = HAIKU_MODEL;
@@ -145,6 +147,27 @@ export const parseReceipt = onCall(
       return { ...result, model };
     } catch (error) {
       if (error instanceof HttpsError) throw error;
+      // Gerçek nedeni logla — istemciye anahtar/iç detay sızdırmadan ayır.
+      if (error instanceof Anthropic.APIError) {
+        logger.error("parseReceipt: Anthropic API hatası", {
+          status: error.status,
+          message: error.message,
+        });
+        if (error.status === 401) {
+          throw new HttpsError("internal", "AI servisi yapılandırma hatası (anahtar).");
+        }
+        if (error.status === 400 && /credit/i.test(error.message)) {
+          throw new HttpsError("resource-exhausted", "AI servisi kredisi yetersiz.");
+        }
+        if (error.status === 429) {
+          throw new HttpsError("resource-exhausted", "AI servisi yoğun, birazdan tekrar deneyin.");
+        }
+        throw new HttpsError("internal", `AI servisi hatası (${error.status}).`);
+      }
+      logger.error("parseReceipt: beklenmeyen hata", {
+        name: (error as Error)?.name,
+        message: (error as Error)?.message,
+      });
       throw new HttpsError("internal", "Fatura ayrıştırılamadı.");
     }
   }
