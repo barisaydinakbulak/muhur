@@ -1,0 +1,20 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Her kullanıcı yalnız kendi verisini okuyabilir/yazabilir.
+    // users/{uid}/** dışındaki her şey reddedilir. Yazmada dosya boyutu
+    // (<=15MB) ve içerik tipi (görüntü veya PDF) ile sınırlanır.
+    match /users/{uid}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      allow write: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.size <= 15 * 1024 * 1024
+        && (
+          request.resource.contentType.matches('image/.*') ||
+          request.resource.contentType == 'application/pdf'
+        );
+    }
+  }
+}

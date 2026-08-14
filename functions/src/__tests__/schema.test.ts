@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  CONFIDENCE_THRESHOLD,
+  DOCUMENT_TYPES,
+  PRODUCT_CATEGORIES,
+  isLowConfidence,
+  parseReceiptJsonSchema,
+} from "../schema";
+
+function confidence(overrides: Partial<Record<string, number>> = {}) {
+  return {
+    store: 0.9,
+    product_name: 0.9,
+    purchase_date: 0.9,
+    total_amount: 0.9,
+    ...overrides,
+  };
+}
+
+describe("isLowConfidence", () => {
+  it("tüm alanlar eşiğin üzerindeyse false döner", () => {
+    expect(isLowConfidence(confidence())).toBe(false);
+  });
+
+  it("store eşiğin altındaysa true döner", () => {
+    expect(isLowConfidence(confidence({ store: 0.5 }))).toBe(true);
+  });
+
+  it("product_name eşiğin altındaysa true döner", () => {
+    expect(isLowConfidence(confidence({ product_name: 0.69 }))).toBe(true);
+  });
+
+  it("purchase_date eşiğin altındaysa true döner", () => {
+    expect(isLowConfidence(confidence({ purchase_date: 0 }))).toBe(true);
+  });
+
+  it("total_amount eşiğin altındaysa true döner", () => {
+    expect(isLowConfidence(confidence({ total_amount: 0.699 }))).toBe(true);
+  });
+
+  it("eşiğin tam üzerindeki değer düşük confidence sayılmaz", () => {
+    expect(
+      isLowConfidence(confidence({ store: CONFIDENCE_THRESHOLD }))
+    ).toBe(false);
+  });
+
+  it("birden çok alan düşükse yine true döner", () => {
+    expect(
+      isLowConfidence(confidence({ store: 0.1, total_amount: 0.2 }))
+    ).toBe(true);
+  });
+});
+
+describe("parseReceiptJsonSchema", () => {
+  it("tüm üst düzey alanları required listeler", () => {
+    const props = Object.keys(parseReceiptJsonSchema.properties);
+    expect(parseReceiptJsonSchema.required).toEqual(props);
+  });
+
+  it("additionalProperties false'tur (üst düzey ve product/confidence)", () => {
+    expect(parseReceiptJsonSchema.additionalProperties).toBe(false);
+    expect(parseReceiptJsonSchema.properties.product.additionalProperties).toBe(
+      false
+    );
+    expect(
+      parseReceiptJsonSchema.properties.confidence.additionalProperties
+    ).toBe(false);
+  });
+
+  it("document_type enum'u DOCUMENT_TYPES ile eşleşir", () => {
+    expect(parseReceiptJsonSchema.properties.document_type.enum).toEqual([
+      ...DOCUMENT_TYPES,
+    ]);
+  });
+
+  it("category enum'u PRODUCT_CATEGORIES ile eşleşir", () => {
+    expect(parseReceiptJsonSchema.properties.category.enum).toEqual([
+      ...PRODUCT_CATEGORIES,
+    ]);
+  });
+
+  it("confidence alt alanları store/product_name/purchase_date/total_amount'tır", () => {
+    expect(
+      Object.keys(parseReceiptJsonSchema.properties.confidence.properties)
+    ).toEqual(["store", "product_name", "purchase_date", "total_amount"]);
+  });
+
+  it("product alt alanları name/brand/model/serial_number'dır", () => {
+    expect(
+      Object.keys(parseReceiptJsonSchema.properties.product.properties)
+    ).toEqual(["name", "brand", "model", "serial_number"]);
+  });
+});
