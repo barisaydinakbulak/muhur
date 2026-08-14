@@ -1,15 +1,25 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../data/product_repository.dart';
 import '../data/sample_products.dart';
 import '../models/product.dart';
+import '../services/receipt_intake_controller.dart';
+import '../services/receipt_parser.dart';
+import '../services/receipt_uploader.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_icon.dart';
 import '../widgets/warranty_ring.dart';
 import 'add_product_screen.dart';
 import 'product_detail_screen.dart';
 import 'profile_screen.dart';
+import 'receipt_scan_sheet.dart';
 
 /// Bu eşiğin altında/eşitinde olan ürünler "yaklaşan garanti" sayılır.
 const int upcomingWarrantyThresholdDays = 30;
@@ -21,9 +31,20 @@ const int ringDangerThresholdDays = 15;
 class HomeScreen extends StatefulWidget {
   final ProductRepository repository;
 
+  /// Fatura yüklemelerinin gideceği `users/{uid}/` dizini için mevcut
+  /// kullanıcının uid'i. `null` ise kamera/galeri/PDF taraması devre dışı
+  /// kalır ve kullanıcıya bilgi verilir (yalnızca "Elle ekle" çalışır).
+  final String? uid;
+
+  /// Testler için enjekte edilebilir; verilmezse Firebase Storage/Functions
+  /// üzerinden çalışan gerçek uygulama ilk kullanımda tembel oluşturulur.
+  final ReceiptIntakeController? receiptIntakeController;
+
   const HomeScreen({
     super.key,
     this.repository = const SampleProductRepository(),
+    this.uid,
+    this.receiptIntakeController,
   });
 
   @override
@@ -33,7 +54,26 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
+  late final ReceiptIntakeController _intakeController =
+      widget.receiptIntakeController ??
+      ReceiptIntakeController(
+        uploader: FirebaseReceiptUploader(),
+        parser: CloudFunctionsReceiptParser(),
+      );
+
   Future<void> _onAddPressed() async {
+    final choice = await showReceiptScanSheet(context);
+    if (choice == null || !mounted) return;
+
+    if (choice == ReceiptScanChoice.manual) {
+      await _openManualAdd();
+      return;
+    }
+
+    await _scanAndReview(choice);
+  }
+
+  Future<void> _openManualAdd() async {
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => AddProductScreen(repository: widget.repository),
@@ -43,6 +83,103 @@ class _HomeScreenState extends State<HomeScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Kasaya eklendi')));
+    }
+  }
+
+  Future<void> _scanAndReview(ReceiptScanChoice choice) async {
+    final uid = widget.uid;
+    if (uid == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Oturum bulunamadı. Lütfen tekrar deneyin.'),
+        ),
+      );
+      return;
+    }
+
+    File file;
+    String mimeType;
+    Uint8List? previewBytes;
+
+    try {
+      switch (choice) {
+        case ReceiptScanChoice.camera:
+        case ReceiptScanChoice.gallery:
+          final xfile = await ImagePicker().pickImage(
+            source: choice == ReceiptScanChoice.camera
+                ? ImageSource.camera
+                : ImageSource.gallery,
+            imageQuality: 90,
+          );
+          if (xfile == null || !mounted) return;
+          file = File(xfile.path);
+          mimeType = _imageMimeTypeForPath(xfile.path);
+          previewBytes = await file.readAsBytes();
+          break;
+        case ReceiptScanChoice.pdf:
+          final picked = await FilePicker.pickFile(
+            type: FileType.custom,
+            allowedExtensions: ['pdf'],
+          );
+          final path = picked?.path;
+          if (path == null || !mounted) return;
+          file = File(path);
+          mimeType = 'application/pdf';
+          break;
+        case ReceiptScanChoice.manual:
+          return; // showReceiptScanSheet zaten manual'ı burada ayırıyor.
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Dosya seçilemedi: $e')));
+      return;
+    }
+
+    if (!mounted) return;
+
+    final progress = ValueNotifier<double>(0);
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _UploadProgressDialog(progress: progress),
+      ),
+    );
+
+    try {
+      final intake = await _intakeController.processAndUpload(
+        uid: uid,
+        file: file,
+        mimeType: mimeType,
+        onUploadProgress: (p) => progress.value = p,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(); // İlerleme diyaloğunu kapat.
+
+      final added = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => AddProductScreen(
+            repository: widget.repository,
+            aiResult: intake.result,
+            receiptStoragePath: intake.storagePath,
+            receiptMimeType: mimeType,
+            previewImageBytes: previewBytes,
+          ),
+        ),
+      );
+      if (added == true && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Kasaya eklendi')));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context).pop(); // İlerleme diyaloğunu kapat.
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Fatura okunamadı: $e')));
     }
   }
 
@@ -86,6 +223,47 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// [path]'in uzantısına göre görüntü MIME tipini tahmin eder — varsayılan
+/// image/jpeg (kamera çekimleri genelde jpg/heic döner, sıkıştırma zaten
+/// JPEG'e çevirir).
+String _imageMimeTypeForPath(String path) {
+  final lower = path.toLowerCase();
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  return 'image/jpeg';
+}
+
+class _UploadProgressDialog extends StatelessWidget {
+  final ValueNotifier<double> progress;
+
+  const _UploadProgressDialog({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ValueListenableBuilder<double>(
+              valueListenable: progress,
+              builder: (context, value, _) {
+                return CircularProgressIndicator(
+                  value: value > 0 ? value : null,
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            const Text('Fatura okunuyor...'),
+          ],
         ),
       ),
     );

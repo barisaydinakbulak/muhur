@@ -4,16 +4,33 @@ import 'package:intl/intl.dart';
 
 import '../data/product_repository.dart';
 import '../models/category.dart';
+import '../models/parsed_receipt.dart';
 import '../models/product.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_icon.dart';
 
 /// FAB'dan açılan "Ürün Ekle" ekranı. Kendi [Scaffold]'u vardır — push
 /// edilen ekranlarda Material atası eksikse tema/stil gelmez.
+///
+/// [aiResult] verildiğinde ekran "AI Onay" moduna geçer: alanlar AI
+/// sonucuyla önceden doldurulur, düşük confidence'lı alanlar amber kenarlıkla
+/// vurgulanır ve üstte belge önizlemesi + "Fatura okundu — {model}" şeridi
+/// gösterilir.
 class AddProductScreen extends StatefulWidget {
   final ProductRepository repository;
+  final ParsedReceipt? aiResult;
+  final String? receiptStoragePath;
+  final String? receiptMimeType;
+  final Uint8List? previewImageBytes;
 
-  const AddProductScreen({super.key, required this.repository});
+  const AddProductScreen({
+    super.key,
+    required this.repository,
+    this.aiResult,
+    this.receiptStoragePath,
+    this.receiptMimeType,
+    this.previewImageBytes,
+  });
 
   @override
   State<AddProductScreen> createState() => _AddProductScreenState();
@@ -35,12 +52,45 @@ class _AddProductScreenState extends State<AddProductScreen> {
   bool _detailsExpanded = false;
   bool _saving = false;
 
+  bool get _nameLowConfidence =>
+      (widget.aiResult?.confidence.productName ?? 1) < 0.7;
+  bool get _storeLowConfidence =>
+      (widget.aiResult?.confidence.store ?? 1) < 0.7;
+  bool get _dateLowConfidence =>
+      (widget.aiResult?.confidence.purchaseDate ?? 1) < 0.7;
+  bool get _amountLowConfidence =>
+      (widget.aiResult?.confidence.totalAmount ?? 1) < 0.7;
+
   @override
   void initState() {
     super.initState();
-    _warrantyController.text = categoryByKey(
-      _categoryId,
-    ).defaultWarrantyMonths.toString();
+    final aiResult = widget.aiResult;
+
+    if (aiResult != null) {
+      if (defaultCategories.any((c) => c.key == aiResult.category)) {
+        _categoryId = aiResult.category;
+      }
+      _nameController.text = aiResult.product.name ?? '';
+      _storeController.text = aiResult.store ?? '';
+      if (aiResult.totalAmount != null) {
+        _amountController.text = _formatAmountForField(aiResult.totalAmount!);
+      }
+      if (aiResult.purchaseDate != null) {
+        _purchaseDate = aiResult.purchaseDate!;
+      }
+      _brandController.text = aiResult.product.brand ?? '';
+      _modelController.text = aiResult.product.model ?? '';
+      _serialController.text = aiResult.product.serialNumber ?? '';
+      _detailsExpanded =
+          _brandController.text.isNotEmpty ||
+          _modelController.text.isNotEmpty ||
+          _serialController.text.isNotEmpty;
+    }
+
+    _warrantyController.text =
+        (aiResult?.warrantyMonths ??
+                categoryByKey(_categoryId).defaultWarrantyMonths)
+            .toString();
   }
 
   @override
@@ -104,7 +154,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
       purchaseDate: _purchaseDate,
       amountValue: _parseAmount(_amountController.text) ?? 0,
       warrantyMonths: int.tryParse(_warrantyController.text.trim()) ?? 0,
-      warrantySource: WarrantySource.user,
+      warrantySource: widget.aiResult != null
+          ? WarrantySource.ai
+          : WarrantySource.user,
+      receiptStoragePath: widget.receiptStoragePath,
+      receiptMimeType: widget.receiptMimeType,
       createdAt: now,
       updatedAt: now,
     );
@@ -125,20 +179,38 @@ class _AddProductScreenState extends State<AddProductScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
+    final aiResult = widget.aiResult;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ürün Ekle')),
+      appBar: AppBar(
+        title: Text(aiResult != null ? 'Fatura Onayı' : 'Ürün Ekle'),
+      ),
       body: SafeArea(
         child: Form(
           key: _formKey,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             children: [
+              if (aiResult != null) ...[
+                _AiPreviewCard(
+                  previewBytes: widget.previewImageBytes,
+                  mimeType: widget.receiptMimeType,
+                ),
+                const SizedBox(height: 10),
+                _AiModelBanner(model: aiResult.model),
+                const SizedBox(height: 16),
+              ],
+              if (aiResult?.documentType ==
+                  ReceiptDocumentType.notAReceipt) ...[
+                const _NotAReceiptBanner(),
+                const SizedBox(height: 16),
+              ],
               _FormCard(
                 colors: colors,
                 children: [
                   _LabeledField(
                     label: 'Ürün adı *',
+                    lowConfidence: _nameLowConfidence,
                     child: TextFormField(
                       controller: _nameController,
                       textInputAction: TextInputAction.next,
@@ -153,6 +225,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   const SizedBox(height: 14),
                   _LabeledField(
                     label: 'Mağaza *',
+                    lowConfidence: _storeLowConfidence,
                     child: TextFormField(
                       controller: _storeController,
                       textInputAction: TextInputAction.next,
@@ -165,6 +238,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   const SizedBox(height: 14),
                   _LabeledField(
                     label: 'Tarih *',
+                    lowConfidence: _dateLowConfidence,
                     child: InkWell(
                       onTap: _pickDate,
                       borderRadius: BorderRadius.circular(10),
@@ -179,6 +253,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   const SizedBox(height: 14),
                   _LabeledField(
                     label: 'Tutar (₺) *',
+                    lowConfidence: _amountLowConfidence,
                     child: TextFormField(
                       controller: _amountController,
                       keyboardType: const TextInputType.numberWithOptions(
@@ -329,6 +404,127 @@ class _AddProductScreenState extends State<AddProductScreen> {
   }
 }
 
+/// Tutarı Türkçe alan formatına çevirir (ondalık virgül) — [_parseAmount]
+/// bunu geri doğru şekilde çözer.
+String _formatAmountForField(double amount) {
+  return amount.toStringAsFixed(2).replaceAll('.', ',');
+}
+
+class _AiPreviewCard extends StatelessWidget {
+  final Uint8List? previewBytes;
+  final String? mimeType;
+
+  const _AiPreviewCard({this.previewBytes, this.mimeType});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MuhurColors.of(context);
+    final isImage =
+        (mimeType ?? '').startsWith('image/') && previewBytes != null;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        height: 120,
+        width: double.infinity,
+        color: colors.iconBoxBg,
+        child: isImage
+            ? Image.memory(previewBytes!, fit: BoxFit.cover)
+            : Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.insert_drive_file_outlined,
+                      color: colors.sectionLabel,
+                      size: 28,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Belge önizlemesi',
+                      style: TextStyle(
+                        color: colors.sectionLabel,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _AiModelBanner extends StatelessWidget {
+  final String model;
+
+  const _AiModelBanner({required this.model});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MuhurColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.ringGreen.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.ringGreen),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.check_circle_outline, color: colors.ringGreen, size: 16),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Fatura okundu — $model',
+              style: TextStyle(
+                color: colors.ringGreen,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NotAReceiptBanner extends StatelessWidget {
+  const _NotAReceiptBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MuhurColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.warningBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.warningBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('⚠', style: TextStyle(color: colors.warningText, fontSize: 13)),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Bu bir fatura/fiş gibi görünmüyor. Alanları elle doldurup yine '
+              'de devam edebilirsiniz.',
+              style: TextStyle(
+                color: colors.warningText,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _FormCard extends StatelessWidget {
   final MuhurColors colors;
   final List<Widget> children;
@@ -356,17 +552,45 @@ class _FormCard extends StatelessWidget {
 class _LabeledField extends StatelessWidget {
   final String label;
   final Widget child;
+  final bool lowConfidence;
 
-  const _LabeledField({required this.label, required this.child});
+  const _LabeledField({
+    required this.label,
+    required this.child,
+    this.lowConfidence = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final colors = MuhurColors.of(context);
+    final wrappedChild = lowConfidence
+        ? Container(
+            decoration: BoxDecoration(
+              border: Border.all(color: colors.ringAmber, width: 1.4),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            padding: const EdgeInsets.all(2),
+            child: child,
+          )
+        : child;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
-        child,
+        wrappedChild,
+        if (lowConfidence) ...[
+          const SizedBox(height: 4),
+          Text(
+            '⚠ Bu alan net okunamadı — kontrol et',
+            style: TextStyle(
+              color: colors.ringAmber,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ],
     );
   }

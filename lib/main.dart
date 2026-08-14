@@ -81,6 +81,7 @@ class _AppBootstrapState extends State<_AppBootstrap> {
         }
         return HomeScreen(
           repository: FirestoreProductRepository(uid: snapshot.data!.uid),
+          uid: snapshot.data!.uid,
         );
       },
     );

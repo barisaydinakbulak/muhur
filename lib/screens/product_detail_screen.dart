@@ -1,9 +1,14 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../data/product_repository.dart';
 import '../models/category.dart';
 import '../models/product.dart';
+import '../services/receipt_document_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/warranty_ring.dart';
 import 'home_screen.dart' show ringDangerThresholdDays;
@@ -14,10 +19,25 @@ class ProductDetailScreen extends StatefulWidget {
   final Product product;
   final ProductRepository repository;
 
+  /// Testler için enjekte edilebilir; verilmezse gerçek Firebase Storage
+  /// üzerinden çalışan uygulama ilk kullanımda tembel oluşturulur.
+  final ReceiptDocumentService? documentService;
+
+  /// "Aç" butonunun davranışı — varsayılan [OpenFilex.open]. Testte sahtesi
+  /// enjekte edilebilir.
+  final Future<void> Function(String path)? openFile;
+
+  /// "Paylaş" butonunun davranışı — varsayılan [SharePlus.instance.share].
+  /// Testte sahtesi enjekte edilebilir.
+  final Future<void> Function(String path, String label)? shareFile;
+
   const ProductDetailScreen({
     super.key,
     required this.product,
     required this.repository,
+    this.documentService,
+    this.openFile,
+    this.shareFile,
   });
 
   @override
@@ -26,6 +46,25 @@ class ProductDetailScreen extends StatefulWidget {
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   bool _deleting = false;
+  bool _documentBusy = false;
+
+  late final ReceiptDocumentService _documentService =
+      widget.documentService ?? FirebaseReceiptDocumentService();
+
+  static Future<void> _defaultOpenFile(String path) =>
+      OpenFilex.open(path).then((_) {});
+
+  static Future<void> _defaultShareFile(String path, String label) async {
+    await SharePlus.instance.share(
+      ShareParams(files: [XFile(path)], text: label),
+    );
+  }
+
+  Future<void> Function(String path) get _openFile =>
+      widget.openFile ?? _defaultOpenFile;
+
+  Future<void> Function(String path, String label) get _shareFile =>
+      widget.shareFile ?? _defaultShareFile;
 
   Future<void> _confirmDelete() async {
     final confirmed = await showDialog<bool>(
@@ -62,6 +101,52 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Silinemedi: $e')));
+    }
+  }
+
+  String _documentFileExtension() {
+    return (widget.product.receiptMimeType ?? '').contains('pdf')
+        ? 'pdf'
+        : 'jpg';
+  }
+
+  Future<void> _openDocument() async {
+    final storagePath = widget.product.receiptStoragePath;
+    if (storagePath == null || _documentBusy) return;
+    setState(() => _documentBusy = true);
+    try {
+      final file = await _documentService.downloadToLocalFile(
+        storagePath,
+        '${widget.product.name}.${_documentFileExtension()}',
+      );
+      await _openFile(file.path);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Belge açılamadı: $e')));
+    } finally {
+      if (mounted) setState(() => _documentBusy = false);
+    }
+  }
+
+  Future<void> _shareDocument() async {
+    final storagePath = widget.product.receiptStoragePath;
+    if (storagePath == null || _documentBusy) return;
+    setState(() => _documentBusy = true);
+    try {
+      final file = await _documentService.downloadToLocalFile(
+        storagePath,
+        '${widget.product.name}.${_documentFileExtension()}',
+      );
+      await _shareFile(file.path, widget.product.name);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Paylaşılamadı: $e')));
+    } finally {
+      if (mounted) setState(() => _documentBusy = false);
     }
   }
 
@@ -129,29 +214,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: colors.card,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: colors.cardBorder),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.insert_drive_file_outlined,
-                    color: colors.sectionLabel,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Belge kartı — yakında',
-                      style: TextStyle(color: colors.sectionLabel),
-                    ),
-                  ),
-                ],
-              ),
+            _DocumentCard(
+              product: product,
+              colors: colors,
+              // Belge yoksa Firebase Storage'a hiç dokunma — koşullu ifade
+              // sağ tarafı yalnız storagePath doluyken değerlendirir, bu da
+              // _documentService'in (lazy) Firebase kurulumu gerektiren
+              // varsayılan uygulamasını tetiklemeyi engeller.
+              documentService: product.receiptStoragePath == null
+                  ? null
+                  : _documentService,
+              busy: _documentBusy,
+              onOpen: _openDocument,
+              onShare: _shareDocument,
             ),
             const SizedBox(height: 24),
             SizedBox(
@@ -183,6 +258,145 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Fatura/fiş belge kartı — belge yoksa nötr bir bilgi satırı, varsa
+/// görüntü için satır içi önizleme (PDF için ikon) + Aç/Paylaş butonları.
+class _DocumentCard extends StatelessWidget {
+  final Product product;
+  final MuhurColors colors;
+  final ReceiptDocumentService? documentService;
+  final bool busy;
+  final VoidCallback onOpen;
+  final VoidCallback onShare;
+
+  const _DocumentCard({
+    required this.product,
+    required this.colors,
+    required this.documentService,
+    required this.busy,
+    required this.onOpen,
+    required this.onShare,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final storagePath = product.receiptStoragePath;
+    final mimeType = product.receiptMimeType;
+
+    if (storagePath == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.insert_drive_file_outlined, color: colors.sectionLabel),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Bu ürüne bağlı bir belge yok',
+                style: TextStyle(color: colors.sectionLabel),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final isImage = (mimeType ?? '').startsWith('image/');
+    // storagePath != null olduğu için ebeveyn her zaman non-null geçirir.
+    final service = documentService!;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (isImage)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                height: 160,
+                width: double.infinity,
+                child: FutureBuilder<Uint8List?>(
+                  future: service.loadPreviewBytes(storagePath),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return Container(
+                        color: colors.iconBoxBg,
+                        alignment: Alignment.center,
+                        child: const CircularProgressIndicator(strokeWidth: 2),
+                      );
+                    }
+                    final bytes = snapshot.data;
+                    if (bytes == null) {
+                      return Container(
+                        color: colors.iconBoxBg,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.broken_image_outlined,
+                          color: colors.sectionLabel,
+                        ),
+                      );
+                    }
+                    return Image.memory(bytes, fit: BoxFit.cover);
+                  },
+                ),
+              ),
+            )
+          else
+            Row(
+              children: [
+                Icon(Icons.picture_as_pdf_outlined, color: colors.sectionLabel),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'PDF belge',
+                    style: TextStyle(
+                      color: colors.sectionLabel,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              if (!isImage) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: busy ? null : onOpen,
+                    icon: const Icon(Icons.open_in_new, size: 16),
+                    label: const Text('Aç'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: busy ? null : onShare,
+                  icon: const Icon(Icons.share_outlined, size: 16),
+                  label: const Text('Paylaş'),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

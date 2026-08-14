@@ -47,9 +47,7 @@ void main() {
     expect(find.text('Profil'), findsOneWidget);
   });
 
-  testWidgets('FAB, Ürün Ekle ekranını kendi Scaffold\'uyla açar', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('FAB, kaynak seçim sayfasını açar', (WidgetTester tester) async {
     final repository = _FakeRepository([]);
     await tester.pumpWidget(MuhurApp(home: HomeScreen(repository: repository)));
     await tester.pump();
@@ -57,13 +55,52 @@ void main() {
     await tester.tap(find.byIcon(Icons.add).first);
     await tester.pumpAndSettle();
 
-    expect(find.byType(AddProductScreen), findsOneWidget);
-    expect(find.text('Ürün Ekle'), findsOneWidget);
-    expect(find.text('Kasaya ekle'), findsOneWidget);
-    // Pushed screen'in kendi Scaffold'u olmalı (Material atası eksikse
-    // tema/stil gelmez).
-    expect(find.byType(Scaffold), findsWidgets);
+    expect(find.text('Fatura tara (kamera)'), findsOneWidget);
+    expect(find.text('Galeriden seç'), findsOneWidget);
+    expect(find.text('PDF seç'), findsOneWidget);
+    expect(find.text('Elle ekle'), findsOneWidget);
   });
+
+  testWidgets(
+    'FAB -> Elle ekle, Ürün Ekle ekranını kendi Scaffold\'uyla açar',
+    (WidgetTester tester) async {
+      final repository = _FakeRepository([]);
+      await tester.pumpWidget(
+        MuhurApp(home: HomeScreen(repository: repository)),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.add).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Elle ekle'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AddProductScreen), findsOneWidget);
+      expect(find.text('Ürün Ekle'), findsOneWidget);
+      expect(find.text('Kasaya ekle'), findsOneWidget);
+      // Pushed screen'in kendi Scaffold'u olmalı (Material atası eksikse
+      // tema/stil gelmez).
+      expect(find.byType(Scaffold), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'FAB -> Kamera, uid yoksa Storage/Functions\'a dokunmadan hata gösterir',
+    (WidgetTester tester) async {
+      final repository = _FakeRepository([]);
+      await tester.pumpWidget(
+        MuhurApp(home: HomeScreen(repository: repository)), // uid: null
+      );
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.add).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Fatura tara (kamera)'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Oturum bulunamadı'), findsOneWidget);
+    },
+  );
 
   testWidgets('Profil sekmesine geçilebiliyor', (WidgetTester tester) async {
     await tester.pumpWidget(

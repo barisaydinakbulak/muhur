@@ -1,9 +1,14 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/product_detail_screen.dart';
+import 'package:muhur/services/receipt_document_service.dart';
 import 'package:muhur/theme/app_theme.dart';
 
 class _FakeRepository implements ProductRepository {
@@ -20,6 +25,27 @@ class _FakeRepository implements ProductRepository {
   Future<void> deleteProduct(String id) async {
     if (errorToThrow != null) throw errorToThrow!;
     deleted.add(id);
+  }
+}
+
+class _FakeDocumentService implements ReceiptDocumentService {
+  Uint8List? previewBytes;
+  File? downloadResult;
+  final List<String> downloadCalls = [];
+
+  @override
+  Future<Uint8List?> loadPreviewBytes(String storagePath) async {
+    return previewBytes;
+  }
+
+  @override
+  Future<File> downloadToLocalFile(String storagePath, String fileName) async {
+    downloadCalls.add(storagePath);
+    final result = downloadResult;
+    if (result == null) {
+      throw StateError('downloadResult ayarlanmadı');
+    }
+    return result;
   }
 }
 
@@ -40,7 +66,9 @@ Product _product() {
 }
 
 void main() {
-  testWidgets('Ürün bilgileri gösterilir', (tester) async {
+  testWidgets('Ürün bilgileri gösterilir, belge yoksa nötr mesaj gösterilir', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
@@ -55,7 +83,135 @@ void main() {
     expect(find.text('iPhone 15'), findsWidgets);
     expect(find.text('Apple'), findsWidgets);
     expect(find.textContaining('₺46.999'), findsOneWidget);
-    expect(find.text('Belge kartı — yakında'), findsOneWidget);
+    expect(find.text('Bu ürüne bağlı bir belge yok'), findsOneWidget);
+    // Belge yoksa Storage'a hiç dokunulmamalı — Aç/Paylaş butonları da yok.
+    expect(find.text('Paylaş'), findsNothing);
+  });
+
+  testWidgets('Görüntü belgesi satır içi önizlemeyle gösterilir', (
+    tester,
+  ) async {
+    // Gerçek bir kod çözücünün tanıyabileceği geçerli bir 4x4 PNG üret.
+    final tinyImage = img.Image(width: 4, height: 4);
+    img.fill(tinyImage, color: img.ColorRgb8(120, 30, 30));
+    final bytes = Uint8List.fromList(img.encodePng(tinyImage));
+    final service = _FakeDocumentService()..previewBytes = bytes;
+    final product = _product().copyWith(
+      receiptStoragePath: 'users/u1/receipts/x.jpg',
+      receiptMimeType: 'image/jpeg',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ProductDetailScreen(
+          product: product,
+          repository: _FakeRepository(),
+          documentService: service,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(); // FutureBuilder'ın tamamlanmasını bekle.
+
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('Aç'), findsNothing); // Görüntüde "Aç" gerekmiyor.
+    expect(find.text('Paylaş'), findsOneWidget);
+  });
+
+  testWidgets('PDF belgesi için Aç butonu belgeyi indirir ve açar', (
+    tester,
+  ) async {
+    final localFile = File('${Directory.systemTemp.path}/fake-receipt.pdf');
+    final service = _FakeDocumentService()..downloadResult = localFile;
+    String? openedPath;
+    final product = _product().copyWith(
+      receiptStoragePath: 'users/u1/receipts/x.pdf',
+      receiptMimeType: 'application/pdf',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ProductDetailScreen(
+          product: product,
+          repository: _FakeRepository(),
+          documentService: service,
+          openFile: (path) async {
+            openedPath = path;
+          },
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('PDF belge'), findsOneWidget);
+    await tester.tap(find.text('Aç'));
+    await tester.pumpAndSettle();
+
+    expect(service.downloadCalls, ['users/u1/receipts/x.pdf']);
+    expect(openedPath, localFile.path);
+  });
+
+  testWidgets(
+    'Paylaş butonu belgeyi indirir ve paylaşım callback\'ini çağırır',
+    (tester) async {
+      final localFile = File('${Directory.systemTemp.path}/fake-receipt.pdf');
+      final service = _FakeDocumentService()..downloadResult = localFile;
+      String? sharedPath;
+      String? sharedLabel;
+      final product = _product().copyWith(
+        receiptStoragePath: 'users/u1/receipts/x.pdf',
+        receiptMimeType: 'application/pdf',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ProductDetailScreen(
+            product: product,
+            repository: _FakeRepository(),
+            documentService: service,
+            shareFile: (path, label) async {
+              sharedPath = path;
+              sharedLabel = label;
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('Paylaş'));
+      await tester.pumpAndSettle();
+
+      expect(sharedPath, localFile.path);
+      expect(sharedLabel, product.name);
+    },
+  );
+
+  testWidgets('Belge açma hata verirse SnackBar gösterilir', (tester) async {
+    final service = _FakeDocumentService(); // downloadResult null -> hata
+    final product = _product().copyWith(
+      receiptStoragePath: 'users/u1/receipts/x.pdf',
+      receiptMimeType: 'application/pdf',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ProductDetailScreen(
+          product: product,
+          repository: _FakeRepository(),
+          documentService: service,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Aç'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Belge açılamadı'), findsOneWidget);
   });
 
   testWidgets('Sil, onay diyaloğu olmadan silmez', (tester) async {
@@ -137,6 +293,43 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('iPhone 15'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'PDF belgeli üründe 360dp/1.3x/koyu temada taşma olmadan render edilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final product = _product().copyWith(
+        receiptStoragePath: 'users/u1/receipts/x.pdf',
+        receiptMimeType: 'application/pdf',
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 800),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: ProductDetailScreen(
+              product: product,
+              repository: _FakeRepository(),
+              documentService: _FakeDocumentService(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('PDF belge'), findsOneWidget);
     },
   );
 }
