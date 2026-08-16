@@ -76,7 +76,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openManualAdd() async {
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => AddProductScreen(repository: widget.repository),
+        builder: (_) =>
+            AddProductScreen(repository: widget.repository, uid: widget.uid),
       ),
     );
     if (added == true && mounted) {
@@ -162,6 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
         MaterialPageRoute(
           builder: (_) => AddProductScreen(
             repository: widget.repository,
+            uid: widget.uid,
             aiResult: intake.result,
             receiptStoragePath: intake.storagePath,
             receiptMimeType: mimeType,

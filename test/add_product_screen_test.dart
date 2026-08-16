@@ -1,9 +1,11 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/add_product_screen.dart';
+import 'package:muhur/services/notification_service.dart';
 import 'package:muhur/theme/app_theme.dart';
 
 class _FakeRepository implements ProductRepository {
@@ -21,6 +23,12 @@ class _FakeRepository implements ProductRepository {
 
   @override
   Future<void> deleteProduct(String id) async {}
+
+  @override
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {}
 }
 
 Future<void> _pump(WidgetTester tester, ProductRepository repository) async {
@@ -131,4 +139,62 @@ void main() {
       expect(find.text('Ürün Ekle'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'uid verilince ilk ürün kaydından sonra bildirim izni dialoğu gösterilir',
+    (tester) async {
+      final repository = _FakeRepository();
+      final notificationService = NotificationService(
+        hasSavedFirstProduct: () async => false,
+        markFirstProductSaved: () async {},
+        hasAskedBefore: () async => false,
+        markAsked: () async {},
+        requestPermission: () async => AuthorizationStatus.authorized,
+        getToken: () async => 'token',
+        registerToken: (uid, token) async {},
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: AddProductScreen(
+            repository: repository,
+            uid: 'u1',
+            notificationService: notificationService,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'Ürün');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Mağaza');
+      await tester.enterText(find.byType(TextFormField).at(2), '100');
+
+      await tester.tap(find.text('Kasaya ekle'));
+      await tester.pump();
+
+      expect(repository.added, hasLength(1));
+      expect(find.text('Garantin bitmeden haber verelim mi?'), findsOneWidget);
+
+      await tester.tap(find.text('Şimdi değil'));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets('uid verilmeyince bildirim dialoğu hiç gösterilmez', (
+    tester,
+  ) async {
+    final repository = _FakeRepository();
+    await _pump(tester, repository);
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Ürün');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Mağaza');
+    await tester.enterText(find.byType(TextFormField).at(2), '100');
+
+    await tester.tap(find.text('Kasaya ekle'));
+    await tester.pumpAndSettle();
+
+    expect(repository.added, hasLength(1));
+    expect(find.text('Garantin bitmeden haber verelim mi?'), findsNothing);
+  });
 }

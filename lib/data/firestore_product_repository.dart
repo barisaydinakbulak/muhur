@@ -37,4 +37,12 @@ class FirestoreProductRepository implements ProductRepository {
   Future<void> deleteProduct(String id) async {
     await _collection.doc(id).delete();
   }
+
+  @override
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {
+    await _collection.doc(id).update({'notificationPrefs': prefs.toMap()});
+  }
 }

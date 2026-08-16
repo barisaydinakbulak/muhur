@@ -14,6 +14,55 @@ enum WarrantySource {
   }
 }
 
+/// Garanti bildirimlerinin (60/30/7 gün kala) hangilerinin açık olduğu.
+/// Eksik/`null` alanlar varsayılan olarak açık kabul edilir — hem burada hem
+/// sunucu tarafında (functions/src/notifications.ts) aynı kural geçerlidir.
+class NotificationPrefs {
+  final bool notify60;
+  final bool notify30;
+  final bool notify7;
+
+  const NotificationPrefs({
+    this.notify60 = true,
+    this.notify30 = true,
+    this.notify7 = true,
+  });
+
+  NotificationPrefs copyWith({bool? notify60, bool? notify30, bool? notify7}) {
+    return NotificationPrefs(
+      notify60: notify60 ?? this.notify60,
+      notify30: notify30 ?? this.notify30,
+      notify7: notify7 ?? this.notify7,
+    );
+  }
+
+  /// Sunucu (functions/src/notifications.ts) ile aynı anahtar adlarını kullanır.
+  Map<String, dynamic> toMap() => {
+    'd60': notify60,
+    'd30': notify30,
+    'd7': notify7,
+  };
+
+  factory NotificationPrefs.fromMap(Map<String, dynamic>? map) {
+    if (map == null) return const NotificationPrefs();
+    return NotificationPrefs(
+      notify60: map['d60'] as bool? ?? true,
+      notify30: map['d30'] as bool? ?? true,
+      notify7: map['d7'] as bool? ?? true,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is NotificationPrefs &&
+      other.notify60 == notify60 &&
+      other.notify30 == notify30 &&
+      other.notify7 == notify7;
+
+  @override
+  int get hashCode => Object.hash(notify60, notify30, notify7);
+}
+
 /// Ürünün kasa durumu.
 enum ProductStatus {
   active,
@@ -46,6 +95,7 @@ class Product {
   final String? receiptStoragePath;
   final String? receiptMimeType;
   final ProductStatus status;
+  final NotificationPrefs notificationPrefs;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -65,6 +115,7 @@ class Product {
     this.receiptStoragePath,
     this.receiptMimeType,
     this.status = ProductStatus.active,
+    this.notificationPrefs = const NotificationPrefs(),
     required this.createdAt,
     required this.updatedAt,
   });
@@ -118,6 +169,7 @@ class Product {
     String? receiptStoragePath,
     String? receiptMimeType,
     ProductStatus? status,
+    NotificationPrefs? notificationPrefs,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -137,6 +189,7 @@ class Product {
       receiptStoragePath: receiptStoragePath ?? this.receiptStoragePath,
       receiptMimeType: receiptMimeType ?? this.receiptMimeType,
       status: status ?? this.status,
+      notificationPrefs: notificationPrefs ?? this.notificationPrefs,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -160,6 +213,7 @@ class Product {
       'receiptStoragePath': receiptStoragePath,
       'receiptMimeType': receiptMimeType,
       'status': status.key,
+      'notificationPrefs': notificationPrefs.toMap(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -182,6 +236,9 @@ class Product {
       receiptStoragePath: map['receiptStoragePath'] as String?,
       receiptMimeType: map['receiptMimeType'] as String?,
       status: ProductStatus.fromKey(map['status'] as String?),
+      notificationPrefs: NotificationPrefs.fromMap(
+        map['notificationPrefs'] as Map<String, dynamic>?,
+      ),
       createdAt: DateTime.parse(map['createdAt'] as String),
       updatedAt: DateTime.parse(map['updatedAt'] as String),
     );

@@ -12,4 +12,9 @@ abstract class ProductRepository {
 
   /// Ürünü kalıcı olarak siler.
   Future<void> deleteProduct(String id);
+
+  /// Garanti bildirimi tercihlerini (60/30/7 gün kala toggle'ları) günceller.
+  /// Sunucudaki `onProductWritten` trigger'ı bu değişikliği okuyup
+  /// bildirimleri yeniden planlar.
+  Future<void> updateNotificationPrefs(String id, NotificationPrefs prefs);
 }

@@ -140,6 +140,54 @@ void main() {
       expect(restored.receiptMimeType, isNull);
       expect(restored.amountCurrency, 'TRY');
       expect(restored.status, ProductStatus.active);
+      expect(restored.notificationPrefs, const NotificationPrefs());
+    });
+  });
+
+  group('NotificationPrefs', () {
+    test('varsayılan olarak üçü de açık', () {
+      const prefs = NotificationPrefs();
+      expect(prefs.notify60, isTrue);
+      expect(prefs.notify30, isTrue);
+      expect(prefs.notify7, isTrue);
+    });
+
+    test('toMap/fromMap gidiş-dönüşte değerleri korur', () {
+      const prefs = NotificationPrefs(
+        notify60: false,
+        notify30: true,
+        notify7: false,
+      );
+      final restored = NotificationPrefs.fromMap(prefs.toMap());
+      expect(restored, prefs);
+    });
+
+    test('fromMap(null) varsayılana düşer', () {
+      expect(NotificationPrefs.fromMap(null), const NotificationPrefs());
+    });
+
+    test('eksik anahtarlar varsayılan olarak açık kabul edilir', () {
+      final restored = NotificationPrefs.fromMap({'d30': false});
+      expect(restored.notify60, isTrue);
+      expect(restored.notify30, isFalse);
+      expect(restored.notify7, isTrue);
+    });
+
+    test('copyWith yalnız verilen alanı değiştirir', () {
+      const prefs = NotificationPrefs();
+      final updated = prefs.copyWith(notify7: false);
+      expect(updated.notify60, isTrue);
+      expect(updated.notify30, isTrue);
+      expect(updated.notify7, isFalse);
+    });
+
+    test('Product.toMap notificationPrefs alanını içerir', () {
+      final product = _buildProduct().copyWith(
+        notificationPrefs: const NotificationPrefs(notify60: false),
+      );
+      final restored = Product.fromMap(product.toMap());
+      expect(restored.notificationPrefs.notify60, isFalse);
+      expect(restored.notificationPrefs.notify30, isTrue);
     });
   });
 }

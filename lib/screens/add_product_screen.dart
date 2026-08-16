@@ -6,6 +6,7 @@ import '../data/product_repository.dart';
 import '../models/category.dart';
 import '../models/parsed_receipt.dart';
 import '../models/product.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_icon.dart';
 
@@ -23,6 +24,15 @@ class AddProductScreen extends StatefulWidget {
   final String? receiptMimeType;
   final Uint8List? previewImageBytes;
 
+  /// Mevcut kullanıcının uid'i — ürün kaydedildikten sonra bildirim izni
+  /// akışını tetiklemek için kullanılır. `null` ise (oturum yoksa) akış
+  /// atlanır.
+  final String? uid;
+
+  /// Testler için enjekte edilebilir; verilmezse gerçek Firebase Messaging
+  /// üzerinden çalışan uygulama tembel oluşturulur.
+  final NotificationService? notificationService;
+
   const AddProductScreen({
     super.key,
     required this.repository,
@@ -30,6 +40,8 @@ class AddProductScreen extends StatefulWidget {
     this.receiptStoragePath,
     this.receiptMimeType,
     this.previewImageBytes,
+    this.uid,
+    this.notificationService,
   });
 
   @override
@@ -51,6 +63,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
   DateTime _purchaseDate = DateTime.now();
   bool _detailsExpanded = false;
   bool _saving = false;
+
+  late final NotificationService _notificationService =
+      widget.notificationService ?? NotificationService();
 
   bool get _nameLowConfidence =>
       (widget.aiResult?.confidence.productName ?? 1) < 0.7;
@@ -165,6 +180,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
     try {
       await widget.repository.addProduct(product);
+      if (!mounted) return;
+      final uid = widget.uid;
+      if (uid != null) {
+        await _notificationService.onProductSaved(context, uid: uid);
+      }
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {

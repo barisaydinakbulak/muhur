@@ -27,6 +27,12 @@ class _FakeRepository implements ProductRepository {
   Future<void> deleteProduct(String id) async {
     deleted.add(id);
   }
+
+  @override
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {}
 }
 
 /// [remainingWarrantyDays] tam olarak [remainingDays] gün çıkacak şekilde bir

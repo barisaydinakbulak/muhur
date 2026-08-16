@@ -2,6 +2,9 @@
     <!-- Fatura tarama: kamera + galeri erişimi. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Garanti bildirimleri (60/30/7 gün kala) — Android 13+'ta çalışma zamanı
+         izni gerektirir; FirebaseMessaging.requestPermission() bunu tetikler. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:label="Mühür"
         android:name="${applicationName}"

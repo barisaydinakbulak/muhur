@@ -30,6 +30,12 @@ class _FakeRepository implements ProductRepository {
     deleted.add(id);
     products.removeWhere((p) => p.id == id);
   }
+
+  @override
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {}
 }
 
 void main() {

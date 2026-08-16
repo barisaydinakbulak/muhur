@@ -20,6 +20,12 @@ class _FakeRepository implements ProductRepository {
 
   @override
   Future<void> deleteProduct(String id) async {}
+
+  @override
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {}
 }
 
 ParsedReceipt _result({

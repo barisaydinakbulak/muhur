@@ -47,6 +47,8 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   bool _deleting = false;
   bool _documentBusy = false;
+  bool _prefsSaving = false;
+  late NotificationPrefs _notificationPrefs = widget.product.notificationPrefs;
 
   late final ReceiptDocumentService _documentService =
       widget.documentService ?? FirebaseReceiptDocumentService();
@@ -101,6 +103,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Silinemedi: $e')));
+    }
+  }
+
+  Future<void> _updateNotificationPrefs(NotificationPrefs updated) async {
+    final previous = _notificationPrefs;
+    setState(() {
+      _notificationPrefs = updated;
+      _prefsSaving = true;
+    });
+    try {
+      await widget.repository.updateNotificationPrefs(
+        widget.product.id,
+        updated,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _notificationPrefs = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Bildirim tercihi kaydedilemedi: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _prefsSaving = false);
     }
   }
 
@@ -227,6 +251,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               busy: _documentBusy,
               onOpen: _openDocument,
               onShare: _shareDocument,
+            ),
+            const SizedBox(height: 16),
+            _NotificationPrefsCard(
+              colors: colors,
+              prefs: _notificationPrefs,
+              busy: _prefsSaving,
+              onChanged: _updateNotificationPrefs,
             ),
             const SizedBox(height: 24),
             SizedBox(
@@ -451,6 +482,99 @@ class _InfoCard extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// Garanti bildirimi (60/30/7 gün kala) toggle'ları — kapatılan tip için
+/// sunucudaki `onProductWritten` trigger'ı o ürünün zamanlanmış bildirimini
+/// siler, açılınca yeniden hesaplar.
+class _NotificationPrefsCard extends StatelessWidget {
+  final MuhurColors colors;
+  final NotificationPrefs prefs;
+  final bool busy;
+  final ValueChanged<NotificationPrefs> onChanged;
+
+  const _NotificationPrefsCard({
+    required this.colors,
+    required this.prefs,
+    required this.busy,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'GARANTİ BİLDİRİMLERİ',
+            style: TextStyle(
+              color: colors.sectionLabel,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 4),
+          _ToggleRow(
+            label: '60 gün kala',
+            value: prefs.notify60,
+            onChanged: busy
+                ? null
+                : (v) => onChanged(prefs.copyWith(notify60: v)),
+          ),
+          _ToggleRow(
+            label: '30 gün kala',
+            value: prefs.notify30,
+            onChanged: busy
+                ? null
+                : (v) => onChanged(prefs.copyWith(notify30: v)),
+          ),
+          _ToggleRow(
+            label: '7 gün kala',
+            value: prefs.notify7,
+            onChanged: busy
+                ? null
+                : (v) => onChanged(prefs.copyWith(notify7: v)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToggleRow extends StatelessWidget {
+  final String label;
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+
+  const _ToggleRow({
+    required this.label,
+    required this.value,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+        Switch(value: value, onChanged: onChanged),
+      ],
     );
   }
 }

@@ -13,7 +13,9 @@ import 'package:muhur/theme/app_theme.dart';
 
 class _FakeRepository implements ProductRepository {
   final List<String> deleted = [];
+  final List<NotificationPrefs> prefsUpdates = [];
   Object? errorToThrow;
+  Object? prefsErrorToThrow;
 
   @override
   Stream<List<Product>> watchProducts() => Stream.value(const []);
@@ -25,6 +27,15 @@ class _FakeRepository implements ProductRepository {
   Future<void> deleteProduct(String id) async {
     if (errorToThrow != null) throw errorToThrow!;
     deleted.add(id);
+  }
+
+  @override
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {
+    if (prefsErrorToThrow != null) throw prefsErrorToThrow!;
+    prefsUpdates.add(prefs);
   }
 }
 
@@ -87,6 +98,91 @@ void main() {
     // Belge yoksa Storage'a hiç dokunulmamalı — Aç/Paylaş butonları da yok.
     expect(find.text('Paylaş'), findsNothing);
   });
+
+  testWidgets('Bildirim toggle\'ları varsayılan olarak açık gösterilir', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ProductDetailScreen(
+          product: _product(),
+          repository: _FakeRepository(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('60 gün kala'), findsOneWidget);
+    expect(find.text('30 gün kala'), findsOneWidget);
+    expect(find.text('7 gün kala'), findsOneWidget);
+    final switches = tester.widgetList<Switch>(find.byType(Switch));
+    expect(switches.every((s) => s.value == true), isTrue);
+  });
+
+  testWidgets(
+    'Bir toggle kapatılınca repository.updateNotificationPrefs çağrılır',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _FakeRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ProductDetailScreen(
+            product: _product(),
+            repository: repository,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // "60 gün kala" satırındaki Switch'i kapat.
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+
+      expect(repository.prefsUpdates, hasLength(1));
+      expect(repository.prefsUpdates.single.notify60, isFalse);
+      expect(repository.prefsUpdates.single.notify30, isTrue);
+      expect(repository.prefsUpdates.single.notify7, isTrue);
+    },
+  );
+
+  testWidgets(
+    'updateNotificationPrefs hata verirse toggle eski haline döner ve SnackBar gösterilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _FakeRepository()
+        ..prefsErrorToThrow = Exception('ağ hatası');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ProductDetailScreen(
+            product: _product(),
+            repository: repository,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Bildirim tercihi kaydedilemedi'),
+        findsOneWidget,
+      );
+      final switches = tester.widgetList<Switch>(find.byType(Switch));
+      expect(switches.first.value, isTrue); // Geri alındı.
+    },
+  );
 
   testWidgets('Görüntü belgesi satır içi önizlemeyle gösterilir', (
     tester,
