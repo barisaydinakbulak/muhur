@@ -83,6 +83,7 @@
   "upcomingWarrantiesLabel": "UPCOMING WARRANTIES",
   "allProductsLabel": "ALL PRODUCTS · {count}",
   "@allProductsLabel": {"placeholders": {"count": {"type": "int"}}},
+  "allProductsLabelBase": "ALL PRODUCTS",
   "daysRemainingChip": "{count, plural, one{{count} day} other{{count} days}}",
   "@daysRemainingChip": {"placeholders": {"count": {"type": "int"}}},
   "warrantyRingDaySuffix": "d",

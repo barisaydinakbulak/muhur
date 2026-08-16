@@ -143,6 +143,36 @@ class MuhurColors {
   Color get warningText =>
       isDark ? AppPalette.warningTextDark : AppPalette.warningText;
 
+  /// Kart zemini için dikey ince degrade (üstten alta) — tasarım v2 "ışık +
+  /// derinlik" katmanı. Ürün satırı, güven kartı, detay bilgi kartı, belge
+  /// kartı bunu kullanır; ham [Color] gömme.
+  List<Color> get cardGradient => isDark
+      ? const [Color(0xFF18231F), Color(0xFF141E1B)]
+      : const [Colors.white, Color(0xFFF7FAF9)];
+
+  /// [cardGradient] ile eşleşen yumuşak kart gölgesi.
+  List<BoxShadow> get cardShadow => isDark
+      ? [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 14,
+            offset: const Offset(0, 6),
+          ),
+        ]
+      : [
+          BoxShadow(
+            color: AppPalette.primary.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ];
+
+  /// Hero kartının sağ-üst köşesinden yayılan radyal ışıma rengi — koyu
+  /// temada belirgin, açıkta hafif.
+  Color get heroGlow => isDark
+      ? AppPalette.primaryDark.withValues(alpha: 0.35)
+      : AppPalette.primaryDark.withValues(alpha: 0.15);
+
   /// Üst bardaki "Mühür" marka yazısı — açık temada petrol, koyu temada
   /// yüksek kontrastlı mürekkep (petrol koyu zeminde kayboluyordu).
   Color get brandInk => isDark ? AppPalette.inkDark : AppPalette.primary;
@@ -192,6 +222,19 @@ class MuhurColors {
     'tools' => isDark ? AppPalette.catToolsBgDark : AppPalette.catToolsBgLight,
     _ => iconBoxBg,
   };
+
+  /// Kategori kutusu için ÇİFT-TON degrade zemin (üstten alta) — [categoryBg]
+  /// tek rengini kategoriye özgü hue'dan türetilmiş iki tona genişletir.
+  /// Açıkta üst ton beyaza yaklaşır (hafif ışık), koyuda üst ton kendi
+  /// [categoryFg] rengine yaklaşır (hafif parlama).
+  List<Color> categoryGradient(String categoryId) {
+    final bg = categoryBg(categoryId);
+    final fg = categoryFg(categoryId);
+    final top = isDark
+        ? Color.lerp(bg, fg, 0.16)!
+        : Color.lerp(bg, Colors.white, 0.55)!;
+    return [top, bg];
+  }
 
   /// Kategori kutusundaki dolu ikonun rengi — [categoryBg] ile eşleşen çift.
   Color categoryFg(String categoryId) => switch (categoryId) {

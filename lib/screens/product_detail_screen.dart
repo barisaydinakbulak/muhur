@@ -302,11 +302,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       decimalDigits: 0,
     ).format(product.amountValue);
     final category = categoryByKey(product.categoryId);
-    final metaLine =
+    final metaPrefix =
         '${displayStoreName(product.store)} · '
-        '${DateFormat('dd.MM.yyyy').format(product.purchaseDate)} · '
-        '$priceText · '
-        '${l10n.monthsSuffix(product.warrantyMonths)}';
+        '${DateFormat('dd.MM.yyyy').format(product.purchaseDate)} · ';
+    final metaSuffix = ' · ${l10n.monthsSuffix(product.warrantyMonths)}';
 
     return Scaffold(
       appBar: AppBar(title: Text(product.name)),
@@ -334,9 +333,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 4),
-            Text(
-              metaLine,
-              style: TextStyle(fontSize: 11.5, color: colors.sectionLabel),
+            Text.rich(
+              TextSpan(
+                text: metaPrefix,
+                style: TextStyle(fontSize: 11.5, color: colors.sectionLabel),
+                children: [
+                  TextSpan(
+                    text: priceText,
+                    style: const TextStyle(
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  TextSpan(text: metaSuffix),
+                ],
+              ),
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -467,9 +477,14 @@ class _DocumentCard extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: BorderRadius.circular(14),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: colors.cardGradient,
+          ),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: colors.cardBorder),
+          boxShadow: colors.cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -519,9 +534,14 @@ class _DocumentCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(14),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.cardBorder),
+        boxShadow: colors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -627,9 +647,14 @@ class _InfoCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(14),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.cardBorder),
+        boxShadow: colors.cardShadow,
       ),
       child: Column(
         children: [

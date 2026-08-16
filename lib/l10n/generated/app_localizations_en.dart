@@ -256,6 +256,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get allProductsLabelBase => 'ALL PRODUCTS';
+
+  @override
   String daysRemainingChip(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

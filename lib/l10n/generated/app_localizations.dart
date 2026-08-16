@@ -446,6 +446,12 @@ abstract class AppLocalizations {
   /// **'TÜM ÜRÜNLER · {count}'**
   String allProductsLabel(int count);
 
+  /// No description provided for @allProductsLabelBase.
+  ///
+  /// In tr, this message translates to:
+  /// **'TÜM ÜRÜNLER'**
+  String get allProductsLabelBase;
+
   /// No description provided for @daysRemainingChip.
   ///
   /// In tr, this message translates to:

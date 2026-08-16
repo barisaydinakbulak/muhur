@@ -83,6 +83,7 @@
   "upcomingWarrantiesLabel": "YAKLAŞAN GARANTİLER",
   "allProductsLabel": "TÜM ÜRÜNLER · {count}",
   "@allProductsLabel": {"placeholders": {"count": {"type": "int"}}},
+  "allProductsLabelBase": "TÜM ÜRÜNLER",
   "daysRemainingChip": "{count, plural, one {{count} gün} other {{count} gün}}",
   "@daysRemainingChip": {"placeholders": {"count": {"type": "int"}}},
   "warrantyRingDaySuffix": "g",
