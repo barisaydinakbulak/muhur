@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../data/product_repository.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/category.dart';
 import '../models/parsed_receipt.dart';
 import '../models/product.dart';
@@ -248,20 +249,25 @@ class _AddProductScreenState extends State<AddProductScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Kaydedilemedi: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).productSaveFailed('$e')),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
+    final l10n = AppLocalizations.of(context);
     final aiResult = widget.aiResult;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(aiResult != null ? 'Fatura Onayı' : 'Ürün Ekle'),
+        title: Text(
+          aiResult != null ? l10n.receiptApprovalTitle : l10n.addProductTitle,
+        ),
       ),
       body: SafeArea(
         child: Form(
@@ -287,35 +293,35 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 colors: colors,
                 children: [
                   _LabeledField(
-                    label: 'Ürün adı *',
+                    label: l10n.fieldProductName,
                     lowConfidence: _nameLowConfidence,
                     child: TextFormField(
                       controller: _nameController,
                       textInputAction: TextInputAction.next,
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Ürün adı gerekli'
+                          ? l10n.validationProductNameRequired
                           : null,
-                      decoration: const InputDecoration(
-                        hintText: 'Örn. MacBook Air M3',
+                      decoration: InputDecoration(
+                        hintText: l10n.hintProductName,
                       ),
                     ),
                   ),
                   const SizedBox(height: 14),
                   _LabeledField(
-                    label: 'Mağaza *',
+                    label: l10n.fieldStore,
                     lowConfidence: _storeLowConfidence,
                     child: TextFormField(
                       controller: _storeController,
                       textInputAction: TextInputAction.next,
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Mağaza gerekli'
+                          ? l10n.validationStoreRequired
                           : null,
-                      decoration: const InputDecoration(hintText: 'Örn. Apple'),
+                      decoration: InputDecoration(hintText: l10n.hintStore),
                     ),
                   ),
                   const SizedBox(height: 14),
                   _LabeledField(
-                    label: 'Tarih *',
+                    label: l10n.fieldDate,
                     lowConfidence: _dateLowConfidence,
                     child: InkWell(
                       onTap: _pickDate,
@@ -330,7 +336,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   ),
                   const SizedBox(height: 14),
                   _LabeledField(
-                    label: 'Tutar (₺) *',
+                    label: l10n.fieldAmount,
                     lowConfidence: _amountLowConfidence,
                     child: TextFormField(
                       controller: _amountController,
@@ -343,7 +349,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       validator: (v) {
                         final amount = _parseAmount(v ?? '');
                         if (amount == null || amount <= 0) {
-                          return 'Geçerli bir tutar girin';
+                          return l10n.validationAmountInvalid;
                         }
                         return null;
                       },
@@ -357,7 +363,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 colors: colors,
                 children: [
                   Text(
-                    'KATEGORİ',
+                    l10n.categoryLabel,
                     style: TextStyle(
                       color: colors.sectionLabel,
                       fontSize: 11,
@@ -381,11 +387,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   ),
                   const SizedBox(height: 14),
                   _LabeledField(
-                    label: 'Garanti süresi (ay)',
+                    label: l10n.fieldWarrantyMonths,
                     helperNote: _warrantyTableMatch == null
                         ? null
-                        : '${_warrantyTableMatch!.brand} standart garantisi: '
-                              '${_warrantyTableMatch!.months} ay',
+                        : l10n.warrantyTableHelperNote(
+                            _warrantyTableMatch!.brand,
+                            _warrantyTableMatch!.months,
+                          ),
                     child: TextFormField(
                       controller: _warrantyController,
                       keyboardType: TextInputType.number,
@@ -393,11 +401,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       validator: (v) {
                         final months = int.tryParse((v ?? '').trim());
                         if (months == null || months < 0) {
-                          return 'Geçerli bir ay sayısı girin';
+                          return l10n.validationMonthsInvalid;
                         }
                         return null;
                       },
-                      decoration: const InputDecoration(hintText: 'Örn. 12'),
+                      decoration: InputDecoration(
+                        hintText: l10n.hintWarrantyMonths,
+                      ),
                     ),
                   ),
                 ],
@@ -413,7 +423,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            'Detaylar (opsiyonel)',
+                            l10n.optionalDetailsLabel,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               color: colors.sectionLabel,
@@ -432,17 +442,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   if (_detailsExpanded) ...[
                     const SizedBox(height: 14),
                     _LabeledField(
-                      label: 'Marka',
+                      label: l10n.labelBrand,
                       child: TextFormField(controller: _brandController),
                     ),
                     const SizedBox(height: 14),
                     _LabeledField(
-                      label: 'Model',
+                      label: l10n.labelModel,
                       child: TextFormField(controller: _modelController),
                     ),
                     const SizedBox(height: 14),
                     _LabeledField(
-                      label: 'Seri No',
+                      label: l10n.labelSerialNumber,
                       child: TextFormField(controller: _serialController),
                     ),
                   ],
@@ -475,9 +485,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       color: Colors.white,
                     ),
                   )
-                : const Text(
-                    'Kasaya ekle',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                : Text(
+                    l10n.addToVaultButton,
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
           ),
         ),
@@ -523,7 +533,7 @@ class _AiPreviewCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Belge önizlemesi',
+                      AppLocalizations.of(context).documentPreviewLabel,
                       style: TextStyle(
                         color: colors.sectionLabel,
                         fontSize: 11,
@@ -558,7 +568,7 @@ class _AiModelBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Fatura okundu — $model',
+              AppLocalizations.of(context).receiptReadByModel(model),
               style: TextStyle(
                 color: colors.ringGreen,
                 fontSize: 12,
@@ -592,8 +602,7 @@ class _NotAReceiptBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Bu bir fatura/fiş gibi görünmüyor. Alanları elle doldurup yine '
-              'de devam edebilirsiniz.',
+              AppLocalizations.of(context).notAReceiptWarning,
               style: TextStyle(
                 color: colors.warningText,
                 fontSize: 12,
@@ -670,7 +679,7 @@ class _LabeledField extends StatelessWidget {
         if (lowConfidence) ...[
           const SizedBox(height: 4),
           Text(
-            '⚠ Bu alan net okunamadı — kontrol et',
+            AppLocalizations.of(context).lowConfidenceFieldWarning,
             style: TextStyle(
               color: colors.ringAmber,
               fontSize: 11,

@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/screens/pro_screen.dart';
 import 'package:muhur/theme/app_theme.dart';
+import 'package:muhur/l10n/generated/app_localizations.dart';
 
 void main() {
   testWidgets('aydınlık temada tüm içerik render edilir', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: const ProScreen(uid: 'u1'),
       ),
@@ -41,6 +45,9 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.dark,
         home: const ProScreen(uid: 'u1'),
       ),
@@ -57,6 +64,9 @@ void main() {
       String? recordedUid;
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light,
           home: ProScreen(
             uid: 'u1',
@@ -85,6 +95,9 @@ void main() {
     var recordCalled = false;
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: ProScreen(
           recordInterest: (uid) async {
@@ -108,6 +121,9 @@ void main() {
   testWidgets('aylık kart seçilebilir, hata fırlatmaz', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: const ProScreen(uid: 'u1'),
       ),
@@ -123,6 +139,9 @@ void main() {
   testWidgets('kapat butonu ekranı geri kapatır', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: Builder(
           builder: (context) => Scaffold(
@@ -161,6 +180,9 @@ void main() {
             textScaler: TextScaler.linear(1.3),
           ),
           child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.dark,
             home: const ProScreen(uid: 'u1'),
           ),

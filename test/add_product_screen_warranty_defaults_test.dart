@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:muhur/data/product_repository.dart';
+import 'package:muhur/l10n/generated/app_localizations.dart';
 import 'package:muhur/models/parsed_receipt.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/add_product_screen.dart';
@@ -62,7 +63,13 @@ Future<void> _pumpAddProductScreen(
   await tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(size: size, textScaler: textScaler),
-      child: MaterialApp(theme: theme ?? AppTheme.light, home: home),
+      child: MaterialApp(
+        theme: theme ?? AppTheme.light,
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: home,
+      ),
     ),
   );
   await tester.pump();

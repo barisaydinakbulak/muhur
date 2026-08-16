@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../data/product_repository.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../services/ingest_alias_service.dart';
 import '../theme/app_theme.dart';
@@ -46,7 +47,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await widget.authService.continueWithGoogle();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Google hesabınıza bağlandı')),
+        SnackBar(content: Text(AppLocalizations.of(context).googleConnected)),
       );
     } on GoogleSignInCancelledException {
       // Kullanıcı vazgeçti — sessizce kal.
@@ -54,9 +55,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await _resolveAccountInUse(e.credential);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Bağlanılamadı: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).connectFailed('$e')),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -77,20 +80,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Bu Google hesabı zaten kullanımda'),
+        title: Text(AppLocalizations.of(dialogContext).accountInUseTitle),
         content: Text(
-          'Bu Google hesabı başka bir kasaya bağlı. Mevcut Google '
-          'hesabındaki kasana geçersen, bu cihazdaki $productCount ürünlük '
-          'anonim kasaya bir daha erişemezsin.',
+          AppLocalizations.of(dialogContext).accountInUseBody(productCount),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Vazgeç'),
+            child: Text(AppLocalizations.of(dialogContext).cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Mevcut hesabımdaki kasaya geç'),
+            child: Text(
+              AppLocalizations.of(dialogContext).switchToExistingAccount,
+            ),
           ),
         ],
       ),
@@ -101,9 +104,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await widget.authService.signInWithGoogleCredential(credential);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Geçiş yapılamadı: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).switchFailed('$e')),
+        ),
+      );
     }
   }
 
@@ -113,9 +118,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await widget.authService.signOut();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Çıkış yapılamadı: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).signOutFailed('$e')),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -124,9 +131,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: AppBar(title: Text(l10n.navProfile)),
       body: SafeArea(
         child: StreamBuilder<AuthUserInfo?>(
           stream: widget.authService.authStateChanges(),
@@ -160,7 +168,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _signOut,
                   icon: const Icon(Icons.logout),
-                  label: const Text('Çıkış yap'),
+                  label: Text(l10n.signOut),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppPalette.danger,
                     side: const BorderSide(color: AppPalette.danger),
@@ -184,15 +192,14 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isAnonymous = user == null || user!.isAnonymous;
     final title = isAnonymous
-        ? 'Misafir kullanıcı'
+        ? l10n.guestUserTitle
         : (user!.displayName?.trim().isNotEmpty == true
               ? user!.displayName!
-              : (user!.email ?? 'Kullanıcı'));
-    final subtitle = isAnonymous
-        ? 'Kasan yalnızca bu cihazda saklanıyor'
-        : user!.email;
+              : (user!.email ?? l10n.unknownUser));
+    final subtitle = isAnonymous ? l10n.guestVaultSubtitle : user!.email;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -318,10 +325,13 @@ class _ProEntryRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Text(
-                'Mühür Pro',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                AppLocalizations.of(context).muhurProTitle,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -353,14 +363,15 @@ class _EmailIngestRowState extends State<_EmailIngestRow> {
   Future<void> _copy(String alias) async {
     await Clipboard.setData(ClipboardData(text: alias));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Kopyalandı')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).copiedSnackbar)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
+    final l10n = AppLocalizations.of(context);
 
     return FutureBuilder<IngestAliasResult>(
       future: _future,
@@ -371,9 +382,9 @@ class _EmailIngestRowState extends State<_EmailIngestRow> {
         final active = result?.active ?? false;
 
         final subtitle = loading
-            ? 'Yükleniyor…'
+            ? l10n.loadingEllipsis
             : failed
-            ? 'Şimdi kullanılamıyor'
+            ? l10n.currentlyUnavailable
             : result!.alias;
 
         return Container(
@@ -407,10 +418,10 @@ class _EmailIngestRowState extends State<_EmailIngestRow> {
                   children: [
                     Row(
                       children: [
-                        const Flexible(
+                        Flexible(
                           child: Text(
-                            'E-posta ile ekle',
-                            style: TextStyle(
+                            l10n.emailIngestTitle,
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                             ),
@@ -440,7 +451,7 @@ class _EmailIngestRowState extends State<_EmailIngestRow> {
               if (!loading && !failed)
                 IconButton(
                   icon: const Icon(Icons.copy_outlined, size: 18),
-                  tooltip: 'Kopyala',
+                  tooltip: l10n.copyTooltip,
                   onPressed: active ? () => _copy(result!.alias) : null,
                 ),
             ],
@@ -465,7 +476,7 @@ class _SoonBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        'Çok yakında',
+        AppLocalizations.of(context).comingSoonBadge,
         style: TextStyle(
           fontSize: 9.5,
           fontWeight: FontWeight.bold,
@@ -500,7 +511,7 @@ class _ConnectGoogleCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Kasanı yedekle',
+            AppLocalizations.of(context).backupVaultTitle,
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.bold,
@@ -509,7 +520,7 @@ class _ConnectGoogleCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Google hesabınla bağlanırsan kasan telefon değişse bile korunur.',
+            AppLocalizations.of(context).backupVaultBody,
             style: TextStyle(fontSize: 12.5, color: colors.warningText),
           ),
           const SizedBox(height: 12),
@@ -524,7 +535,7 @@ class _ConnectGoogleCard extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.g_mobiledata, size: 24),
-              label: const Text('Google ile bağlan'),
+              label: Text(AppLocalizations.of(context).connectWithGoogle),
               style: FilledButton.styleFrom(
                 backgroundColor: AppPalette.primary,
                 foregroundColor: Colors.white,

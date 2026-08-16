@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/screens/receipt_scan_sheet.dart';
 import 'package:muhur/theme/app_theme.dart';
+import 'package:muhur/l10n/generated/app_localizations.dart';
 
 Future<void> _pumpSheetHost(
   WidgetTester tester,
@@ -9,6 +10,9 @@ Future<void> _pumpSheetHost(
 ) async {
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('tr'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light,
       home: Scaffold(
         body: Builder(
@@ -106,6 +110,9 @@ void main() {
             textScaler: TextScaler.linear(1.3),
           ),
           child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.dark,
             home: Scaffold(
               body: Builder(

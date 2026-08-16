@@ -7,6 +7,7 @@ import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/add_product_screen.dart';
 import 'package:muhur/services/notification_service.dart';
 import 'package:muhur/theme/app_theme.dart';
+import 'package:muhur/l10n/generated/app_localizations.dart';
 
 class _FakeRepository implements ProductRepository {
   final List<Product> added = [];
@@ -34,6 +35,9 @@ class _FakeRepository implements ProductRepository {
 Future<void> _pump(WidgetTester tester, ProductRepository repository) async {
   await tester.pumpWidget(
     MaterialApp(
+      locale: const Locale('tr'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.light,
       home: AddProductScreen(repository: repository),
     ),
@@ -127,6 +131,9 @@ void main() {
             textScaler: TextScaler.linear(1.3),
           ),
           child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.dark,
             home: AddProductScreen(repository: _FakeRepository()),
           ),
@@ -156,6 +163,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light,
           home: AddProductScreen(
             repository: repository,

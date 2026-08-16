@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 
@@ -47,7 +48,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Google ile giriş yapılamadı: $e')),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).googleSignInFailed('$e')),
+        ),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -71,19 +74,18 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Kasan seni bekliyor'),
+          title: Text(AppLocalizations.of(context).vaultAwaitsTitle),
           content: Text(
-            'Bu Google hesabına bağlı bir kasa zaten var. Ona geçersen şu '
-            'anki misafir kasandaki $guestCount ürün bu hesaba taşınmaz.',
+            AppLocalizations.of(context).vaultAwaitsBody(guestCount),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Vazgeç'),
+              child: Text(AppLocalizations.of(context).cancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Kasama geç'),
+              child: Text(AppLocalizations.of(context).switchToMyVault),
             ),
           ],
         ),
@@ -96,9 +98,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       // Başarılıysa authStateChanges üst widget'ı kasaya yönlendirir.
     } catch (err) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Kasana geçilemedi: $err')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).vaultSwitchFailed('$err')),
+        ),
+      );
     }
   }
 
@@ -108,9 +112,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       await widget.authService.continueAnonymously();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Devam edilemedi: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).continueFailed('$e')),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -119,6 +125,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       body: SafeArea(
@@ -147,7 +154,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Mühür',
+                      l10n.appName,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: AppPalette.primary,
@@ -158,8 +165,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Faturalarınız ve garantileriniz tek bir kasada — '
-                      'süresi dolmadan haber verelim.',
+                      l10n.welcomeTagline,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: colors.sectionLabel,
@@ -181,7 +187,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                                 ),
                               )
                             : const Icon(Icons.g_mobiledata, size: 26),
-                        label: const Text('Google ile devam et'),
+                        label: Text(l10n.continueWithGoogle),
                         style: FilledButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           backgroundColor: AppPalette.primary,
@@ -193,7 +199,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     TextButton(
                       onPressed: _busy ? null : _continueAnonymously,
                       child: Text(
-                        'Şimdilik atla',
+                        l10n.skipForNow,
                         style: TextStyle(color: colors.sectionLabel),
                       ),
                     ),

@@ -1,6 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:muhur/l10n/generated/app_localizations.dart';
 import 'package:muhur/services/notification_service.dart';
 
 /// Test yardımcısı: butona basınca [action]'ı context ile çağırır. Böylece
@@ -14,6 +15,9 @@ class _Trigger extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      locale: const Locale('tr'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: Builder(
           builder: (context) => ElevatedButton(

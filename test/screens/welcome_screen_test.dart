@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/screens/welcome_screen.dart';
 import 'package:muhur/services/auth_service.dart';
 import 'package:muhur/theme/app_theme.dart';
+import 'package:muhur/l10n/generated/app_localizations.dart';
 
 void main() {
   testWidgets('kendi Scaffold\'u vardır, marka ve iki eylem gösterir', (
@@ -15,6 +16,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: WelcomeScreen(authService: service),
       ),
@@ -42,7 +46,12 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: WelcomeScreen(authService: service)),
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: WelcomeScreen(authService: service),
+      ),
     );
     await tester.tap(find.text('Google ile devam et'));
     await tester.pumpAndSettle();
@@ -64,7 +73,12 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: WelcomeScreen(authService: service)),
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: WelcomeScreen(authService: service),
+      ),
     );
     await tester.tap(find.text('Şimdilik atla'));
     await tester.pumpAndSettle();
@@ -91,6 +105,9 @@ void main() {
           textScaler: TextScaler.linear(1.3),
         ),
         child: MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.dark,
           home: WelcomeScreen(authService: service),
         ),

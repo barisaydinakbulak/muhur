@@ -1,0 +1,481 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'Mühür';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get openLabel => 'Open';
+
+  @override
+  String get shareLabel => 'Share';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get allowPermission => 'Allow';
+
+  @override
+  String get copyTooltip => 'Copy';
+
+  @override
+  String get loadingEllipsis => 'Loading…';
+
+  @override
+  String get currentlyUnavailable => 'Not available right now';
+
+  @override
+  String get comingSoonBadge => 'Coming soon';
+
+  @override
+  String get navVault => 'Vault';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get bootstrapAuthError =>
+      'Couldn\'t sign in. Please check your internet connection and restart the app.';
+
+  @override
+  String get welcomeTagline =>
+      'Your receipts and warranties in one vault — we\'ll let you know before they expire.';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get skipForNow => 'Skip for now';
+
+  @override
+  String googleSignInFailed(String error) {
+    return 'Couldn\'t sign in with Google: $error';
+  }
+
+  @override
+  String get vaultAwaitsTitle => 'Your vault is waiting';
+
+  @override
+  String vaultAwaitsBody(int count) {
+    return 'A vault is already linked to this Google account. If you switch to it, the $count products in your current guest vault won\'t move over.';
+  }
+
+  @override
+  String get switchToMyVault => 'Switch to my vault';
+
+  @override
+  String vaultSwitchFailed(String error) {
+    return 'Couldn\'t switch to your vault: $error';
+  }
+
+  @override
+  String continueFailed(String error) {
+    return 'Couldn\'t continue: $error';
+  }
+
+  @override
+  String get guestBannerText =>
+      'You\'re in guest mode — your vault lives on this device. Connect with Google to keep it safe.';
+
+  @override
+  String get guestBannerDismiss => 'Dismiss';
+
+  @override
+  String get shareUnsupportedFile =>
+      'I can\'t read this file type. Try sharing a PDF or an image.';
+
+  @override
+  String get shareMultipleFilesWarning =>
+      'I can only process one document at a time — took the first one.';
+
+  @override
+  String get addedToVault => 'Added to your vault';
+
+  @override
+  String get sessionNotFound => 'No active session found. Please try again.';
+
+  @override
+  String fileSelectFailed(String error) {
+    return 'Couldn\'t pick the file: $error';
+  }
+
+  @override
+  String get receiptScanningInProgress => 'Reading your receipt...';
+
+  @override
+  String receiptScanFailed(String error) {
+    return 'Couldn\'t read the receipt: $error';
+  }
+
+  @override
+  String get emptyVaultTitle => 'Your vault is empty';
+
+  @override
+  String get emptyVaultSubtitle =>
+      'Tap the + button below to add your first product.';
+
+  @override
+  String inboxPendingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count email invoices awaiting review',
+      one: '$count email invoice awaiting review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String warrantyEndingSoon(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products\' warranties end within $days days',
+      one: '$count product\'s warranty ends within $days days',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planLimitBanner(int count, int limit) {
+    return '$count/$limit products in your vault — go unlimited with Pro';
+  }
+
+  @override
+  String get upcomingWarrantiesLabel => 'UPCOMING WARRANTIES';
+
+  @override
+  String allProductsLabel(int count) {
+    return 'ALL PRODUCTS · $count';
+  }
+
+  @override
+  String daysRemainingChip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '$count day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get warrantyRingDaySuffix => 'd';
+
+  @override
+  String get googleConnected => 'Connected to your Google account';
+
+  @override
+  String connectFailed(String error) {
+    return 'Couldn\'t connect: $error';
+  }
+
+  @override
+  String get accountInUseTitle => 'This Google account is already in use';
+
+  @override
+  String accountInUseBody(int count) {
+    return 'This Google account is already linked to another vault. If you switch to it, you\'ll lose access to the $count products in this device\'s guest vault.';
+  }
+
+  @override
+  String get switchToExistingAccount => 'Switch to my existing vault';
+
+  @override
+  String switchFailed(String error) {
+    return 'Couldn\'t switch accounts: $error';
+  }
+
+  @override
+  String signOutFailed(String error) {
+    return 'Couldn\'t sign out: $error';
+  }
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get guestUserTitle => 'Guest user';
+
+  @override
+  String get unknownUser => 'User';
+
+  @override
+  String get guestVaultSubtitle => 'Your vault is stored only on this device';
+
+  @override
+  String get muhurProTitle => 'Mühür Pro';
+
+  @override
+  String get emailIngestTitle => 'Add by email';
+
+  @override
+  String get copiedSnackbar => 'Copied';
+
+  @override
+  String get backupVaultTitle => 'Back up your vault';
+
+  @override
+  String get backupVaultBody =>
+      'Connect your Google account and your vault stays safe even if you change phones.';
+
+  @override
+  String get connectWithGoogle => 'Connect with Google';
+
+  @override
+  String get deleteProductTitle => 'Delete product';
+
+  @override
+  String deleteProductBody(String name) {
+    return '\"$name\" will be permanently deleted from your vault. Are you sure?';
+  }
+
+  @override
+  String deleteFailed(String error) {
+    return 'Couldn\'t delete: $error';
+  }
+
+  @override
+  String notifPrefSaveFailed(String error) {
+    return 'Couldn\'t save notification preference: $error';
+  }
+
+  @override
+  String documentOpenFailed(String error) {
+    return 'Couldn\'t open the document: $error';
+  }
+
+  @override
+  String documentShareFailed(String error) {
+    return 'Couldn\'t share: $error';
+  }
+
+  @override
+  String get labelStore => 'Store';
+
+  @override
+  String get labelCategory => 'Category';
+
+  @override
+  String get labelPurchaseDate => 'Purchase date';
+
+  @override
+  String get labelAmount => 'Amount';
+
+  @override
+  String get labelWarrantyDuration => 'Warranty length';
+
+  @override
+  String monthsSuffix(int months) {
+    return '$months months';
+  }
+
+  @override
+  String get labelWarrantyEnd => 'Warranty ends';
+
+  @override
+  String get labelBrand => 'Brand';
+
+  @override
+  String get labelModel => 'Model';
+
+  @override
+  String get labelSerialNumber => 'Serial number';
+
+  @override
+  String get noDocumentAttached => 'No document attached to this product';
+
+  @override
+  String get pdfDocumentLabel => 'PDF document';
+
+  @override
+  String get warrantyNotificationsLabel => 'WARRANTY NOTIFICATIONS';
+
+  @override
+  String get notify60Label => '60 days before';
+
+  @override
+  String get notify30Label => '30 days before';
+
+  @override
+  String get notify7Label => '7 days before';
+
+  @override
+  String get documentViewerTitle => 'Document';
+
+  @override
+  String get receiptApprovalTitle => 'Confirm Receipt';
+
+  @override
+  String get addProductTitle => 'Add Product';
+
+  @override
+  String get fieldProductName => 'Product name *';
+
+  @override
+  String get validationProductNameRequired => 'Product name is required';
+
+  @override
+  String get hintProductName => 'E.g. MacBook Air M3';
+
+  @override
+  String get fieldStore => 'Store *';
+
+  @override
+  String get validationStoreRequired => 'Store is required';
+
+  @override
+  String get hintStore => 'E.g. Apple';
+
+  @override
+  String get fieldDate => 'Date *';
+
+  @override
+  String get fieldAmount => 'Amount (₺) *';
+
+  @override
+  String get validationAmountInvalid => 'Enter a valid amount';
+
+  @override
+  String get categoryLabel => 'CATEGORY';
+
+  @override
+  String get fieldWarrantyMonths => 'Warranty length (months)';
+
+  @override
+  String warrantyTableHelperNote(String brand, int months) {
+    return '$brand\'s standard warranty: $months months';
+  }
+
+  @override
+  String get validationMonthsInvalid => 'Enter a valid number of months';
+
+  @override
+  String get hintWarrantyMonths => 'E.g. 12';
+
+  @override
+  String get optionalDetailsLabel => 'Details (optional)';
+
+  @override
+  String productSaveFailed(String error) {
+    return 'Couldn\'t save: $error';
+  }
+
+  @override
+  String get addToVaultButton => 'Add to vault';
+
+  @override
+  String get documentPreviewLabel => 'Document preview';
+
+  @override
+  String receiptReadByModel(String model) {
+    return 'Receipt scanned — $model';
+  }
+
+  @override
+  String get notAReceiptWarning =>
+      'This doesn\'t look like a receipt. You can still fill in the fields manually and continue.';
+
+  @override
+  String get lowConfidenceFieldWarning =>
+      '⚠ Couldn\'t read this field clearly — please check';
+
+  @override
+  String get scanCamera => 'Scan receipt (camera)';
+
+  @override
+  String get scanGallery => 'Choose from gallery';
+
+  @override
+  String get scanPdf => 'Choose PDF';
+
+  @override
+  String get scanManual => 'Add manually';
+
+  @override
+  String get proComingSoonSnackbar =>
+      'Coming soon — we\'ll let you know when Pro launches';
+
+  @override
+  String get proSubtitle => 'Remove your vault\'s limit, protect everything';
+
+  @override
+  String proFeatureUnlimited(int limit) {
+    return 'Unlimited products (free plan: $limit)';
+  }
+
+  @override
+  String get proFeatureFamilySharing => 'Family sharing — coming soon';
+
+  @override
+  String get proFeatureNoWatermark =>
+      'Watermark-free resale card — coming soon';
+
+  @override
+  String get proFeatureBackupExport => 'Backup & export — coming soon';
+
+  @override
+  String get planMonthly => 'Monthly';
+
+  @override
+  String get planYearly => 'Yearly';
+
+  @override
+  String get upgradeToProButton => 'Upgrade to Pro';
+
+  @override
+  String get cancelAnytimeNote => 'Cancel anytime · via Google Play';
+
+  @override
+  String get notifPermissionTitle =>
+      'Let us remind you before your warranty ends?';
+
+  @override
+  String get notifPermissionBody =>
+      'We\'ll notify you 60, 30, and 7 days before your warranty expires. You can turn this off anytime from Profile.';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingStart => 'Get started';
+
+  @override
+  String get onboardingNext => 'Next';
+
+  @override
+  String get onboardingTitle1 => 'Snap your receipt, we\'ll handle the rest';
+
+  @override
+  String get onboardingBody1 =>
+      'Scan your receipt with the camera or gallery — AI reads the product, amount, and warranty info for you.';
+
+  @override
+  String get onboardingTitle2 => 'We\'ll remind you before your warranty ends';
+
+  @override
+  String get onboardingBody2 =>
+      'We notify you 60, 30, and 7 days ahead — no warranty ever slips by.';
+
+  @override
+  String get onboardingTitle3 => 'Your documents, always at hand';
+
+  @override
+  String get onboardingBody3 =>
+      'Every receipt in your vault opens, downloads, or shares in one tap.';
+}

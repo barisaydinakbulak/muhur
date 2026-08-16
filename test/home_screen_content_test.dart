@@ -7,6 +7,7 @@ import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/home_screen.dart';
 import 'package:muhur/screens/product_detail_screen.dart';
 import 'package:muhur/theme/app_theme.dart';
+import 'package:muhur/l10n/generated/app_localizations.dart';
 
 import 'support/fake_auth_service.dart';
 
@@ -85,6 +86,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: HomeScreen(
           repository: _FakeRepository(products),
@@ -113,6 +117,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: HomeScreen(
           repository: _FakeRepository(products),
@@ -139,6 +146,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: HomeScreen(
           repository: _FakeRepository(products),
@@ -154,6 +164,9 @@ void main() {
   testWidgets('Koleksiyon boşsa boş-durum kartı gösterilir', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: HomeScreen(
           repository: _FakeRepository(const []),
@@ -181,6 +194,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light,
           home: HomeScreen(
             repository: _FakeRepository(products),
@@ -212,6 +228,9 @@ void main() {
           textScaler: TextScaler.linear(1.3),
         ),
         child: MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.dark,
           home: HomeScreen(
             repository: const SampleProductRepository(),

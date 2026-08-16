@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
 
 /// FAB'a dokununca gösterilen kaynak seçimi.
@@ -24,6 +25,7 @@ class ReceiptScanSheetContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
+    final l10n = AppLocalizations.of(context);
 
     return SafeArea(
       child: Container(
@@ -49,25 +51,25 @@ class ReceiptScanSheetContent extends StatelessWidget {
             const SizedBox(height: 8),
             _ScanOption(
               icon: Icons.photo_camera_outlined,
-              label: 'Fatura tara (kamera)',
+              label: l10n.scanCamera,
               colors: colors,
               onTap: () => Navigator.of(context).pop(ReceiptScanChoice.camera),
             ),
             _ScanOption(
               icon: Icons.photo_library_outlined,
-              label: 'Galeriden seç',
+              label: l10n.scanGallery,
               colors: colors,
               onTap: () => Navigator.of(context).pop(ReceiptScanChoice.gallery),
             ),
             _ScanOption(
               icon: Icons.picture_as_pdf_outlined,
-              label: 'PDF seç',
+              label: l10n.scanPdf,
               colors: colors,
               onTap: () => Navigator.of(context).pop(ReceiptScanChoice.pdf),
             ),
             _ScanOption(
               icon: Icons.edit_outlined,
-              label: 'Elle ekle',
+              label: l10n.scanManual,
               colors: colors,
               onTap: () => Navigator.of(context).pop(ReceiptScanChoice.manual),
             ),

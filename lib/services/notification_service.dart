@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/firestore_product_repository.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
 import '../screens/product_detail_screen.dart';
 
@@ -95,19 +96,16 @@ class NotificationService {
     final proceed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Garantin bitmeden haber verelim mi?'),
-        content: const Text(
-          'Garanti süresi dolmadan 60, 30 ve 7 gün kala sana bildirim '
-          'gönderelim. İstediğin zaman Profil\'den kapatabilirsin.',
-        ),
+        title: Text(AppLocalizations.of(context).notifPermissionTitle),
+        content: Text(AppLocalizations.of(context).notifPermissionBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Şimdi değil'),
+            child: Text(AppLocalizations.of(context).notNow),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('İzin ver'),
+            child: Text(AppLocalizations.of(context).allowPermission),
           ),
         ],
       ),

@@ -1,0 +1,908 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_tr.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'generated/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('tr'),
+  ];
+
+  /// Uygulama adı
+  ///
+  /// In tr, this message translates to:
+  /// **'Mühür'**
+  String get appName;
+
+  /// No description provided for @cancel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeç'**
+  String get cancel;
+
+  /// No description provided for @delete.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sil'**
+  String get delete;
+
+  /// No description provided for @openLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aç'**
+  String get openLabel;
+
+  /// No description provided for @shareLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paylaş'**
+  String get shareLabel;
+
+  /// No description provided for @notNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdi değil'**
+  String get notNow;
+
+  /// No description provided for @allowPermission.
+  ///
+  /// In tr, this message translates to:
+  /// **'İzin ver'**
+  String get allowPermission;
+
+  /// No description provided for @copyTooltip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kopyala'**
+  String get copyTooltip;
+
+  /// No description provided for @loadingEllipsis.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yükleniyor…'**
+  String get loadingEllipsis;
+
+  /// No description provided for @currentlyUnavailable.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdi kullanılamıyor'**
+  String get currentlyUnavailable;
+
+  /// No description provided for @comingSoonBadge.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çok yakında'**
+  String get comingSoonBadge;
+
+  /// No description provided for @navVault.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasa'**
+  String get navVault;
+
+  /// No description provided for @navProfile.
+  ///
+  /// In tr, this message translates to:
+  /// **'Profil'**
+  String get navProfile;
+
+  /// No description provided for @bootstrapAuthError.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturum açılamadı. Lütfen internet bağlantınızı kontrol edip uygulamayı yeniden başlatın.'**
+  String get bootstrapAuthError;
+
+  /// No description provided for @welcomeTagline.
+  ///
+  /// In tr, this message translates to:
+  /// **'Faturalarınız ve garantileriniz tek bir kasada — süresi dolmadan haber verelim.'**
+  String get welcomeTagline;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Google ile devam et'**
+  String get continueWithGoogle;
+
+  /// No description provided for @skipForNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdilik atla'**
+  String get skipForNow;
+
+  /// No description provided for @googleSignInFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Google ile giriş yapılamadı: {error}'**
+  String googleSignInFailed(String error);
+
+  /// No description provided for @vaultAwaitsTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasan seni bekliyor'**
+  String get vaultAwaitsTitle;
+
+  /// No description provided for @vaultAwaitsBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu Google hesabına bağlı bir kasa zaten var. Ona geçersen şu anki misafir kasandaki {count} ürün bu hesaba taşınmaz.'**
+  String vaultAwaitsBody(int count);
+
+  /// No description provided for @switchToMyVault.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasama geç'**
+  String get switchToMyVault;
+
+  /// No description provided for @vaultSwitchFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasana geçilemedi: {error}'**
+  String vaultSwitchFailed(String error);
+
+  /// No description provided for @continueFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Devam edilemedi: {error}'**
+  String continueFailed(String error);
+
+  /// No description provided for @guestBannerText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Misafir moddasın — kasan bu cihazda. Google ile bağla, güvenceye al'**
+  String get guestBannerText;
+
+  /// No description provided for @guestBannerDismiss.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapat'**
+  String get guestBannerDismiss;
+
+  /// No description provided for @shareUnsupportedFile.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu dosya türünü okuyamıyorum. PDF ya da görsel paylaşabilirsiniz.'**
+  String get shareUnsupportedFile;
+
+  /// No description provided for @shareMultipleFilesWarning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdilik tek belge işleyebiliyorum — ilkini aldım.'**
+  String get shareMultipleFilesWarning;
+
+  /// No description provided for @addedToVault.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasaya eklendi'**
+  String get addedToVault;
+
+  /// No description provided for @sessionNotFound.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oturum bulunamadı. Lütfen tekrar deneyin.'**
+  String get sessionNotFound;
+
+  /// No description provided for @fileSelectFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya seçilemedi: {error}'**
+  String fileSelectFailed(String error);
+
+  /// No description provided for @receiptScanningInProgress.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fatura okunuyor...'**
+  String get receiptScanningInProgress;
+
+  /// No description provided for @receiptScanFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fatura okunamadı: {error}'**
+  String receiptScanFailed(String error);
+
+  /// No description provided for @emptyVaultTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasanız henüz boş'**
+  String get emptyVaultTitle;
+
+  /// No description provided for @emptyVaultSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aşağıdaki + butonuna dokunarak ilk ürününüzü ekleyin.'**
+  String get emptyVaultSubtitle;
+
+  /// No description provided for @inboxPendingCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, one {{count} e-posta faturası onay bekliyor} other {{count} e-posta faturası onay bekliyor}}'**
+  String inboxPendingCount(int count);
+
+  /// No description provided for @warrantyEndingSoon.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, one {{count} ürünün garantisi {days} gün içinde bitiyor} other {{count} ürünün garantisi {days} gün içinde bitiyor}}'**
+  String warrantyEndingSoon(int count, int days);
+
+  /// No description provided for @planLimitBanner.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasanda {count}/{limit} ürün — sınırsız için Pro'**
+  String planLimitBanner(int count, int limit);
+
+  /// No description provided for @upcomingWarrantiesLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'YAKLAŞAN GARANTİLER'**
+  String get upcomingWarrantiesLabel;
+
+  /// No description provided for @allProductsLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'TÜM ÜRÜNLER · {count}'**
+  String allProductsLabel(int count);
+
+  /// No description provided for @daysRemainingChip.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, one {{count} gün} other {{count} gün}}'**
+  String daysRemainingChip(int count);
+
+  /// No description provided for @warrantyRingDaySuffix.
+  ///
+  /// In tr, this message translates to:
+  /// **'g'**
+  String get warrantyRingDaySuffix;
+
+  /// No description provided for @googleConnected.
+  ///
+  /// In tr, this message translates to:
+  /// **'Google hesabınıza bağlandı'**
+  String get googleConnected;
+
+  /// No description provided for @connectFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bağlanılamadı: {error}'**
+  String connectFailed(String error);
+
+  /// No description provided for @accountInUseTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu Google hesabı zaten kullanımda'**
+  String get accountInUseTitle;
+
+  /// No description provided for @accountInUseBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu Google hesabı başka bir kasaya bağlı. Mevcut Google hesabındaki kasana geçersen, bu cihazdaki {count} ürünlük anonim kasaya bir daha erişemezsin.'**
+  String accountInUseBody(int count);
+
+  /// No description provided for @switchToExistingAccount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mevcut hesabımdaki kasaya geç'**
+  String get switchToExistingAccount;
+
+  /// No description provided for @switchFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçiş yapılamadı: {error}'**
+  String switchFailed(String error);
+
+  /// No description provided for @signOutFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkış yapılamadı: {error}'**
+  String signOutFailed(String error);
+
+  /// No description provided for @signOut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkış yap'**
+  String get signOut;
+
+  /// No description provided for @guestUserTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Misafir kullanıcı'**
+  String get guestUserTitle;
+
+  /// No description provided for @unknownUser.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kullanıcı'**
+  String get unknownUser;
+
+  /// No description provided for @guestVaultSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasan yalnızca bu cihazda saklanıyor'**
+  String get guestVaultSubtitle;
+
+  /// No description provided for @muhurProTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mühür Pro'**
+  String get muhurProTitle;
+
+  /// No description provided for @emailIngestTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-posta ile ekle'**
+  String get emailIngestTitle;
+
+  /// No description provided for @copiedSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kopyalandı'**
+  String get copiedSnackbar;
+
+  /// No description provided for @backupVaultTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasanı yedekle'**
+  String get backupVaultTitle;
+
+  /// No description provided for @backupVaultBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Google hesabınla bağlanırsan kasan telefon değişse bile korunur.'**
+  String get backupVaultBody;
+
+  /// No description provided for @connectWithGoogle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Google ile bağlan'**
+  String get connectWithGoogle;
+
+  /// No description provided for @deleteProductTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürünü sil'**
+  String get deleteProductTitle;
+
+  /// No description provided for @deleteProductBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'\"{name}\" kasadan kalıcı olarak silinecek. Emin misiniz?'**
+  String deleteProductBody(String name);
+
+  /// No description provided for @deleteFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Silinemedi: {error}'**
+  String deleteFailed(String error);
+
+  /// No description provided for @notifPrefSaveFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildirim tercihi kaydedilemedi: {error}'**
+  String notifPrefSaveFailed(String error);
+
+  /// No description provided for @documentOpenFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belge açılamadı: {error}'**
+  String documentOpenFailed(String error);
+
+  /// No description provided for @documentShareFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paylaşılamadı: {error}'**
+  String documentShareFailed(String error);
+
+  /// No description provided for @labelStore.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mağaza'**
+  String get labelStore;
+
+  /// No description provided for @labelCategory.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kategori'**
+  String get labelCategory;
+
+  /// No description provided for @labelPurchaseDate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Satın alma tarihi'**
+  String get labelPurchaseDate;
+
+  /// No description provided for @labelAmount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tutar'**
+  String get labelAmount;
+
+  /// No description provided for @labelWarrantyDuration.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garanti süresi'**
+  String get labelWarrantyDuration;
+
+  /// No description provided for @monthsSuffix.
+  ///
+  /// In tr, this message translates to:
+  /// **'{months} ay'**
+  String monthsSuffix(int months);
+
+  /// No description provided for @labelWarrantyEnd.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garanti bitiş'**
+  String get labelWarrantyEnd;
+
+  /// No description provided for @labelBrand.
+  ///
+  /// In tr, this message translates to:
+  /// **'Marka'**
+  String get labelBrand;
+
+  /// No description provided for @labelModel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Model'**
+  String get labelModel;
+
+  /// No description provided for @labelSerialNumber.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seri No'**
+  String get labelSerialNumber;
+
+  /// No description provided for @noDocumentAttached.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu ürüne bağlı bir belge yok'**
+  String get noDocumentAttached;
+
+  /// No description provided for @pdfDocumentLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'PDF belge'**
+  String get pdfDocumentLabel;
+
+  /// No description provided for @warrantyNotificationsLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'GARANTİ BİLDİRİMLERİ'**
+  String get warrantyNotificationsLabel;
+
+  /// No description provided for @notify60Label.
+  ///
+  /// In tr, this message translates to:
+  /// **'60 gün kala'**
+  String get notify60Label;
+
+  /// No description provided for @notify30Label.
+  ///
+  /// In tr, this message translates to:
+  /// **'30 gün kala'**
+  String get notify30Label;
+
+  /// No description provided for @notify7Label.
+  ///
+  /// In tr, this message translates to:
+  /// **'7 gün kala'**
+  String get notify7Label;
+
+  /// No description provided for @documentViewerTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belge'**
+  String get documentViewerTitle;
+
+  /// No description provided for @receiptApprovalTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fatura Onayı'**
+  String get receiptApprovalTitle;
+
+  /// No description provided for @addProductTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürün Ekle'**
+  String get addProductTitle;
+
+  /// No description provided for @fieldProductName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürün adı *'**
+  String get fieldProductName;
+
+  /// No description provided for @validationProductNameRequired.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürün adı gerekli'**
+  String get validationProductNameRequired;
+
+  /// No description provided for @hintProductName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örn. MacBook Air M3'**
+  String get hintProductName;
+
+  /// No description provided for @fieldStore.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mağaza *'**
+  String get fieldStore;
+
+  /// No description provided for @validationStoreRequired.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mağaza gerekli'**
+  String get validationStoreRequired;
+
+  /// No description provided for @hintStore.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örn. Apple'**
+  String get hintStore;
+
+  /// No description provided for @fieldDate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tarih *'**
+  String get fieldDate;
+
+  /// No description provided for @fieldAmount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tutar (₺) *'**
+  String get fieldAmount;
+
+  /// No description provided for @validationAmountInvalid.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçerli bir tutar girin'**
+  String get validationAmountInvalid;
+
+  /// No description provided for @categoryLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'KATEGORİ'**
+  String get categoryLabel;
+
+  /// No description provided for @fieldWarrantyMonths.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garanti süresi (ay)'**
+  String get fieldWarrantyMonths;
+
+  /// No description provided for @warrantyTableHelperNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'{brand} standart garantisi: {months} ay'**
+  String warrantyTableHelperNote(String brand, int months);
+
+  /// No description provided for @validationMonthsInvalid.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçerli bir ay sayısı girin'**
+  String get validationMonthsInvalid;
+
+  /// No description provided for @hintWarrantyMonths.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örn. 12'**
+  String get hintWarrantyMonths;
+
+  /// No description provided for @optionalDetailsLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Detaylar (opsiyonel)'**
+  String get optionalDetailsLabel;
+
+  /// No description provided for @productSaveFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydedilemedi: {error}'**
+  String productSaveFailed(String error);
+
+  /// No description provided for @addToVaultButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasaya ekle'**
+  String get addToVaultButton;
+
+  /// No description provided for @documentPreviewLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belge önizlemesi'**
+  String get documentPreviewLabel;
+
+  /// No description provided for @receiptReadByModel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fatura okundu — {model}'**
+  String receiptReadByModel(String model);
+
+  /// No description provided for @notAReceiptWarning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu bir fatura/fiş gibi görünmüyor. Alanları elle doldurup yine de devam edebilirsiniz.'**
+  String get notAReceiptWarning;
+
+  /// No description provided for @lowConfidenceFieldWarning.
+  ///
+  /// In tr, this message translates to:
+  /// **'⚠ Bu alan net okunamadı — kontrol et'**
+  String get lowConfidenceFieldWarning;
+
+  /// No description provided for @scanCamera.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fatura tara (kamera)'**
+  String get scanCamera;
+
+  /// No description provided for @scanGallery.
+  ///
+  /// In tr, this message translates to:
+  /// **'Galeriden seç'**
+  String get scanGallery;
+
+  /// No description provided for @scanPdf.
+  ///
+  /// In tr, this message translates to:
+  /// **'PDF seç'**
+  String get scanPdf;
+
+  /// No description provided for @scanManual.
+  ///
+  /// In tr, this message translates to:
+  /// **'Elle ekle'**
+  String get scanManual;
+
+  /// No description provided for @proComingSoonSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çok yakında — Pro satışa açıldığında haber vereceğiz'**
+  String get proComingSoonSnackbar;
+
+  /// No description provided for @proSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasanın sınırını kaldır, her şeyini güvenceye al'**
+  String get proSubtitle;
+
+  /// No description provided for @proFeatureUnlimited.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sınırsız ürün (ücretsizde {limit})'**
+  String proFeatureUnlimited(int limit);
+
+  /// No description provided for @proFeatureFamilySharing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aile paylaşımı — yakında'**
+  String get proFeatureFamilySharing;
+
+  /// No description provided for @proFeatureNoWatermark.
+  ///
+  /// In tr, this message translates to:
+  /// **'Filigransız satış kartı — yakında'**
+  String get proFeatureNoWatermark;
+
+  /// No description provided for @proFeatureBackupExport.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yedekleme & dışa aktarma — yakında'**
+  String get proFeatureBackupExport;
+
+  /// No description provided for @planMonthly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aylık'**
+  String get planMonthly;
+
+  /// No description provided for @planYearly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yıllık'**
+  String get planYearly;
+
+  /// No description provided for @upgradeToProButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Pro\'ya geç'**
+  String get upgradeToProButton;
+
+  /// No description provided for @cancelAnytimeNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstediğin an iptal · Google Play üzerinden'**
+  String get cancelAnytimeNote;
+
+  /// No description provided for @notifPermissionTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garantin bitmeden haber verelim mi?'**
+  String get notifPermissionTitle;
+
+  /// No description provided for @notifPermissionBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garanti süresi dolmadan 60, 30 ve 7 gün kala sana bildirim gönderelim. İstediğin zaman Profil\'den kapatabilirsin.'**
+  String get notifPermissionBody;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Atla'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingStart.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başla'**
+  String get onboardingStart;
+
+  /// No description provided for @onboardingNext.
+  ///
+  /// In tr, this message translates to:
+  /// **'İleri'**
+  String get onboardingNext;
+
+  /// No description provided for @onboardingTitle1.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fişini çek, gerisini bırak'**
+  String get onboardingTitle1;
+
+  /// No description provided for @onboardingBody1.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kamerayla ya da galeriden fişini tara — yapay zekâ ürün, tutar ve garanti bilgisini senin için okur.'**
+  String get onboardingBody1;
+
+  /// No description provided for @onboardingTitle2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garantin bitmeden haber veririz'**
+  String get onboardingTitle2;
+
+  /// No description provided for @onboardingBody2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Süre dolmadan 60, 30 ve 7 gün kala hatırlatırız — hiçbir garanti gözden kaçmaz.'**
+  String get onboardingBody2;
+
+  /// No description provided for @onboardingTitle3.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belgen hep yanında'**
+  String get onboardingTitle3;
+
+  /// No description provided for @onboardingBody3.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasandaki her fatura tek dokunuşla açılır, indirilir ya da paylaşılır.'**
+  String get onboardingBody3;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'tr'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'tr':
+      return AppLocalizationsTr();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

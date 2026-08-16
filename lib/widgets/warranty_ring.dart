@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../l10n/generated/app_localizations.dart';
+
 /// 44px'lik geri sayım halkası: kalan_gün/garanti_toplam oranında dolu yay
 /// çizer, ortasında "{gün}g" etiketi gösterir.
 class WarrantyRing extends StatelessWidget {
@@ -40,7 +42,8 @@ class WarrantyRing extends StatelessWidget {
           // 44px'lik halkayı taşırmasın.
           child: MediaQuery.withNoTextScaling(
             child: Text(
-              '${remainingDays}g',
+              '$remainingDays'
+              '${AppLocalizations.of(context).warrantyRingDaySuffix}',
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.bold,

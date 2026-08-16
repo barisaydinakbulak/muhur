@@ -1,0 +1,479 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Turkish (`tr`).
+class AppLocalizationsTr extends AppLocalizations {
+  AppLocalizationsTr([String locale = 'tr']) : super(locale);
+
+  @override
+  String get appName => 'Mühür';
+
+  @override
+  String get cancel => 'Vazgeç';
+
+  @override
+  String get delete => 'Sil';
+
+  @override
+  String get openLabel => 'Aç';
+
+  @override
+  String get shareLabel => 'Paylaş';
+
+  @override
+  String get notNow => 'Şimdi değil';
+
+  @override
+  String get allowPermission => 'İzin ver';
+
+  @override
+  String get copyTooltip => 'Kopyala';
+
+  @override
+  String get loadingEllipsis => 'Yükleniyor…';
+
+  @override
+  String get currentlyUnavailable => 'Şimdi kullanılamıyor';
+
+  @override
+  String get comingSoonBadge => 'Çok yakında';
+
+  @override
+  String get navVault => 'Kasa';
+
+  @override
+  String get navProfile => 'Profil';
+
+  @override
+  String get bootstrapAuthError =>
+      'Oturum açılamadı. Lütfen internet bağlantınızı kontrol edip uygulamayı yeniden başlatın.';
+
+  @override
+  String get welcomeTagline =>
+      'Faturalarınız ve garantileriniz tek bir kasada — süresi dolmadan haber verelim.';
+
+  @override
+  String get continueWithGoogle => 'Google ile devam et';
+
+  @override
+  String get skipForNow => 'Şimdilik atla';
+
+  @override
+  String googleSignInFailed(String error) {
+    return 'Google ile giriş yapılamadı: $error';
+  }
+
+  @override
+  String get vaultAwaitsTitle => 'Kasan seni bekliyor';
+
+  @override
+  String vaultAwaitsBody(int count) {
+    return 'Bu Google hesabına bağlı bir kasa zaten var. Ona geçersen şu anki misafir kasandaki $count ürün bu hesaba taşınmaz.';
+  }
+
+  @override
+  String get switchToMyVault => 'Kasama geç';
+
+  @override
+  String vaultSwitchFailed(String error) {
+    return 'Kasana geçilemedi: $error';
+  }
+
+  @override
+  String continueFailed(String error) {
+    return 'Devam edilemedi: $error';
+  }
+
+  @override
+  String get guestBannerText =>
+      'Misafir moddasın — kasan bu cihazda. Google ile bağla, güvenceye al';
+
+  @override
+  String get guestBannerDismiss => 'Kapat';
+
+  @override
+  String get shareUnsupportedFile =>
+      'Bu dosya türünü okuyamıyorum. PDF ya da görsel paylaşabilirsiniz.';
+
+  @override
+  String get shareMultipleFilesWarning =>
+      'Şimdilik tek belge işleyebiliyorum — ilkini aldım.';
+
+  @override
+  String get addedToVault => 'Kasaya eklendi';
+
+  @override
+  String get sessionNotFound => 'Oturum bulunamadı. Lütfen tekrar deneyin.';
+
+  @override
+  String fileSelectFailed(String error) {
+    return 'Dosya seçilemedi: $error';
+  }
+
+  @override
+  String get receiptScanningInProgress => 'Fatura okunuyor...';
+
+  @override
+  String receiptScanFailed(String error) {
+    return 'Fatura okunamadı: $error';
+  }
+
+  @override
+  String get emptyVaultTitle => 'Kasanız henüz boş';
+
+  @override
+  String get emptyVaultSubtitle =>
+      'Aşağıdaki + butonuna dokunarak ilk ürününüzü ekleyin.';
+
+  @override
+  String inboxPendingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count e-posta faturası onay bekliyor',
+      one: '$count e-posta faturası onay bekliyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String warrantyEndingSoon(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ürünün garantisi $days gün içinde bitiyor',
+      one: '$count ürünün garantisi $days gün içinde bitiyor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String planLimitBanner(int count, int limit) {
+    return 'Kasanda $count/$limit ürün — sınırsız için Pro';
+  }
+
+  @override
+  String get upcomingWarrantiesLabel => 'YAKLAŞAN GARANTİLER';
+
+  @override
+  String allProductsLabel(int count) {
+    return 'TÜM ÜRÜNLER · $count';
+  }
+
+  @override
+  String daysRemainingChip(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün',
+      one: '$count gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get warrantyRingDaySuffix => 'g';
+
+  @override
+  String get googleConnected => 'Google hesabınıza bağlandı';
+
+  @override
+  String connectFailed(String error) {
+    return 'Bağlanılamadı: $error';
+  }
+
+  @override
+  String get accountInUseTitle => 'Bu Google hesabı zaten kullanımda';
+
+  @override
+  String accountInUseBody(int count) {
+    return 'Bu Google hesabı başka bir kasaya bağlı. Mevcut Google hesabındaki kasana geçersen, bu cihazdaki $count ürünlük anonim kasaya bir daha erişemezsin.';
+  }
+
+  @override
+  String get switchToExistingAccount => 'Mevcut hesabımdaki kasaya geç';
+
+  @override
+  String switchFailed(String error) {
+    return 'Geçiş yapılamadı: $error';
+  }
+
+  @override
+  String signOutFailed(String error) {
+    return 'Çıkış yapılamadı: $error';
+  }
+
+  @override
+  String get signOut => 'Çıkış yap';
+
+  @override
+  String get guestUserTitle => 'Misafir kullanıcı';
+
+  @override
+  String get unknownUser => 'Kullanıcı';
+
+  @override
+  String get guestVaultSubtitle => 'Kasan yalnızca bu cihazda saklanıyor';
+
+  @override
+  String get muhurProTitle => 'Mühür Pro';
+
+  @override
+  String get emailIngestTitle => 'E-posta ile ekle';
+
+  @override
+  String get copiedSnackbar => 'Kopyalandı';
+
+  @override
+  String get backupVaultTitle => 'Kasanı yedekle';
+
+  @override
+  String get backupVaultBody =>
+      'Google hesabınla bağlanırsan kasan telefon değişse bile korunur.';
+
+  @override
+  String get connectWithGoogle => 'Google ile bağlan';
+
+  @override
+  String get deleteProductTitle => 'Ürünü sil';
+
+  @override
+  String deleteProductBody(String name) {
+    return '\"$name\" kasadan kalıcı olarak silinecek. Emin misiniz?';
+  }
+
+  @override
+  String deleteFailed(String error) {
+    return 'Silinemedi: $error';
+  }
+
+  @override
+  String notifPrefSaveFailed(String error) {
+    return 'Bildirim tercihi kaydedilemedi: $error';
+  }
+
+  @override
+  String documentOpenFailed(String error) {
+    return 'Belge açılamadı: $error';
+  }
+
+  @override
+  String documentShareFailed(String error) {
+    return 'Paylaşılamadı: $error';
+  }
+
+  @override
+  String get labelStore => 'Mağaza';
+
+  @override
+  String get labelCategory => 'Kategori';
+
+  @override
+  String get labelPurchaseDate => 'Satın alma tarihi';
+
+  @override
+  String get labelAmount => 'Tutar';
+
+  @override
+  String get labelWarrantyDuration => 'Garanti süresi';
+
+  @override
+  String monthsSuffix(int months) {
+    return '$months ay';
+  }
+
+  @override
+  String get labelWarrantyEnd => 'Garanti bitiş';
+
+  @override
+  String get labelBrand => 'Marka';
+
+  @override
+  String get labelModel => 'Model';
+
+  @override
+  String get labelSerialNumber => 'Seri No';
+
+  @override
+  String get noDocumentAttached => 'Bu ürüne bağlı bir belge yok';
+
+  @override
+  String get pdfDocumentLabel => 'PDF belge';
+
+  @override
+  String get warrantyNotificationsLabel => 'GARANTİ BİLDİRİMLERİ';
+
+  @override
+  String get notify60Label => '60 gün kala';
+
+  @override
+  String get notify30Label => '30 gün kala';
+
+  @override
+  String get notify7Label => '7 gün kala';
+
+  @override
+  String get documentViewerTitle => 'Belge';
+
+  @override
+  String get receiptApprovalTitle => 'Fatura Onayı';
+
+  @override
+  String get addProductTitle => 'Ürün Ekle';
+
+  @override
+  String get fieldProductName => 'Ürün adı *';
+
+  @override
+  String get validationProductNameRequired => 'Ürün adı gerekli';
+
+  @override
+  String get hintProductName => 'Örn. MacBook Air M3';
+
+  @override
+  String get fieldStore => 'Mağaza *';
+
+  @override
+  String get validationStoreRequired => 'Mağaza gerekli';
+
+  @override
+  String get hintStore => 'Örn. Apple';
+
+  @override
+  String get fieldDate => 'Tarih *';
+
+  @override
+  String get fieldAmount => 'Tutar (₺) *';
+
+  @override
+  String get validationAmountInvalid => 'Geçerli bir tutar girin';
+
+  @override
+  String get categoryLabel => 'KATEGORİ';
+
+  @override
+  String get fieldWarrantyMonths => 'Garanti süresi (ay)';
+
+  @override
+  String warrantyTableHelperNote(String brand, int months) {
+    return '$brand standart garantisi: $months ay';
+  }
+
+  @override
+  String get validationMonthsInvalid => 'Geçerli bir ay sayısı girin';
+
+  @override
+  String get hintWarrantyMonths => 'Örn. 12';
+
+  @override
+  String get optionalDetailsLabel => 'Detaylar (opsiyonel)';
+
+  @override
+  String productSaveFailed(String error) {
+    return 'Kaydedilemedi: $error';
+  }
+
+  @override
+  String get addToVaultButton => 'Kasaya ekle';
+
+  @override
+  String get documentPreviewLabel => 'Belge önizlemesi';
+
+  @override
+  String receiptReadByModel(String model) {
+    return 'Fatura okundu — $model';
+  }
+
+  @override
+  String get notAReceiptWarning =>
+      'Bu bir fatura/fiş gibi görünmüyor. Alanları elle doldurup yine de devam edebilirsiniz.';
+
+  @override
+  String get lowConfidenceFieldWarning =>
+      '⚠ Bu alan net okunamadı — kontrol et';
+
+  @override
+  String get scanCamera => 'Fatura tara (kamera)';
+
+  @override
+  String get scanGallery => 'Galeriden seç';
+
+  @override
+  String get scanPdf => 'PDF seç';
+
+  @override
+  String get scanManual => 'Elle ekle';
+
+  @override
+  String get proComingSoonSnackbar =>
+      'Çok yakında — Pro satışa açıldığında haber vereceğiz';
+
+  @override
+  String get proSubtitle => 'Kasanın sınırını kaldır, her şeyini güvenceye al';
+
+  @override
+  String proFeatureUnlimited(int limit) {
+    return 'Sınırsız ürün (ücretsizde $limit)';
+  }
+
+  @override
+  String get proFeatureFamilySharing => 'Aile paylaşımı — yakında';
+
+  @override
+  String get proFeatureNoWatermark => 'Filigransız satış kartı — yakında';
+
+  @override
+  String get proFeatureBackupExport => 'Yedekleme & dışa aktarma — yakında';
+
+  @override
+  String get planMonthly => 'Aylık';
+
+  @override
+  String get planYearly => 'Yıllık';
+
+  @override
+  String get upgradeToProButton => 'Pro\'ya geç';
+
+  @override
+  String get cancelAnytimeNote => 'İstediğin an iptal · Google Play üzerinden';
+
+  @override
+  String get notifPermissionTitle => 'Garantin bitmeden haber verelim mi?';
+
+  @override
+  String get notifPermissionBody =>
+      'Garanti süresi dolmadan 60, 30 ve 7 gün kala sana bildirim gönderelim. İstediğin zaman Profil\'den kapatabilirsin.';
+
+  @override
+  String get onboardingSkip => 'Atla';
+
+  @override
+  String get onboardingStart => 'Başla';
+
+  @override
+  String get onboardingNext => 'İleri';
+
+  @override
+  String get onboardingTitle1 => 'Fişini çek, gerisini bırak';
+
+  @override
+  String get onboardingBody1 =>
+      'Kamerayla ya da galeriden fişini tara — yapay zekâ ürün, tutar ve garanti bilgisini senin için okur.';
+
+  @override
+  String get onboardingTitle2 => 'Garantin bitmeden haber veririz';
+
+  @override
+  String get onboardingBody2 =>
+      'Süre dolmadan 60, 30 ve 7 gün kala hatırlatırız — hiçbir garanti gözden kaçmaz.';
+
+  @override
+  String get onboardingTitle3 => 'Belgen hep yanında';
+
+  @override
+  String get onboardingBody3 =>
+      'Kasandaki her fatura tek dokunuşla açılır, indirilir ya da paylaşılır.';
+}

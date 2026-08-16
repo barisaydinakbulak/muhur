@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../services/plan_service.dart';
 import '../theme/app_theme.dart';
 
@@ -43,8 +44,8 @@ class _ProScreenState extends State<ProScreen> {
 
   Future<void> _onUpgradePressed() async {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Çok yakında — Pro satışa açıldığında haber vereceğiz'),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).proComingSoonSnackbar),
       ),
     );
 
@@ -93,9 +94,9 @@ class _ProScreenState extends State<ProScreen> {
                         color: AppPalette.proCheck,
                       ),
                       const SizedBox(height: 14),
-                      const Text(
-                        'Mühür Pro',
-                        style: TextStyle(
+                      Text(
+                        AppLocalizations.of(context).muhurProTitle,
+                        style: const TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w800,
                           color: AppPalette.proInk,
@@ -103,9 +104,9 @@ class _ProScreenState extends State<ProScreen> {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'Kasanın sınırını kaldır, her şeyini güvenceye al',
-                        style: TextStyle(
+                      Text(
+                        AppLocalizations.of(context).proSubtitle,
+                        style: const TextStyle(
                           fontSize: 11.5,
                           color: AppPalette.proSubtitle,
                         ),
@@ -119,7 +120,7 @@ class _ProScreenState extends State<ProScreen> {
                         children: [
                           Expanded(
                             child: _PlanCard(
-                              title: 'Aylık',
+                              title: AppLocalizations.of(context).planMonthly,
                               price: '₺39,99',
                               solid: false,
                               selected: _selected == _ProPlan.monthly,
@@ -130,7 +131,7 @@ class _ProScreenState extends State<ProScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: _PlanCard(
-                              title: 'Yıllık',
+                              title: AppLocalizations.of(context).planYearly,
                               price: '₺299',
                               subNote: '₺24,9/ay',
                               badgeText: '%38 avantaj',
@@ -162,16 +163,16 @@ class _ProScreenState extends State<ProScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text(
-                          "Pro'ya geç",
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                        child: Text(
+                          AppLocalizations.of(context).upgradeToProButton,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'İstediğin an iptal · Google Play üzerinden',
-                      style: TextStyle(
+                    Text(
+                      AppLocalizations.of(context).cancelAnytimeNote,
+                      style: const TextStyle(
                         fontSize: 9.5,
                         color: AppPalette.proSubtitle,
                       ),
@@ -191,19 +192,19 @@ class _ProScreenState extends State<ProScreen> {
 class _FeatureList extends StatelessWidget {
   const _FeatureList();
 
-  static const _features = [
-    'Sınırsız ürün (ücretsizde ${PlanService.freeProductLimit})',
-    'Aile paylaşımı — yakında',
-    'Filigransız satış kartı — yakında',
-    'Yedekleme & dışa aktarma — yakında',
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final features = [
+      l10n.proFeatureUnlimited(PlanService.freeProductLimit),
+      l10n.proFeatureFamilySharing,
+      l10n.proFeatureNoWatermark,
+      l10n.proFeatureBackupExport,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final feature in _features) ...[
+        for (final feature in features) ...[
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
