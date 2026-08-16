@@ -126,6 +126,7 @@ export const inboundEmail = onRequest(
       return;
     }
 
+    logger.info(`inboundEmail: kabul edildi recipient=${fields.recipient ?? "?"} ek_sayisi=${attachments.length}`);
     // Gönderen adresine ASLA güvenilmez — kullanıcı yalnız `recipient`teki
     // token ile bulunur.
     const token = extractIngestToken(fields.recipient);
@@ -154,6 +155,7 @@ export const inboundEmail = onRequest(
 
     const userDoc = usersQuery.docs[0];
     const uid = userDoc.id;
+    logger.info(`inboundEmail: kullanici eslesti uid=${uid} token=${token}`);
 
     // Günlük kullanıcı başına basit sayaç dokümanı (users/{uid}/emailIngestCounters/{YYYY-MM-DD}).
     const today = new Date().toISOString().slice(0, 10);
@@ -176,6 +178,7 @@ export const inboundEmail = onRequest(
 
     const inboxRef = db.collection("users").doc(uid).collection("inbox").doc();
     const attachment = pickSupportedAttachment(attachments);
+    logger.info(`inboundEmail: secilen ek=${attachment ? attachment.filename + " (" + attachment.contentType + ")" : "YOK"}`);
 
     if (!attachment) {
       // Sessiz kaybolmasın — kullanıcı Gelen kutusu'nda "okunamadı" görsün.
@@ -238,6 +241,7 @@ export const inboundEmail = onRequest(
         });
       }
 
+      logger.info(`inboundEmail: TAMAM inbox=${inboxRef.id} uid=${uid} fcm_token_sayisi=${tokens.length}`);
       res.status(200).json({ status: "ok" });
     } catch (error) {
       logger.error("inboundEmail: ayrıştırma/kayıt hatası", {
