@@ -58,6 +58,60 @@ class AppPalette {
   static const Color proInk = Color(0xFFEAF4F2);
   static const Color proSubtitle = Color(0xFFBCD6D1);
   static const Color proCheck = Color(0xFF7FD6B7);
+
+  // Kasa hero kartı — sabit koyu petrol degrade, Pro ekranıyla aynı aileden
+  // ama kasada her zaman görünen imza öğe olduğu için ayrı token'lar.
+  static const Color heroBackgroundTop = Color(0xFF0D3A36);
+  static const Color heroBackgroundBottom = Color(0xFF0D5C55);
+  static const Color heroInk = Color(0xFFEAF4F2);
+  static const Color heroSubtitleInk = Color(0xFFBCD6D1);
+
+  // Kategori kutuları — pastel zemin + kategoriye özgü dolu renk. Aydınlık/
+  // koyu çift olarak tanımlanır (koyu temada koyulaştırılmış tonlar).
+  static const Color catElectronicsBgLight = Color(0xFFE3EAFB);
+  static const Color catElectronicsFgLight = Color(0xFF3E63C2);
+  static const Color catElectronicsBgDark = Color(0xFF1E2740);
+  static const Color catElectronicsFgDark = Color(0xFF8FA8EC);
+
+  static const Color catApplianceBgLight = Color(0xFFDCF3EF);
+  static const Color catApplianceFgLight = Color(0xFF1E8F7F);
+  static const Color catApplianceBgDark = Color(0xFF15302B);
+  static const Color catApplianceFgDark = Color(0xFF5FC9B4);
+
+  static const Color catFurnitureBgLight = Color(0xFFF3E7D8);
+  static const Color catFurnitureFgLight = Color(0xFFA1723A);
+  static const Color catFurnitureBgDark = Color(0xFF362718);
+  static const Color catFurnitureFgDark = Color(0xFFD9AB74);
+
+  static const Color catClothingBgLight = Color(0xFFFBE4EC);
+  static const Color catClothingFgLight = Color(0xFFC15C87);
+  static const Color catClothingBgDark = Color(0xFF3A222B);
+  static const Color catClothingFgDark = Color(0xFFE993B4);
+
+  static const Color catJewelryBgLight = Color(0xFFEFE3FB);
+  static const Color catJewelryFgLight = Color(0xFF7C4DC4);
+  static const Color catJewelryBgDark = Color(0xFF2C2140);
+  static const Color catJewelryFgDark = Color(0xFFB794E8);
+
+  static const Color catSportsBgLight = Color(0xFFE1F3DD);
+  static const Color catSportsFgLight = Color(0xFF3F9142);
+  static const Color catSportsBgDark = Color(0xFF1C3020);
+  static const Color catSportsFgDark = Color(0xFF7FC988);
+
+  static const Color catAutoBgLight = Color(0xFFE6E9EE);
+  static const Color catAutoFgLight = Color(0xFF57687D);
+  static const Color catAutoBgDark = Color(0xFF262B33);
+  static const Color catAutoFgDark = Color(0xFF9DACC0);
+
+  static const Color catGardenBgLight = Color(0xFFE3F1D9);
+  static const Color catGardenFgLight = Color(0xFF548A34);
+  static const Color catGardenBgDark = Color(0xFF232F1B);
+  static const Color catGardenFgDark = Color(0xFF92C471);
+
+  static const Color catToysBgLight = Color(0xFFFCE8D6);
+  static const Color catToysFgLight = Color(0xFFC97A2C);
+  static const Color catToysBgDark = Color(0xFF3A2A17);
+  static const Color catToysFgDark = Color(0xFFE8A868);
 }
 
 /// Aydınlık/koyu temaya göre kasa ekranı token'larını çözer — ham [Color]
@@ -103,6 +157,64 @@ class MuhurColors {
       isDark ? AppPalette.chipAmberTextDark : AppPalette.chipAmberText,
     DayBucket.red =>
       isDark ? AppPalette.chipRedTextDark : AppPalette.chipRedText,
+  };
+
+  /// Kategori kutusunun pastel zemin rengi — bilinmeyen/`other` kategori
+  /// mevcut nötr ikon kutusu tonuna düşer.
+  Color categoryBg(String categoryId) => switch (categoryId) {
+    'electronics' =>
+      isDark
+          ? AppPalette.catElectronicsBgDark
+          : AppPalette.catElectronicsBgLight,
+    'appliance' =>
+      isDark ? AppPalette.catApplianceBgDark : AppPalette.catApplianceBgLight,
+    'furniture' =>
+      isDark ? AppPalette.catFurnitureBgDark : AppPalette.catFurnitureBgLight,
+    'clothing' =>
+      isDark ? AppPalette.catClothingBgDark : AppPalette.catClothingBgLight,
+    'jewelry' =>
+      isDark ? AppPalette.catJewelryBgDark : AppPalette.catJewelryBgLight,
+    'sports' =>
+      isDark ? AppPalette.catSportsBgDark : AppPalette.catSportsBgLight,
+    'auto' => isDark ? AppPalette.catAutoBgDark : AppPalette.catAutoBgLight,
+    'garden' =>
+      isDark ? AppPalette.catGardenBgDark : AppPalette.catGardenBgLight,
+    'toys' => isDark ? AppPalette.catToysBgDark : AppPalette.catToysBgLight,
+    _ => iconBoxBg,
+  };
+
+  /// Kategori kutusundaki dolu ikonun rengi — [categoryBg] ile eşleşen çift.
+  Color categoryFg(String categoryId) => switch (categoryId) {
+    'electronics' =>
+      isDark
+          ? AppPalette.catElectronicsFgDark
+          : AppPalette.catElectronicsFgLight,
+    'appliance' =>
+      isDark ? AppPalette.catApplianceFgDark : AppPalette.catApplianceFgLight,
+    'furniture' =>
+      isDark ? AppPalette.catFurnitureFgDark : AppPalette.catFurnitureFgLight,
+    'clothing' =>
+      isDark ? AppPalette.catClothingFgDark : AppPalette.catClothingFgLight,
+    'jewelry' =>
+      isDark ? AppPalette.catJewelryFgDark : AppPalette.catJewelryFgLight,
+    'sports' =>
+      isDark ? AppPalette.catSportsFgDark : AppPalette.catSportsFgLight,
+    'auto' => isDark ? AppPalette.catAutoFgDark : AppPalette.catAutoFgLight,
+    'garden' =>
+      isDark ? AppPalette.catGardenFgDark : AppPalette.catGardenFgLight,
+    'toys' => isDark ? AppPalette.catToysFgDark : AppPalette.catToysFgLight,
+    _ => isDark ? AppPalette.primaryDark : AppPalette.primary,
+  };
+}
+
+/// [remainingDays] için gün bucket'ına göre halka rengini döner — hero kartı
+/// ve ürün detayındaki büyük halkalarda ortak kademe (>90 yeşil, 31-90 amber,
+/// ≤30 kırmızı; bkz. [dayBucketFor]).
+Color ringColorFor(int remainingDays, MuhurColors colors) {
+  return switch (dayBucketFor(remainingDays)) {
+    DayBucket.green => colors.ringGreen,
+    DayBucket.amber => colors.ringAmber,
+    DayBucket.red => colors.ringRed,
   };
 }
 

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-/// Kategori anahtarına göre liste/ikon kutusunda gösterilecek ikonu döner.
+/// Kategori anahtarına göre liste/ikon kutusunda gösterilecek DOLU ikonu
+/// döner — kategori kutusunun pastel zemin/ikon rengi için bkz.
+/// `MuhurColors.categoryBg`/`categoryFg` (lib/theme/app_theme.dart).
 IconData categoryIcon(String categoryId) {
   switch (categoryId) {
     case 'electronics':
-      return Icons.devices_other;
+      return Icons.devices;
     case 'appliance':
       return Icons.kitchen;
     case 'furniture':
@@ -12,7 +14,7 @@ IconData categoryIcon(String categoryId) {
     case 'clothing':
       return Icons.checkroom;
     case 'jewelry':
-      return Icons.diamond_outlined;
+      return Icons.diamond;
     case 'sports':
       return Icons.sports_soccer;
     case 'auto':
@@ -22,6 +24,6 @@ IconData categoryIcon(String categoryId) {
     case 'toys':
       return Icons.toys;
     default:
-      return Icons.inventory_2_outlined;
+      return Icons.inventory_2;
   }
 }

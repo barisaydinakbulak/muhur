@@ -102,31 +102,35 @@ void main() {
     },
   );
 
-  testWidgets('12 ürün: sınır şeridi görünmez', (tester) async {
-    final repository = _FakeRepository(
-      List.generate(12, (i) => _product('p$i')),
-    );
+  testWidgets(
+    '12 ürün: hero kartın "12/15" rozeti görünür ama eski uyarı şeridi yok',
+    (tester) async {
+      final repository = _FakeRepository(
+        List.generate(12, (i) => _product('p$i')),
+      );
 
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('tr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.light,
-        home: HomeScreen(
-          repository: repository,
-          uid: 'u1',
-          authService: fakeAuthService(),
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: HomeScreen(
+            repository: repository,
+            uid: 'u1',
+            authService: fakeAuthService(),
+          ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    expect(find.textContaining('sınırsız için Pro'), findsNothing);
-  });
+      expect(find.textContaining('sınırsız için Pro'), findsNothing);
+      expect(find.text('12/15'), findsOneWidget);
+    },
+  );
 
   testWidgets(
-    '13 ürün: "Kasanda 13/15 ürün — sınırsız için Pro" şeridi görünür',
+    '13 ürün: hero kartın "13/15" rozetine dokununca Pro ekranı açılır',
     (tester) async {
       final repository = _FakeRepository(
         List.generate(13, (i) => _product('p$i')),
@@ -147,12 +151,9 @@ void main() {
       );
       await tester.pump();
 
-      expect(
-        find.text('Kasanda 13/15 ürün — sınırsız için Pro'),
-        findsOneWidget,
-      );
+      expect(find.text('13/15'), findsOneWidget);
 
-      await tester.tap(find.text('Kasanda 13/15 ürün — sınırsız için Pro'));
+      await tester.tap(find.byKey(const Key('heroBadge')));
       await tester.pumpAndSettle();
 
       expect(find.text('Mühür Pro'), findsOneWidget);

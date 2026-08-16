@@ -91,6 +91,16 @@ void main() {
   testWidgets('Uyarı şeridi 30 gün içindeki ürün sayısını gösterir', (
     tester,
   ) async {
+    // Hero kart eklenince sayfa uzadı — 3 ürünün tamamı varsayılan test
+    // viewport'unda (cache extent dışı) hiç build edilmeyebilir; ListView
+    // Sliver tabanlı olduğundan görünmeyen çocuklar gerçek cihazda olduğu
+    // gibi test'te de örneklenmez. Uzun bir viewport ile gerçek kaydırmaya
+    // gerek kalmadan tüm satırların build edilmesini garantiliyoruz.
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final products = [
       _product(id: 'p1', name: 'A', remainingDays: 10, warrantyMonths: 12),
       _product(id: 'p2', name: 'B', remainingDays: 25, warrantyMonths: 12),
@@ -119,15 +129,39 @@ void main() {
     expect(find.text('10 gün'), findsOneWidget);
     expect(find.text('25 gün'), findsOneWidget);
     expect(find.text('200 gün'), findsOneWidget);
+    // Hero kart en yakın bitişi (10 gün) büyük rakam olarak gösterir.
+    expect(find.text('10'), findsOneWidget);
   });
 
-  testWidgets('30 gün içinde biten ürün yoksa uyarı şeridi gizlenir', (
-    tester,
-  ) async {
-    final products = [
-      _product(id: 'p1', name: 'A', remainingDays: 200, warrantyMonths: 12),
-    ];
+  testWidgets(
+    '30 gün içinde biten ürün yoksa uyarı şeridi yerine güven kartı gösterilir',
+    (tester) async {
+      final products = [
+        _product(id: 'p1', name: 'A', remainingDays: 200, warrantyMonths: 12),
+      ];
 
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: HomeScreen(
+            repository: _FakeRepository(products),
+            authService: fakeAuthService(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.textContaining('bitiyor'), findsNothing);
+      expect(find.text('YAKLAŞAN GARANTİLER'), findsNothing);
+      expect(find.text('Tüm garantilerin güvende'), findsOneWidget);
+      expect(find.textContaining('En yakın bitiş:'), findsOneWidget);
+    },
+  );
+
+  testWidgets('Hiç ürün yoksa güven kartı da gösterilmez', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('tr'),
@@ -135,15 +169,14 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: HomeScreen(
-          repository: _FakeRepository(products),
+          repository: _FakeRepository(const []),
           authService: fakeAuthService(),
         ),
       ),
     );
     await tester.pump();
 
-    expect(find.textContaining('bitiyor'), findsNothing);
-    expect(find.text('YAKLAŞAN GARANTİLER'), findsNothing);
+    expect(find.text('Tüm garantilerin güvende'), findsNothing);
   });
 
   testWidgets('Fiyat TR formatında gösterilir (₺32.499)', (tester) async {
@@ -171,7 +204,10 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.textContaining('₺32.499'), findsOneWidget);
+    // ₺32.499 hem ürün satırında hem de hero kartın toplam değerinde
+    // (tek ürün olduğu için ikisi eşit) görünür — ikisi de TR formatlı.
+    expect(find.text('Test Mağaza · ₺32.499'), findsOneWidget);
+    expect(find.textContaining('Toplam değer ₺32.499'), findsOneWidget);
   });
 
   testWidgets('Koleksiyon boşsa boş-durum kartı gösterilir', (tester) async {

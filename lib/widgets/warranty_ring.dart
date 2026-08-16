@@ -4,14 +4,21 @@ import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
 
-/// 44px'lik geri sayım halkası: kalan_gün/garanti_toplam oranında dolu yay
-/// çizer, ortasında "{gün}g" etiketi gösterir.
+/// Geri sayım halkası: kalan_gün/garanti_toplam oranında dolu yay çizer.
+///
+/// İki görünüm biçimi var:
+/// - Kompakt (varsayılan, [large]=false): küçük liste kartlarında tek satır
+///   "{gün}g" etiketi (ör. 44px'lik "yaklaşan garantiler" kartları).
+/// - Büyük ([large]=true): kasa hero kartı ve ürün detayında — ortada BÜYÜK
+///   gün sayısı + altında küçük harf aralıklı "GÜN KALDI" altyazısı.
 class WarrantyRing extends StatelessWidget {
   final int remainingDays;
   final int totalWarrantyDays;
   final Color ringColor;
   final Color trackColor;
   final double size;
+  final double strokeWidth;
+  final bool large;
 
   const WarrantyRing({
     super.key,
@@ -20,6 +27,8 @@ class WarrantyRing extends StatelessWidget {
     required this.ringColor,
     required this.trackColor,
     this.size = 44,
+    this.strokeWidth = 4,
+    this.large = false,
   });
 
   @override
@@ -36,24 +45,58 @@ class WarrantyRing extends StatelessWidget {
           fraction: fraction,
           ringColor: ringColor,
           trackColor: trackColor,
+          strokeWidth: strokeWidth,
         ),
         child: Center(
           // Halka etiketi her zaman aynı boyutta kalsın — büyük textScaler'da
-          // 44px'lik halkayı taşırmasın.
+          // halkayı taşırmasın.
           child: MediaQuery.withNoTextScaling(
-            child: Text(
-              '$remainingDays'
-              '${AppLocalizations.of(context).warrantyRingDaySuffix}',
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: ringColor,
-              ),
-              maxLines: 1,
-            ),
+            child: large
+                ? _buildLargeLabel(context)
+                : _buildCompactLabel(context),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildCompactLabel(BuildContext context) {
+    return Text(
+      '$remainingDays${AppLocalizations.of(context).warrantyRingDaySuffix}',
+      style: TextStyle(
+        fontSize: 10,
+        fontWeight: FontWeight.bold,
+        color: ringColor,
+      ),
+      maxLines: 1,
+    );
+  }
+
+  Widget _buildLargeLabel(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$remainingDays',
+          style: TextStyle(
+            fontSize: 27,
+            fontWeight: FontWeight.w900,
+            color: ringColor,
+          ),
+          maxLines: 1,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          AppLocalizations.of(context).warrantyRingDaysLeftCaption,
+          style: TextStyle(
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.8,
+            color: ringColor,
+          ),
+          maxLines: 1,
+        ),
+      ],
     );
   }
 }
@@ -62,16 +105,17 @@ class _RingPainter extends CustomPainter {
   final double fraction;
   final Color ringColor;
   final Color trackColor;
+  final double strokeWidth;
 
   _RingPainter({
     required this.fraction,
     required this.ringColor,
     required this.trackColor,
+    required this.strokeWidth,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    const strokeWidth = 4.0;
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (math.min(size.width, size.height) - strokeWidth) / 2;
 
@@ -105,6 +149,7 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(covariant _RingPainter oldDelegate) {
     return oldDelegate.fraction != fraction ||
         oldDelegate.ringColor != ringColor ||
-        oldDelegate.trackColor != trackColor;
+        oldDelegate.trackColor != trackColor ||
+        oldDelegate.strokeWidth != strokeWidth;
   }
 }

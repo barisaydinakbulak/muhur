@@ -178,6 +178,36 @@ class AppLocalizationsTr extends AppLocalizations {
   String get warrantyRingDaySuffix => 'g';
 
   @override
+  String get warrantyRingDaysLeftCaption => 'GÜN KALDI';
+
+  @override
+  String heroProductCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ürün',
+      one: '$count ürün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String heroTotalValueLabel(String amount) {
+    return 'Toplam değer $amount';
+  }
+
+  @override
+  String get vaultAllSafeTitle => 'Tüm garantilerin güvende';
+
+  @override
+  String vaultAllSafeSubtitle(String date) {
+    return 'En yakın bitiş: $date';
+  }
+
+  @override
+  String get detailsSectionLabel => 'DETAYLAR';
+
+  @override
   String get googleConnected => 'Google hesabınıza bağlandı';
 
   @override

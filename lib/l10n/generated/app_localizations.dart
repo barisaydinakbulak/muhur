@@ -344,6 +344,42 @@ abstract class AppLocalizations {
   /// **'g'**
   String get warrantyRingDaySuffix;
 
+  /// No description provided for @warrantyRingDaysLeftCaption.
+  ///
+  /// In tr, this message translates to:
+  /// **'GÜN KALDI'**
+  String get warrantyRingDaysLeftCaption;
+
+  /// No description provided for @heroProductCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, one {{count} ürün} other {{count} ürün}}'**
+  String heroProductCount(int count);
+
+  /// No description provided for @heroTotalValueLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Toplam değer {amount}'**
+  String heroTotalValueLabel(String amount);
+
+  /// No description provided for @vaultAllSafeTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tüm garantilerin güvende'**
+  String get vaultAllSafeTitle;
+
+  /// No description provided for @vaultAllSafeSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'En yakın bitiş: {date}'**
+  String vaultAllSafeSubtitle(String date);
+
+  /// No description provided for @detailsSectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'DETAYLAR'**
+  String get detailsSectionLabel;
+
   /// No description provided for @googleConnected.
   ///
   /// In tr, this message translates to:

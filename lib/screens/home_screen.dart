@@ -25,7 +25,9 @@ import '../services/share_intent_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
 import '../utils/category_icon.dart';
+import '../utils/store_display.dart';
 import '../widgets/guest_banner.dart';
+import '../widgets/vault_hero_card.dart';
 import '../widgets/warranty_ring.dart';
 import 'add_product_screen.dart';
 import 'pro_screen.dart';
@@ -635,10 +637,24 @@ class _VaultContent extends StatelessWidget {
                 a.remainingWarrantyDays.compareTo(b.remainingWarrantyDays),
           );
 
+    final nearestUpcomingEnd = products
+        .where((p) => p.remainingWarrantyDays >= 0)
+        .map((p) => p.warrantyEndDate)
+        .fold<DateTime?>(
+          null,
+          (earliest, end) =>
+              earliest == null || end.isBefore(earliest) ? end : earliest,
+        );
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
         _TopBar(authService: authService),
+        const SizedBox(height: 16),
+        VaultHeroCard(
+          products: products,
+          onBadgeTap: () => showProScreen(context, uid: uid, trigger: 'hero'),
+        ),
         const SizedBox(height: 16),
         GuestBanner(
           authService: authService,
@@ -654,34 +670,31 @@ class _VaultContent extends StatelessWidget {
           ),
           const SizedBox(height: 20),
         ],
-        if (upcoming.isNotEmpty) ...[
-          _WarningBanner(count: upcoming.length, colors: colors),
-          const SizedBox(height: 20),
-          _SectionLabel(text: l10n.upcomingWarrantiesLabel, colors: colors),
-          const SizedBox(height: 10),
-          // Sabit yükseklik yerine SingleChildScrollView + Row: kartların
-          // yüksekliği içeriğe göre belirlenir, büyük textScaler'da taşmaz.
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < upcoming.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 10),
-                  _WarrantyRingCard(product: upcoming[i], colors: colors),
+        if (products.isNotEmpty) ...[
+          if (upcoming.isNotEmpty) ...[
+            _WarningBanner(count: upcoming.length, colors: colors),
+            const SizedBox(height: 20),
+            _SectionLabel(text: l10n.upcomingWarrantiesLabel, colors: colors),
+            const SizedBox(height: 10),
+            // Sabit yükseklik yerine SingleChildScrollView + Row: kartların
+            // yüksekliği içeriğe göre belirlenir, büyük textScaler'da taşmaz.
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < upcoming.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 10),
+                    _WarrantyRingCard(product: upcoming[i], colors: colors),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(height: 20),
-        ],
-        if (products.length >= PlanService.nearLimitWarningThreshold) ...[
-          _PlanLimitBanner(
-            count: products.length,
-            colors: colors,
-            onTap: () => showProScreen(context, uid: uid, trigger: 'limit'),
-          ),
-          const SizedBox(height: 20),
+            const SizedBox(height: 20),
+          ] else ...[
+            _TrustCard(colors: colors, nearestEnd: nearestUpcomingEnd),
+            const SizedBox(height: 20),
+          ],
         ],
         _SectionLabel(
           text: l10n.allProductsLabel(products.length),
@@ -913,54 +926,66 @@ class _WarningBanner extends StatelessWidget {
   }
 }
 
-/// Kasa 13 ürüne ulaştığında görünen nazik bilgi şeridi — dokununca Pro
-/// ekranını açar.
-class _PlanLimitBanner extends StatelessWidget {
-  final int count;
+/// "Yaklaşan garantiler" bölümü boşken (ürün var ama hiçbiri 30 gün içinde
+/// bitmiyor) gösterilen tek satır güven kartı — bölümü tamamen gizlemek
+/// yerine kasanın sağlıklı olduğunu olumlu biçimde bildirir.
+class _TrustCard extends StatelessWidget {
   final MuhurColors colors;
-  final VoidCallback onTap;
+  final DateTime? nearestEnd;
 
-  const _PlanLimitBanner({
-    required this.count,
-    required this.colors,
-    required this.onTap,
-  });
+  const _TrustCard({required this.colors, required this.nearestEnd});
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: colors.iconBoxBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: colors.cardBorder),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.workspace_premium_outlined,
-              size: 16,
-              color: AppPalette.accent,
+    final l10n = AppLocalizations.of(context);
+    final nearestEnd = this.nearestEnd;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.chipBg(DayBucket.green),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.chipBg(DayBucket.green)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '✓',
+            style: TextStyle(
+              color: colors.chipText(DayBucket.green),
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                AppLocalizations.of(
-                  context,
-                ).planLimitBanner(count, PlanService.freeProductLimit),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: colors.sectionLabel,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.vaultAllSafeTitle,
+                  style: TextStyle(
+                    color: colors.chipText(DayBucket.green),
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
+                if (nearestEnd != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    l10n.vaultAllSafeSubtitle(
+                      DateFormat('dd.MM.yyyy').format(nearestEnd),
+                    ),
+                    style: TextStyle(
+                      color: colors.chipText(DayBucket.green),
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ],
             ),
-            Icon(Icons.chevron_right, size: 18, color: colors.sectionLabel),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1028,7 +1053,7 @@ class _WarrantyRingCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            '${product.store} · ${product.purchaseDate.year}',
+            '${displayStoreName(product.store)} · ${product.purchaseDate.year}',
             style: TextStyle(fontSize: 10.5, color: colors.sectionLabel),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -1084,13 +1109,13 @@ class _ProductRow extends StatelessWidget {
               height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: colors.iconBoxBg,
+                color: colors.categoryBg(product.categoryId),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 categoryIcon(product.categoryId),
                 size: 18,
-                color: AppPalette.primary,
+                color: colors.categoryFg(product.categoryId),
               ),
             ),
             const SizedBox(width: 12),
@@ -1110,7 +1135,7 @@ class _ProductRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${product.store} · $priceText',
+                    '${displayStoreName(product.store)} · $priceText',
                     style: TextStyle(
                       fontSize: 10.5,
                       color: colors.sectionLabel,

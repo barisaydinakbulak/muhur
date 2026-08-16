@@ -178,6 +178,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get warrantyRingDaySuffix => 'd';
 
   @override
+  String get warrantyRingDaysLeftCaption => 'DAYS LEFT';
+
+  @override
+  String heroProductCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products',
+      one: '$count product',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String heroTotalValueLabel(String amount) {
+    return 'Total value $amount';
+  }
+
+  @override
+  String get vaultAllSafeTitle => 'All your warranties are safe';
+
+  @override
+  String vaultAllSafeSubtitle(String date) {
+    return 'Next expiry: $date';
+  }
+
+  @override
+  String get detailsSectionLabel => 'DETAILS';
+
+  @override
   String get googleConnected => 'Connected to your Google account';
 
   @override
