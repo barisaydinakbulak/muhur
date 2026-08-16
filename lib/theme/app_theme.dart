@@ -138,6 +138,10 @@ class MuhurColors {
   Color get warningText =>
       isDark ? AppPalette.warningTextDark : AppPalette.warningText;
 
+  /// Üst bardaki "Mühür" marka yazısı — açık temada petrol, koyu temada
+  /// yüksek kontrastlı mürekkep (petrol koyu zeminde kayboluyordu).
+  Color get brandInk => isDark ? AppPalette.inkDark : AppPalette.primary;
+
   Color get ringRed => AppPalette.danger;
   Color get ringAmber => AppPalette.accent;
   Color get ringGreen => isDark ? AppPalette.primaryDark : AppPalette.success;

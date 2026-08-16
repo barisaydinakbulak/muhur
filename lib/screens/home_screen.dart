@@ -434,6 +434,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final body = _selectedIndex == 0
         ? _VaultBody(
+            onAvatarTap: () => _onNavTap(1),
             repository: widget.repository,
             authService: _authService,
             uid: widget.uid,
@@ -526,6 +527,7 @@ class _UploadProgressDialog extends StatelessWidget {
 }
 
 class _VaultBody extends StatefulWidget {
+  final VoidCallback? onAvatarTap;
   final ProductRepository repository;
   final AuthService authService;
   final String? uid;
@@ -536,6 +538,7 @@ class _VaultBody extends StatefulWidget {
   final VoidCallback onGuestBannerDismiss;
 
   const _VaultBody({
+    this.onAvatarTap,
     required this.repository,
     required this.authService,
     this.uid,
@@ -564,6 +567,7 @@ class _VaultBodyState extends State<_VaultBody> {
         final inboxStream = _inboxStream;
         if (inboxStream == null) {
           return _VaultContent(
+            onAvatarTap: widget.onAvatarTap,
             products: products,
             repository: widget.repository,
             authService: widget.authService,
@@ -579,6 +583,7 @@ class _VaultBodyState extends State<_VaultBody> {
           stream: inboxStream,
           builder: (context, inboxSnapshot) {
             return _VaultContent(
+              onAvatarTap: widget.onAvatarTap,
               products: products,
               repository: widget.repository,
               authService: widget.authService,
@@ -597,6 +602,7 @@ class _VaultBodyState extends State<_VaultBody> {
 }
 
 class _VaultContent extends StatelessWidget {
+  final VoidCallback? onAvatarTap;
   final List<Product> products;
   final ProductRepository repository;
   final AuthService authService;
@@ -608,6 +614,7 @@ class _VaultContent extends StatelessWidget {
   final VoidCallback onGuestBannerDismiss;
 
   const _VaultContent({
+    this.onAvatarTap,
     required this.products,
     required this.repository,
     required this.authService,
@@ -649,7 +656,7 @@ class _VaultContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        _TopBar(authService: authService),
+        _TopBar(authService: authService, onAvatarTap: onAvatarTap),
         const SizedBox(height: 16),
         VaultHeroCard(
           products: products,
@@ -760,36 +767,41 @@ class _EmptyState extends StatelessWidget {
 
 class _TopBar extends StatelessWidget {
   final AuthService authService;
+  final VoidCallback? onAvatarTap;
 
-  const _TopBar({required this.authService});
+  const _TopBar({required this.authService, this.onAvatarTap});
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        // Marka: K1 "Mum Mühür" — bkz. assets/brand/seal_petrol.svg.
+        // Marka: K1 "Mum Mühür" — koyu temada krem varyant (petrol mühür
+        // koyu zeminde kayboluyordu), açık temada petrol varyant.
         SvgPicture.asset(
-          'assets/brand/seal_petrol.svg',
-          width: 20,
-          height: 20,
+          Theme.of(context).brightness == Brightness.dark
+              ? 'assets/brand/seal_cream.svg'
+              : 'assets/brand/seal_petrol.svg',
+          width: 30,
+          height: 30,
           semanticsLabel: 'Mühür logosu',
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Expanded(
           child: Text(
             AppLocalizations.of(context).appName,
             style: TextStyle(
-              color: AppPalette.primary,
-              fontSize: 21,
+              color: MuhurColors.of(context).brandInk,
+              fontSize: 24,
               fontWeight: FontWeight.w800,
-              letterSpacing: -0.3,
+              letterSpacing: -0.5,
+              height: 1.0,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
         ),
         const SizedBox(width: 12),
-        _Avatar(authService: authService),
+        _Avatar(authService: authService, onTap: onAvatarTap),
       ],
     );
   }
@@ -797,8 +809,9 @@ class _TopBar extends StatelessWidget {
 
 class _Avatar extends StatelessWidget {
   final AuthService authService;
+  final VoidCallback? onTap;
 
-  const _Avatar({required this.authService});
+  const _Avatar({required this.authService, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -807,26 +820,31 @@ class _Avatar extends StatelessWidget {
       initialData: authService.currentUser,
       builder: (context, snapshot) {
         final user = snapshot.data;
-        return SizedBox(
-          width: 28,
-          height: 28,
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: AppPalette.primary,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              // Baş harf her zaman aynı boyutta kalsın — büyük textScaler'da
-              // halkayı taşırmasın.
-              child: MediaQuery.withNoTextScaling(
-                child: Text(
-                  avatarInitialFor(user),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+        return InkWell(
+          key: const Key('topBarAvatar'),
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 32,
+            height: 32,
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                color: AppPalette.primary,
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                // Baş harf her zaman aynı boyutta kalsın — büyük textScaler'da
+                // halkayı taşırmasın.
+                child: MediaQuery.withNoTextScaling(
+                  child: Text(
+                    avatarInitialFor(user),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
                   ),
-                  maxLines: 1,
                 ),
               ),
             ),

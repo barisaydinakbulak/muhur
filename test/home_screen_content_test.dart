@@ -12,16 +12,19 @@ import 'package:muhur/l10n/generated/app_localizations.dart';
 
 import 'support/fake_auth_service.dart';
 
-/// Üst bardaki mühür markasının (bkz. assets/brand/seal_petrol.svg) tam
-/// olarak tek bir kopyası ve doğru asset yolu ile render edildiğini
-/// doğrular — marka(uygulama-içi): "Mühür" başlığının soluna eklenen işaret.
-void _expectSealMark(WidgetTester tester) {
+/// Üst bardaki mühür markasının tam olarak tek bir kopyası ve temaya uygun
+/// asset ile render edildiğini doğrular: açık temada petrol, koyu temada
+/// krem varyant (petrol mühür koyu zeminde görünmüyordu).
+void _expectSealMark(WidgetTester tester, {bool dark = false}) {
   final svgFinder = find.byType(SvgPicture);
   expect(svgFinder, findsOneWidget);
   final svg = tester.widget<SvgPicture>(svgFinder);
   final loader = svg.bytesLoader;
   expect(loader, isA<SvgAssetLoader>());
-  expect((loader as SvgAssetLoader).assetName, 'assets/brand/seal_petrol.svg');
+  expect(
+    (loader as SvgAssetLoader).assetName,
+    dark ? 'assets/brand/seal_cream.svg' : 'assets/brand/seal_petrol.svg',
+  );
 }
 
 class _FakeRepository implements ProductRepository {
@@ -295,6 +298,6 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Mühür'), findsOneWidget);
     expect(find.textContaining('TÜM ÜRÜNLER ·'), findsOneWidget);
-    _expectSealMark(tester);
+    _expectSealMark(tester, dark: true);
   });
 }

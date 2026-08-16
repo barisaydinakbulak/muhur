@@ -73,30 +73,42 @@ class WarrantyRing extends StatelessWidget {
   }
 
   Widget _buildLargeLabel(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '$remainingDays',
-          style: TextStyle(
-            fontSize: 27,
-            fontWeight: FontWeight.w900,
-            color: ringColor,
+    // İç çap = size - 2*strokeWidth; metin bu alana SIĞMAK zorunda —
+    // küçük halkalarda (hero, 80px) uzun başlık kırpılmasın diye FittedBox.
+    final innerWidth = size - strokeWidth * 2 - 8;
+    return SizedBox(
+      width: innerWidth,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              '$remainingDays',
+              style: TextStyle(
+                fontSize: 27,
+                fontWeight: FontWeight.w900,
+                color: ringColor,
+              ),
+              maxLines: 1,
+            ),
           ),
-          maxLines: 1,
-        ),
-        const SizedBox(height: 2),
-        Text(
-          AppLocalizations.of(context).warrantyRingDaysLeftCaption,
-          style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.8,
-            color: ringColor,
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              AppLocalizations.of(context).warrantyRingDaysLeftCaption,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
+                color: ringColor,
+              ),
+              maxLines: 1,
+            ),
           ),
-          maxLines: 1,
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
