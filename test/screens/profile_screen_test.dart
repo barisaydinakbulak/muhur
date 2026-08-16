@@ -70,7 +70,46 @@ void main() {
     expect(find.text('Misafir kullanıcı'), findsOneWidget);
     expect(find.text('Google ile bağlan'), findsOneWidget);
     expect(find.text('Çıkış yap'), findsOneWidget);
+    expect(find.text('Mühür Pro'), findsOneWidget);
   });
+
+  testWidgets(
+    '"Mühür Pro" satırı her zaman görünür (anonim ve bağlı kullanıcıda) ve '
+    'dokununca Pro ekranını açar',
+    (tester) async {
+      const user = AuthUserInfo(
+        uid: 'u1',
+        isAnonymous: false,
+        displayName: 'Barış Aydın',
+        email: 'baris@example.com',
+      );
+      final service = AuthService(
+        getCurrentUser: () => user,
+        watchAuthState: () => Stream.value(user),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ProfileScreen(
+            authService: service,
+            repository: _FakeRepository([]),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Mühür Pro'), findsOneWidget);
+
+      await tester.tap(find.text('Mühür Pro'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Kasanın sınırını kaldır, her şeyini güvenceye al'),
+        findsOneWidget,
+      );
+    },
+  );
 
   testWidgets('bağlı kullanıcı: ad/e-posta gösterir, bağlan kartı yok', (
     tester,

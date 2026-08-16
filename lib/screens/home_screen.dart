@@ -11,6 +11,7 @@ import '../data/product_repository.dart';
 import '../data/sample_products.dart';
 import '../models/product.dart';
 import '../services/auth_service.dart';
+import '../services/plan_service.dart';
 import '../services/receipt_intake_controller.dart';
 import '../services/receipt_parser.dart';
 import '../services/receipt_uploader.dart';
@@ -20,6 +21,7 @@ import '../utils/avatar_initial.dart';
 import '../utils/category_icon.dart';
 import '../widgets/warranty_ring.dart';
 import 'add_product_screen.dart';
+import 'pro_screen.dart';
 import 'product_detail_screen.dart';
 import 'profile_screen.dart';
 import 'receipt_scan_sheet.dart';
@@ -83,6 +85,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   late final AuthService _authService = widget.authService ?? AuthService();
 
+  late final PlanService _planService = PlanService(
+    repository: widget.repository,
+  );
+
   StreamSubscription<ShareIntentResult>? _shareSub;
 
   @override
@@ -111,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Android/iOS "Paylaş" ile gelen bir dosyayı (varsa) mevcut AI tarama
   /// hattına ([_scanAndReviewFile]) verir. Desteklenmeyen tür ve "birden
   /// fazla dosyanın yalnız ilki alındı" bilgisi burada nazikçe bildirilir.
-  void _handleShareResult(ShareIntentResult result) {
+  void _handleShareResult(ShareIntentResult result) async {
     if (!mounted) return;
     if (result.unsupported) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -132,10 +138,25 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
+    if (!await _ensureCanAddProduct()) return;
+    if (!mounted) return;
     unawaited(_scanAndReviewFile(File(file.path), file.mimeType));
   }
 
+  /// Yeni ürün ekleme akışını (elle/AI tarama/paylaşım) başlatmadan önce
+  /// ücretsiz katman limitini kontrol eder. Limit dolmuşsa akışı hiç
+  /// başlatmadan Pro ekranını açar ve `false` döner.
+  Future<bool> _ensureCanAddProduct() async {
+    final status = await _planService.watchStatus().first;
+    if (!status.isAtLimit) return true;
+    if (!mounted) return false;
+    await showProScreen(context, uid: widget.uid);
+    return false;
+  }
+
   Future<void> _onAddPressed() async {
+    if (!await _ensureCanAddProduct()) return;
+    if (!mounted) return;
     final choice = await showReceiptScanSheet(context);
     if (choice == null || !mounted) return;
 
@@ -299,7 +320,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final body = _selectedIndex == 0
-        ? _VaultBody(repository: widget.repository, authService: _authService)
+        ? _VaultBody(
+            repository: widget.repository,
+            authService: _authService,
+            uid: widget.uid,
+          )
         : ProfileScreen(
             authService: _authService,
             repository: widget.repository,
@@ -385,8 +410,13 @@ class _UploadProgressDialog extends StatelessWidget {
 class _VaultBody extends StatefulWidget {
   final ProductRepository repository;
   final AuthService authService;
+  final String? uid;
 
-  const _VaultBody({required this.repository, required this.authService});
+  const _VaultBody({
+    required this.repository,
+    required this.authService,
+    this.uid,
+  });
 
   @override
   State<_VaultBody> createState() => _VaultBodyState();
@@ -405,6 +435,7 @@ class _VaultBodyState extends State<_VaultBody> {
           products: products,
           repository: widget.repository,
           authService: widget.authService,
+          uid: widget.uid,
         );
       },
     );
@@ -415,11 +446,13 @@ class _VaultContent extends StatelessWidget {
   final List<Product> products;
   final ProductRepository repository;
   final AuthService authService;
+  final String? uid;
 
   const _VaultContent({
     required this.products,
     required this.repository,
     required this.authService,
+    this.uid,
   });
 
   @override
@@ -462,6 +495,14 @@ class _VaultContent extends StatelessWidget {
                 ],
               ],
             ),
+          ),
+          const SizedBox(height: 20),
+        ],
+        if (products.length >= PlanService.nearLimitWarningThreshold) ...[
+          _PlanLimitBanner(
+            count: products.length,
+            colors: colors,
+            onTap: () => showProScreen(context, uid: uid),
           ),
           const SizedBox(height: 20),
         ],
@@ -626,6 +667,58 @@ class _WarningBanner extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Kasa 13 ürüne ulaştığında görünen nazik bilgi şeridi — dokununca Pro
+/// ekranını açar.
+class _PlanLimitBanner extends StatelessWidget {
+  final int count;
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _PlanLimitBanner({
+    required this.count,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: colors.iconBoxBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.workspace_premium_outlined,
+              size: 16,
+              color: AppPalette.accent,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Kasanda $count/${PlanService.freeProductLimit} ürün — '
+                'sınırsız için Pro',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: colors.sectionLabel,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: colors.sectionLabel),
+          ],
+        ),
       ),
     );
   }

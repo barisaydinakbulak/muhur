@@ -5,6 +5,7 @@ import '../data/product_repository.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
+import 'pro_screen.dart';
 
 /// Profil ekranı — gerçek kullanıcı bilgisi (Google'dan ad/e-posta/avatar),
 /// anonim kullanıcı için "Google ile bağlan" kartı ve her zaman "Çıkış yap".
@@ -127,7 +128,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.all(20),
               children: [
                 _ProfileHeader(user: user, colors: colors),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                _ProEntryRow(
+                  colors: colors,
+                  onTap: () => showProScreen(context, uid: user?.uid),
+                ),
+                const SizedBox(height: 16),
                 if (isAnonymous) ...[
                   _ConnectGoogleCard(
                     busy: _busy,
@@ -256,6 +262,58 @@ class _ProfileAvatar extends StatelessWidget {
                   ),
                 ),
               ),
+      ),
+    );
+  }
+}
+
+/// Profildeki her zaman erişilebilir "Mühür Pro" giriş noktası.
+class _ProEntryRow extends StatelessWidget {
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _ProEntryRow({required this.colors, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.iconBoxBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.shield_rounded,
+                size: 18,
+                color: AppPalette.accent,
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Mühür Pro',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(Icons.chevron_right, color: colors.sectionLabel),
+          ],
+        ),
       ),
     );
   }

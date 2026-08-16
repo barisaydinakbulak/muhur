@@ -1,0 +1,345 @@
+import 'package:flutter/material.dart';
+
+import '../services/plan_service.dart';
+import '../theme/app_theme.dart';
+
+/// [ProScreen]'i tam ekran modal olarak açar (alttan kayarak gelir).
+/// Push edilen ekranın kendi [Scaffold]'u var — Material atası eksikliği
+/// sorununa düşmez.
+Future<void> showProScreen(BuildContext context, {String? uid}) {
+  return Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => ProScreen(uid: uid),
+    ),
+  );
+}
+
+enum _ProPlan { monthly, yearly }
+
+/// "Mühür Pro" paywall ekranı — UI konseptindeki 04 numaralı ekrana birebir.
+///
+/// **Satın alma henüz bağlı DEĞİL**: "Pro'ya geç" butonu şimdilik yalnızca
+/// bir bilgi SnackBar'ı gösterir ve niyet kaydı düşer. Plan seçimi burada
+/// yerel state olarak tutuluyor; RevenueCat entegrasyonu sonraki aşamada bu
+/// seçimi gerçek satın alma akışına bağlayacak.
+class ProScreen extends StatefulWidget {
+  /// Niyet kaydının yazılacağı kullanıcı — `null` ise (oturum bulunamadı)
+  /// kayıt atlanır, ekran yine de çalışır.
+  final String? uid;
+
+  /// Testler için enjekte edilebilir; verilmezse [PlanService.recordProInterest]
+  /// üzerinden gerçek Firestore'a yazar.
+  final Future<void> Function(String uid)? recordInterest;
+
+  const ProScreen({super.key, this.uid, this.recordInterest});
+
+  @override
+  State<ProScreen> createState() => _ProScreenState();
+}
+
+class _ProScreenState extends State<ProScreen> {
+  _ProPlan _selected = _ProPlan.yearly;
+
+  Future<void> _onUpgradePressed() async {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Çok yakında — Pro satışa açıldığında haber vereceğiz'),
+      ),
+    );
+
+    final uid = widget.uid;
+    if (uid == null) return;
+    final record = widget.recordInterest ?? PlanService.recordProInterest;
+    try {
+      await record(uid);
+    } catch (_) {
+      // Niyet kaydı başarısız olsa da kullanıcı akışını bozmayalım.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppPalette.proBackgroundTop,
+              AppPalette.proBackgroundBottom,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Align(
+                alignment: Alignment.topLeft,
+                child: IconButton(
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.close, color: AppPalette.proInk),
+                ),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                  child: Column(
+                    children: [
+                      const Icon(
+                        Icons.shield_rounded,
+                        size: 52,
+                        color: AppPalette.proCheck,
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Mühür Pro',
+                        style: TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          color: AppPalette.proInk,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Kasanın sınırını kaldır, her şeyini güvenceye al',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          color: AppPalette.proSubtitle,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 28),
+                      const _FeatureList(),
+                      const SizedBox(height: 28),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: _PlanCard(
+                              title: 'Aylık',
+                              price: '₺39,99',
+                              solid: false,
+                              selected: _selected == _ProPlan.monthly,
+                              onTap: () =>
+                                  setState(() => _selected = _ProPlan.monthly),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _PlanCard(
+                              title: 'Yıllık',
+                              price: '₺299',
+                              subNote: '₺24,9/ay',
+                              badgeText: '%38 avantaj',
+                              solid: true,
+                              selected: _selected == _ProPlan.yearly,
+                              onTap: () =>
+                                  setState(() => _selected = _ProPlan.yearly),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                child: Column(
+                  children: [
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        onPressed: _onUpgradePressed,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppPalette.accent,
+                          foregroundColor: AppPalette.ink,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text(
+                          "Pro'ya geç",
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'İstediğin an iptal · Google Play üzerinden',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        color: AppPalette.proSubtitle,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureList extends StatelessWidget {
+  const _FeatureList();
+
+  static const _features = [
+    'Sınırsız ürün (ücretsizde ${PlanService.freeProductLimit})',
+    'Aile paylaşımı — yakında',
+    'Filigransız satış kartı — yakında',
+    'Yedekleme & dışa aktarma — yakında',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final feature in _features) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.check, size: 16, color: AppPalette.proCheck),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  feature,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppPalette.proInk,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+}
+
+class _PlanCard extends StatelessWidget {
+  final String title;
+  final String price;
+  final String? subNote;
+  final String? badgeText;
+  final bool solid;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _PlanCard({
+    required this.title,
+    required this.price,
+    this.subNote,
+    this.badgeText,
+    required this.solid,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final titleColor = solid ? AppPalette.ink : AppPalette.proInk;
+    final priceColor = solid ? AppPalette.ink : AppPalette.proInk;
+    final subNoteColor = solid
+        ? AppPalette.ink.withValues(alpha: 0.6)
+        : AppPalette.proSubtitle;
+
+    final card = InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(16, badgeText != null ? 20 : 16, 16, 16),
+        decoration: BoxDecoration(
+          color: solid ? Colors.white : Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected
+                ? AppPalette.accent
+                : Colors.white.withValues(alpha: solid ? 0 : 0.24),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: titleColor,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              price,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: priceColor,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (subNote != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                subNote!,
+                style: TextStyle(fontSize: 10.5, color: subNoteColor),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    if (badgeText == null) return card;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        card,
+        Positioned(
+          top: -10,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppPalette.accent,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                badgeText!,
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: AppPalette.ink,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,63 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../data/product_repository.dart';
+
+/// Kullanıcının plan durumu — `isPro` şimdilik hep `false` (herkes ücretsiz
+/// katmanda). RevenueCat entegrasyonu bağlandığında bu alan gerçek abonelik
+/// durumunu okuyacak; API'yi şimdiden hazırlıyoruz ki ekranlar değişmesin.
+class PlanStatus {
+  final bool isPro;
+  final int activeProductCount;
+
+  const PlanStatus({required this.isPro, required this.activeProductCount});
+
+  /// Ücretsiz katman sınırına ulaşıldı mı — Pro kullanıcılar hiç sınırlanmaz.
+  bool get isAtLimit =>
+      !isPro && activeProductCount >= PlanService.freeProductLimit;
+
+  @override
+  String toString() =>
+      'PlanStatus(isPro: $isPro, activeProductCount: $activeProductCount)';
+}
+
+/// Ücretsiz/Pro katman kurallarının tek kaynağı: ürün limiti sabiti ve
+/// mevcut plan durumu buradan okunur.
+///
+/// **Sunucu tarafı doğrulama henüz YOK.** `firestore.rules`'a
+/// `productCount`'a dayalı bir yazma kısıtı bilinçli olarak eklenmedi
+/// (kural içinde koleksiyon sayımı pahalı/kırılgan). İstemci limiti
+/// atlatılabilir; gerçek yaptırım ödeme entegrasyonu (RevenueCat + sunucu
+/// tarafı abonelik doğrulaması) ile birlikte gelecek.
+class PlanService {
+  /// Ücretsiz katımda izin verilen aktif ürün sayısı — tek kaynak burası.
+  static const int freeProductLimit = 15;
+
+  /// Kasa ekranındaki nazik "sınıra yaklaşıyorsun" şeridinin görüneceği eşik.
+  static const int nearLimitWarningThreshold = 13;
+
+  final ProductRepository repository;
+
+  const PlanService({required this.repository});
+
+  /// Aktif ürün sayısına göre plan durumunu canlı akıtır.
+  Stream<PlanStatus> watchStatus() {
+    return repository.watchProducts().map(
+      (products) =>
+          PlanStatus(isPro: false, activeProductCount: products.length),
+    );
+  }
+
+  /// "Pro'ya geç" butonuna dokunma niyetini `users/{uid}` dokümanına
+  /// `proInterestAt` zaman damgasıyla kaydeder — satın alma henüz bağlı
+  /// değilken talebi ölçmek için. Doküman yoksa oluşturur, varsa alanı
+  /// birleştirir (merge).
+  static Future<void> recordProInterest(
+    String uid, {
+    FirebaseFirestore? firestore,
+  }) async {
+    final db = firestore ?? FirebaseFirestore.instance;
+    await db.collection('users').doc(uid).set({
+      'proInterestAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+}

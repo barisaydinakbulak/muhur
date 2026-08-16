@@ -50,6 +50,14 @@ class AppPalette {
   static const Color chipAmberTextDark = Color(0xFFE8B565);
   static const Color chipRedBgDark = Color(0xFF3A1E1A);
   static const Color chipRedTextDark = Color(0xFFF29188);
+
+  // Pro ekranı (konsept 04) — sabit koyu petrol degrade, aydınlık/karanlık
+  // temadan bağımsız (paywall her zaman aynı görünür).
+  static const Color proBackgroundTop = Color(0xFF0D3A36);
+  static const Color proBackgroundBottom = Color(0xFF0D5C55);
+  static const Color proInk = Color(0xFFEAF4F2);
+  static const Color proSubtitle = Color(0xFFBCD6D1);
+  static const Color proCheck = Color(0xFF7FD6B7);
 }
 
 /// Aydınlık/koyu temaya göre kasa ekranı token'larını çözer — ham [Color]
