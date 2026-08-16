@@ -1,0 +1,154 @@
+/**
+ * parseReceipt'in ortak ayrıştırma çekirdeği: Claude çağrısı + Haiku→Sonnet
+ * model yükseltme mantığı. Hem `parseReceipt` callable'ı (kamera/galeri/PDF
+ * yükleme akışı) hem de `inboundEmail` webhook'u (e-posta ile gelen fatura
+ * akışı) bu modülü kullanır — davranış TEK bir yerde tanımlanır.
+ *
+ * Bu dosya kasıtlı olarak `HttpsError` fırlatmaz (o callable'a özgüdür) —
+ * bunun yerine [ParseCoreError] fırlatır; her çağıran kendi hata haritasını
+ * yapar (parseReceipt.ts -> HttpsError, inboundEmail.ts -> inbox
+ * "failed_parse" durumu).
+ */
+import Anthropic from "@anthropic-ai/sdk";
+import { logger } from "firebase-functions/v2";
+
+import {
+  HAIKU_MODEL,
+  PARSE_RECEIPT_SYSTEM_PROMPT,
+  ParseReceiptResponse,
+  ParseReceiptResult,
+  SONNET_MODEL,
+  isLowConfidence,
+  parseReceiptJsonSchema,
+} from "./schema";
+
+const MAX_TOKENS = 2048;
+
+export type ParseCoreErrorKind =
+  | "empty_response"
+  | "unparseable"
+  | "auth"
+  | "credit"
+  | "rate_limit"
+  | "api"
+  | "unknown";
+
+/** parseCore'un tüm hataları için tek tip — çağıran, `kind`e göre haritalar. */
+export class ParseCoreError extends Error {
+  readonly kind: ParseCoreErrorKind;
+  readonly status?: number;
+
+  constructor(kind: ParseCoreErrorKind, message: string, status?: number) {
+    super(message);
+    this.name = "ParseCoreError";
+    this.kind = kind;
+    this.status = status;
+  }
+}
+
+async function callClaude(
+  client: Anthropic,
+  model: string,
+  contentBlock: Anthropic.Messages.ImageBlockParam | Anthropic.Messages.DocumentBlockParam
+): Promise<ParseReceiptResult> {
+  const message = await client.messages.create({
+    model,
+    max_tokens: MAX_TOKENS,
+    system: PARSE_RECEIPT_SYSTEM_PROMPT,
+    output_config: {
+      format: { type: "json_schema", schema: parseReceiptJsonSchema },
+    },
+    messages: [
+      {
+        role: "user",
+        content: [
+          contentBlock,
+          { type: "text", text: "Bu fatura/fiş belgesini ayrıştır." },
+        ],
+      },
+    ],
+  });
+
+  const textBlock = message.content.find(
+    (block): block is Anthropic.Messages.TextBlock => block.type === "text"
+  );
+  if (!textBlock) {
+    throw new ParseCoreError("empty_response", "Model yanıtı boş döndü.");
+  }
+
+  try {
+    return JSON.parse(textBlock.text) as ParseReceiptResult;
+  } catch {
+    throw new ParseCoreError("unparseable", "Model yanıtı ayrıştırılamadı.");
+  }
+}
+
+/**
+ * Haiku ile dener → herhangi bir kritik alanın confidence'ı eşiğin altındaysa
+ * Sonnet ile tekrar dener → hangi modelin kullanıldığını yanıta ekler.
+ * Anthropic API hatalarını [ParseCoreError]'a çevirir (401 -> "auth", kredi
+ * yetersiz -> "credit", 429 -> "rate_limit", diğer -> "api").
+ *
+ * [logContext] hata loglarına eklenir (ör. `{ uid }` ya da `{ uid, source:
+ * "email" }`) — çağıranı ayırt etmek için.
+ */
+export async function parseReceiptWithModel(
+  client: Anthropic,
+  contentBlock: Anthropic.Messages.ImageBlockParam | Anthropic.Messages.DocumentBlockParam,
+  logContext: Record<string, unknown> = {}
+): Promise<ParseReceiptResponse> {
+  try {
+    let model: string = HAIKU_MODEL;
+    let result = await callClaude(client, model, contentBlock);
+
+    if (isLowConfidence(result.confidence)) {
+      model = SONNET_MODEL;
+      result = await callClaude(client, model, contentBlock);
+    }
+
+    return { ...result, model };
+  } catch (error) {
+    if (error instanceof ParseCoreError) throw error;
+
+    if (error instanceof Anthropic.APIError) {
+      logger.error("parseCore: Anthropic API hatası", {
+        ...logContext,
+        status: error.status,
+        message: error.message,
+      });
+      if (error.status === 401) {
+        throw new ParseCoreError(
+          "auth",
+          "AI servisi yapılandırma hatası (anahtar).",
+          error.status
+        );
+      }
+      if (error.status === 400 && /credit/i.test(error.message)) {
+        throw new ParseCoreError(
+          "credit",
+          "AI servisi kredisi yetersiz.",
+          error.status
+        );
+      }
+      if (error.status === 429) {
+        throw new ParseCoreError(
+          "rate_limit",
+          "AI servisi yoğun, birazdan tekrar deneyin.",
+          error.status
+        );
+      }
+      throw new ParseCoreError(
+        "api",
+        `AI servisi hatası (${error.status}).`,
+        error.status
+      );
+    }
+
+    logger.error("parseCore: beklenmeyen hata", {
+      ...logContext,
+      name: (error as Error)?.name,
+      message: (error as Error)?.message,
+    });
+    throw new ParseCoreError("unknown", "Fatura ayrıştırılamadı.");
+  }
+}

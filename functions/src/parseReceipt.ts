@@ -10,60 +10,31 @@ import {
   buildContentBlock,
   isPathOwnedByUser,
 } from "./receiptHelpers";
-import {
-  HAIKU_MODEL,
-  PARSE_RECEIPT_SYSTEM_PROMPT,
-  ParseReceiptResponse,
-  ParseReceiptResult,
-  SONNET_MODEL,
-  isLowConfidence,
-  parseReceiptJsonSchema,
-} from "./schema";
+import { ParseCoreError, parseReceiptWithModel } from "./parseCore";
+import { ParseReceiptResponse } from "./schema";
 
 export const anthropicApiKey = defineSecret("ANTHROPIC_API_KEY");
 
 const REGION = "europe-west1";
-const MAX_TOKENS = 2048;
 
 interface ParseReceiptRequestData {
   storagePath: string;
   mimeType: string;
 }
 
-async function callClaude(
-  client: Anthropic,
-  model: string,
-  contentBlock: Anthropic.Messages.ImageBlockParam | Anthropic.Messages.DocumentBlockParam
-): Promise<ParseReceiptResult> {
-  const message = await client.messages.create({
-    model,
-    max_tokens: MAX_TOKENS,
-    system: PARSE_RECEIPT_SYSTEM_PROMPT,
-    output_config: {
-      format: { type: "json_schema", schema: parseReceiptJsonSchema },
-    },
-    messages: [
-      {
-        role: "user",
-        content: [
-          contentBlock,
-          { type: "text", text: "Bu fatura/fiş belgesini ayrıştır." },
-        ],
-      },
-    ],
-  });
-
-  const textBlock = message.content.find(
-    (block): block is Anthropic.Messages.TextBlock => block.type === "text"
-  );
-  if (!textBlock) {
-    throw new HttpsError("internal", "Model yanıtı boş döndü.");
-  }
-
-  try {
-    return JSON.parse(textBlock.text) as ParseReceiptResult;
-  } catch {
-    throw new HttpsError("internal", "Model yanıtı ayrıştırılamadı.");
+/** [ParseCoreError]'ı callable'ın döneceği [HttpsError]'a çevirir. */
+function toHttpsError(error: ParseCoreError): HttpsError {
+  switch (error.kind) {
+    case "credit":
+    case "rate_limit":
+      return new HttpsError("resource-exhausted", error.message);
+    case "auth":
+    case "api":
+    case "empty_response":
+    case "unparseable":
+    case "unknown":
+    default:
+      return new HttpsError("internal", error.message);
   }
 }
 
@@ -71,8 +42,9 @@ async function callClaude(
  * Callable Cloud Function: `users/{uid}/` altındaki bir fatura/fiş görselini
  * veya PDF'ini Claude ile yapılandırılmış JSON'a ayrıştırır.
  *
- * Akış: Haiku ile dene → herhangi bir kritik alanın confidence'ı < 0.7 ise
- * Sonnet ile tekrar dene → hangi modelin kullanıldığını yanıta ekle.
+ * Ayrıştırma mantığı (Haiku→Sonnet yükseltme) `parseCore.ts`'te — bu dosya
+ * yalnız callable'a özgü giriş doğrulaması, Storage indirme ve hata
+ * haritalamasından sorumlu.
  */
 export const parseReceipt = onCall(
   {
@@ -140,34 +112,12 @@ export const parseReceipt = onCall(
     const client = new Anthropic({ apiKey: anthropicApiKey.value().trim() });
 
     try {
-      let model: string = HAIKU_MODEL;
-      let result = await callClaude(client, model, contentBlock);
-
-      if (isLowConfidence(result.confidence)) {
-        model = SONNET_MODEL;
-        result = await callClaude(client, model, contentBlock);
-      }
-
-      return { ...result, model };
+      return await parseReceiptWithModel(client, contentBlock, {
+        uid: request.auth.uid,
+      });
     } catch (error) {
-      if (error instanceof HttpsError) throw error;
+      if (error instanceof ParseCoreError) throw toHttpsError(error);
       // Gerçek nedeni logla — istemciye anahtar/iç detay sızdırmadan ayır.
-      if (error instanceof Anthropic.APIError) {
-        logger.error("parseReceipt: Anthropic API hatası", {
-          status: error.status,
-          message: error.message,
-        });
-        if (error.status === 401) {
-          throw new HttpsError("internal", "AI servisi yapılandırma hatası (anahtar).");
-        }
-        if (error.status === 400 && /credit/i.test(error.message)) {
-          throw new HttpsError("resource-exhausted", "AI servisi kredisi yetersiz.");
-        }
-        if (error.status === 429) {
-          throw new HttpsError("resource-exhausted", "AI servisi yoğun, birazdan tekrar deneyin.");
-        }
-        throw new HttpsError("internal", `AI servisi hatası (${error.status}).`);
-      }
       logger.error("parseReceipt: beklenmeyen hata", {
         name: (error as Error)?.name,
         message: (error as Error)?.message,
