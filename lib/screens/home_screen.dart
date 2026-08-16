@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../data/inbox_repository.dart';
 import '../data/product_repository.dart';
 import '../data/sample_products.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/inbox_item.dart';
 import '../models/product.dart';
 import '../services/auth_service.dart';
@@ -21,6 +22,7 @@ import '../services/share_intent_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
 import '../utils/category_icon.dart';
+import '../widgets/guest_banner.dart';
 import '../widgets/warranty_ring.dart';
 import 'add_product_screen.dart';
 import 'pro_screen.dart';
@@ -88,6 +90,10 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
+  /// Misafir şeridi bu oturum için kapatıldı mı — bellekte tutulur, kalıcı
+  /// değildir (her yeni açılışta şerit tekrar değerlendirilir).
+  bool _guestBannerDismissed = false;
+
   late final ReceiptIntakeController _intakeController =
       widget.receiptIntakeController ??
       ReceiptIntakeController(
@@ -141,24 +147,19 @@ class _HomeScreenState extends State<HomeScreen> {
   /// fazla dosyanın yalnız ilki alındı" bilgisi burada nazikçe bildirilir.
   void _handleShareResult(ShareIntentResult result) async {
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     if (result.unsupported) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Bu dosya türünü okuyamıyorum. PDF ya da görsel paylaşabilirsiniz.',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.shareUnsupportedFile)));
       return;
     }
     final file = result.file;
     if (file == null) return;
     if (result.wasMultiple) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Şimdilik tek belge işleyebiliyorum — ilkini aldım.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.shareMultipleFilesWarning)));
     }
     if (!await _ensureCanAddProduct()) return;
     if (!mounted) return;
@@ -198,9 +199,9 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (added == true && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Kasaya eklendi')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).addedToVault)),
+      );
     }
   }
 
@@ -227,9 +228,9 @@ class _HomeScreenState extends State<HomeScreen> {
     if (added == true) {
       await _inboxRepository?.deleteItem(item.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Kasaya eklendi')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).addedToVault)),
+      );
     }
   }
 
@@ -239,9 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // kontrolü yapar, ama burada picker'ı gereksiz tetiklememek için önce
       // biz bakıyoruz.
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Oturum bulunamadı. Lütfen tekrar deneyin.'),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context).sessionNotFound)),
       );
       return;
     }
@@ -280,9 +279,11 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Dosya seçilemedi: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).fileSelectFailed('$e')),
+        ),
+      );
       return;
     }
 
@@ -302,9 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final uid = widget.uid;
     if (uid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Oturum bulunamadı. Lütfen tekrar deneyin.'),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context).sessionNotFound)),
       );
       return;
     }
@@ -351,21 +350,27 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
       if (added == true && mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Kasaya eklendi')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).addedToVault)),
+        );
       }
     } catch (e) {
       if (!mounted) return;
       Navigator.of(context).pop(); // İlerleme diyaloğunu kapat.
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Fatura okunamadı: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).receiptScanFailed('$e')),
+        ),
+      );
     }
   }
 
   void _onNavTap(int index) {
     setState(() => _selectedIndex = index);
+  }
+
+  void _dismissGuestBanner() {
+    setState(() => _guestBannerDismissed = true);
   }
 
   @override
@@ -377,6 +382,9 @@ class _HomeScreenState extends State<HomeScreen> {
             uid: widget.uid,
             inboxRepository: _inboxRepository,
             onInboxItemTap: _openInboxItem,
+            guestBannerDismissed: _guestBannerDismissed,
+            onGuestBannerConnectTap: () => _onNavTap(1),
+            onGuestBannerDismiss: _dismissGuestBanner,
           )
         : ProfileScreen(
             authService: _authService,
@@ -400,14 +408,14 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               _NavButton(
                 icon: Icons.inventory_2_outlined,
-                label: 'Kasa',
+                label: AppLocalizations.of(context).navVault,
                 selected: _selectedIndex == 0,
                 onTap: () => _onNavTap(0),
               ),
               const SizedBox(width: 48),
               _NavButton(
                 icon: Icons.person_outline,
-                label: 'Profil',
+                label: AppLocalizations.of(context).navProfile,
                 selected: _selectedIndex == 1,
                 onTap: () => _onNavTap(1),
               ),
@@ -452,7 +460,7 @@ class _UploadProgressDialog extends StatelessWidget {
               },
             ),
             const SizedBox(height: 16),
-            const Text('Fatura okunuyor...'),
+            Text(AppLocalizations.of(context).receiptScanningInProgress),
           ],
         ),
       ),
@@ -466,6 +474,9 @@ class _VaultBody extends StatefulWidget {
   final String? uid;
   final InboxRepository? inboxRepository;
   final ValueChanged<InboxItem> onInboxItemTap;
+  final bool guestBannerDismissed;
+  final VoidCallback onGuestBannerConnectTap;
+  final VoidCallback onGuestBannerDismiss;
 
   const _VaultBody({
     required this.repository,
@@ -473,6 +484,9 @@ class _VaultBody extends StatefulWidget {
     this.uid,
     this.inboxRepository,
     required this.onInboxItemTap,
+    required this.guestBannerDismissed,
+    required this.onGuestBannerConnectTap,
+    required this.onGuestBannerDismiss,
   });
 
   @override
@@ -499,6 +513,9 @@ class _VaultBodyState extends State<_VaultBody> {
             uid: widget.uid,
             inboxItems: const [],
             onInboxItemTap: widget.onInboxItemTap,
+            guestBannerDismissed: widget.guestBannerDismissed,
+            onGuestBannerConnectTap: widget.onGuestBannerConnectTap,
+            onGuestBannerDismiss: widget.onGuestBannerDismiss,
           );
         }
         return StreamBuilder<List<InboxItem>>(
@@ -511,6 +528,9 @@ class _VaultBodyState extends State<_VaultBody> {
               uid: widget.uid,
               inboxItems: inboxSnapshot.data ?? const [],
               onInboxItemTap: widget.onInboxItemTap,
+              guestBannerDismissed: widget.guestBannerDismissed,
+              onGuestBannerConnectTap: widget.onGuestBannerConnectTap,
+              onGuestBannerDismiss: widget.onGuestBannerDismiss,
             );
           },
         );
@@ -526,6 +546,9 @@ class _VaultContent extends StatelessWidget {
   final String? uid;
   final List<InboxItem> inboxItems;
   final ValueChanged<InboxItem> onInboxItemTap;
+  final bool guestBannerDismissed;
+  final VoidCallback onGuestBannerConnectTap;
+  final VoidCallback onGuestBannerDismiss;
 
   const _VaultContent({
     required this.products,
@@ -534,11 +557,15 @@ class _VaultContent extends StatelessWidget {
     this.uid,
     this.inboxItems = const [],
     required this.onInboxItemTap,
+    required this.guestBannerDismissed,
+    required this.onGuestBannerConnectTap,
+    required this.onGuestBannerDismiss,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
+    final l10n = AppLocalizations.of(context);
 
     final upcoming =
         products
@@ -558,6 +585,12 @@ class _VaultContent extends StatelessWidget {
       children: [
         _TopBar(authService: authService),
         const SizedBox(height: 16),
+        GuestBanner(
+          authService: authService,
+          dismissed: guestBannerDismissed,
+          onConnectTap: onGuestBannerConnectTap,
+          onDismiss: onGuestBannerDismiss,
+        ),
         if (inboxItems.isNotEmpty) ...[
           _InboxStrip(
             count: inboxItems.length,
@@ -569,7 +602,7 @@ class _VaultContent extends StatelessWidget {
         if (upcoming.isNotEmpty) ...[
           _WarningBanner(count: upcoming.length, colors: colors),
           const SizedBox(height: 20),
-          _SectionLabel(text: 'YAKLAŞAN GARANTİLER', colors: colors),
+          _SectionLabel(text: l10n.upcomingWarrantiesLabel, colors: colors),
           const SizedBox(height: 10),
           // Sabit yükseklik yerine SingleChildScrollView + Row: kartların
           // yüksekliği içeriğe göre belirlenir, büyük textScaler'da taşmaz.
@@ -595,10 +628,13 @@ class _VaultContent extends StatelessWidget {
           ),
           const SizedBox(height: 20),
         ],
-        _SectionLabel(text: 'TÜM ÜRÜNLER · ${products.length}', colors: colors),
+        _SectionLabel(
+          text: l10n.allProductsLabel(products.length),
+          colors: colors,
+        ),
         const SizedBox(height: 10),
         if (products.isEmpty)
-          _EmptyState(colors: colors)
+          _EmptyState(colors: colors, l10n: l10n)
         else
           for (final product in products) ...[
             _ProductRow(
@@ -615,8 +651,9 @@ class _VaultContent extends StatelessWidget {
 
 class _EmptyState extends StatelessWidget {
   final MuhurColors colors;
+  final AppLocalizations l10n;
 
-  const _EmptyState({required this.colors});
+  const _EmptyState({required this.colors, required this.l10n});
 
   @override
   Widget build(BuildContext context) {
@@ -637,13 +674,13 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Kasanız henüz boş',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            l10n.emptyVaultTitle,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
           Text(
-            'Aşağıdaki + butonuna dokunarak ilk ürününüzü ekleyin.',
+            l10n.emptyVaultSubtitle,
             style: TextStyle(color: colors.sectionLabel, fontSize: 12.5),
             textAlign: TextAlign.center,
           ),
@@ -664,7 +701,7 @@ class _TopBar extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            'Mühür',
+            AppLocalizations.of(context).appName,
             style: TextStyle(
               color: AppPalette.primary,
               fontSize: 21,
@@ -759,7 +796,7 @@ class _InboxStrip extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                '$count e-posta faturası onay bekliyor',
+                AppLocalizations.of(context).inboxPendingCount(count),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -797,8 +834,9 @@ class _WarningBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '$count ürünün garantisi $upcomingWarrantyThresholdDays gün '
-              'içinde bitiyor',
+              AppLocalizations.of(
+                context,
+              ).warrantyEndingSoon(count, upcomingWarrantyThresholdDays),
               style: TextStyle(
                 color: colors.warningText,
                 fontSize: 12,
@@ -847,8 +885,9 @@ class _PlanLimitBanner extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Kasanda $count/${PlanService.freeProductLimit} ürün — '
-                'sınırsız için Pro',
+                AppLocalizations.of(
+                  context,
+                ).planLimitBanner(count, PlanService.freeProductLimit),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -1027,7 +1066,7 @@ class _ProductRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                '$remaining gün',
+                AppLocalizations.of(context).daysRemainingChip(remaining),
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,

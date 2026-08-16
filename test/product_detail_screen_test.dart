@@ -10,6 +10,7 @@ import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/product_detail_screen.dart';
 import 'package:muhur/services/receipt_document_service.dart';
 import 'package:muhur/theme/app_theme.dart';
+import 'package:muhur/l10n/generated/app_localizations.dart';
 
 class _FakeRepository implements ProductRepository {
   final List<String> deleted = [];
@@ -82,6 +83,9 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: ProductDetailScreen(
           product: _product(),
@@ -104,6 +108,9 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: ProductDetailScreen(
           product: _product(),
@@ -131,6 +138,9 @@ void main() {
       final repository = _FakeRepository();
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light,
           home: ProductDetailScreen(
             product: _product(),
@@ -163,6 +173,9 @@ void main() {
         ..prefsErrorToThrow = Exception('ağ hatası');
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light,
           home: ProductDetailScreen(
             product: _product(),
@@ -199,6 +212,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: ProductDetailScreen(
           product: product,
@@ -228,6 +244,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: ProductDetailScreen(
           product: product,
@@ -263,6 +282,9 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light,
           home: ProductDetailScreen(
             product: product,
@@ -294,6 +316,9 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: ProductDetailScreen(
           product: product,
@@ -319,6 +344,9 @@ void main() {
     final repository = _FakeRepository();
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: ProductDetailScreen(product: _product(), repository: repository),
       ),
@@ -347,6 +375,9 @@ void main() {
     final repository = _FakeRepository();
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.light,
         home: ProductDetailScreen(product: _product(), repository: repository),
       ),
@@ -376,6 +407,9 @@ void main() {
             textScaler: TextScaler.linear(1.3),
           ),
           child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.dark,
             home: ProductDetailScreen(
               product: _product(),
@@ -412,6 +446,9 @@ void main() {
             textScaler: TextScaler.linear(1.3),
           ),
           child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.dark,
             home: ProductDetailScreen(
               product: product,

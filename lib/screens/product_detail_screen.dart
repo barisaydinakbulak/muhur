@@ -6,10 +6,12 @@ import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/product_repository.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../models/category.dart';
 import '../models/product.dart';
 import '../services/receipt_document_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/document_viewer_screen.dart';
 import '../widgets/warranty_ring.dart';
 import 'home_screen.dart' show ringDangerThresholdDays;
 
@@ -69,22 +71,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       widget.shareFile ?? _defaultShareFile;
 
   Future<void> _confirmDelete() async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Ürünü sil'),
-        content: Text(
-          '"${widget.product.name}" kasadan kalıcı olarak silinecek. '
-          'Emin misiniz?',
-        ),
+        title: Text(l10n.deleteProductTitle),
+        content: Text(l10n.deleteProductBody(widget.product.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Vazgeç'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sil'),
+            child: Text(l10n.delete),
           ),
         ],
       ),
@@ -100,9 +100,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _deleting = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Silinemedi: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).deleteFailed('$e')),
+        ),
+      );
     }
   }
 
@@ -121,7 +123,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (!mounted) return;
       setState(() => _notificationPrefs = previous);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Bildirim tercihi kaydedilemedi: $e')),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).notifPrefSaveFailed('$e')),
+        ),
       );
     } finally {
       if (mounted) setState(() => _prefsSaving = false);
@@ -146,9 +150,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       await _openFile(file.path);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Belge açılamadı: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).documentOpenFailed('$e')),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _documentBusy = false);
     }
@@ -166,9 +172,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       await _shareFile(file.path, widget.product.name);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Paylaşılamadı: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).documentShareFailed('$e')),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _documentBusy = false);
     }
@@ -177,6 +185,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
+    final l10n = AppLocalizations.of(context);
     final product = widget.product;
     final remaining = product.remainingWarrantyDays;
     final totalDays = product.warrantyEndDate
@@ -211,30 +220,33 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             _InfoCard(
               colors: colors,
               rows: [
-                _InfoRow(label: 'Mağaza', value: product.store),
-                _InfoRow(label: 'Kategori', value: category.nameTr),
+                _InfoRow(label: l10n.labelStore, value: product.store),
+                _InfoRow(label: l10n.labelCategory, value: category.nameTr),
                 _InfoRow(
-                  label: 'Satın alma tarihi',
+                  label: l10n.labelPurchaseDate,
                   value: DateFormat('dd.MM.yyyy').format(product.purchaseDate),
                 ),
-                _InfoRow(label: 'Tutar', value: priceText),
+                _InfoRow(label: l10n.labelAmount, value: priceText),
                 _InfoRow(
-                  label: 'Garanti süresi',
-                  value: '${product.warrantyMonths} ay',
+                  label: l10n.labelWarrantyDuration,
+                  value: l10n.monthsSuffix(product.warrantyMonths),
                 ),
                 _InfoRow(
-                  label: 'Garanti bitiş',
+                  label: l10n.labelWarrantyEnd,
                   value: DateFormat(
                     'dd.MM.yyyy',
                   ).format(product.warrantyEndDate),
                 ),
                 if (product.brand != null && product.brand!.isNotEmpty)
-                  _InfoRow(label: 'Marka', value: product.brand!),
+                  _InfoRow(label: l10n.labelBrand, value: product.brand!),
                 if (product.model != null && product.model!.isNotEmpty)
-                  _InfoRow(label: 'Model', value: product.model!),
+                  _InfoRow(label: l10n.labelModel, value: product.model!),
                 if (product.serialNumber != null &&
                     product.serialNumber!.isNotEmpty)
-                  _InfoRow(label: 'Seri No', value: product.serialNumber!),
+                  _InfoRow(
+                    label: l10n.labelSerialNumber,
+                    value: product.serialNumber!,
+                  ),
               ],
             ),
             const SizedBox(height: 16),
@@ -273,7 +285,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       )
                     : Icon(Icons.delete_outline, color: colors.ringRed),
                 label: Text(
-                  'Sil',
+                  l10n.delete,
                   style: TextStyle(
                     color: colors.ringRed,
                     fontWeight: FontWeight.bold,
@@ -333,7 +345,7 @@ class _DocumentCard extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Bu ürüne bağlı bir belge yok',
+                AppLocalizations.of(context).noDocumentAttached,
                 style: TextStyle(color: colors.sectionLabel),
               ),
             ),
@@ -384,7 +396,13 @@ class _DocumentCard extends StatelessWidget {
                         ),
                       );
                     }
-                    return Image.memory(bytes, fit: BoxFit.cover);
+                    // Görsel önizlemeye dokununca tam ekran + pinch-to-zoom
+                    // görüntüleyici açılır. PDF akışı (Aç/Paylaş) buna hiç
+                    // dokunmaz — aşağıdaki `else` dalı öncekiyle aynı kalır.
+                    return GestureDetector(
+                      onTap: () => showDocumentViewer(context, bytes),
+                      child: Image.memory(bytes, fit: BoxFit.cover),
+                    );
                   },
                 ),
               ),
@@ -396,7 +414,7 @@ class _DocumentCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'PDF belge',
+                    AppLocalizations.of(context).pdfDocumentLabel,
                     style: TextStyle(
                       color: colors.sectionLabel,
                       fontWeight: FontWeight.bold,
@@ -413,7 +431,7 @@ class _DocumentCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: busy ? null : onOpen,
                     icon: const Icon(Icons.open_in_new, size: 16),
-                    label: const Text('Aç'),
+                    label: Text(AppLocalizations.of(context).openLabel),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -422,7 +440,7 @@ class _DocumentCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: busy ? null : onShare,
                   icon: const Icon(Icons.share_outlined, size: 16),
-                  label: const Text('Paylaş'),
+                  label: Text(AppLocalizations.of(context).shareLabel),
                 ),
               ),
             ],
@@ -516,7 +534,7 @@ class _NotificationPrefsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'GARANTİ BİLDİRİMLERİ',
+            AppLocalizations.of(context).warrantyNotificationsLabel,
             style: TextStyle(
               color: colors.sectionLabel,
               fontSize: 11,
@@ -526,21 +544,21 @@ class _NotificationPrefsCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           _ToggleRow(
-            label: '60 gün kala',
+            label: AppLocalizations.of(context).notify60Label,
             value: prefs.notify60,
             onChanged: busy
                 ? null
                 : (v) => onChanged(prefs.copyWith(notify60: v)),
           ),
           _ToggleRow(
-            label: '30 gün kala',
+            label: AppLocalizations.of(context).notify30Label,
             value: prefs.notify30,
             onChanged: busy
                 ? null
                 : (v) => onChanged(prefs.copyWith(notify30: v)),
           ),
           _ToggleRow(
-            label: '7 gün kala',
+            label: AppLocalizations.of(context).notify7Label,
             value: prefs.notify7,
             onChanged: busy
                 ? null
