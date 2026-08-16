@@ -1,0 +1,74 @@
+[
+  {
+    "brand": "LG",
+    "brandNormalized": "lg",
+    "category": "appliance",
+    "months": 36,
+    "source": "https://www.lg.com/tr/destek/garanti/",
+    "note": "LG beyaz eşya (buzdolabı, çamaşır makinesi, bulaşık makinesi, elektrikli süpürge) standart garantisi 3 yıl — yasal asgarinin üzerinde.",
+    "verifiedAt": "2026-08-16"
+  },
+  {
+    "brand": "Electrolux",
+    "brandNormalized": "electrolux",
+    "category": "appliance",
+    "months": 36,
+    "source": "https://www.electrolux.com.tr/support/warranties/",
+    "note": "Electrolux buzdolabı, derin dondurucu, fırın, mikrodalga, klima, çamaşır ve bulaşık makinesinde standart garanti 3 yıl — yasal asgarinin üzerinde.",
+    "verifiedAt": "2026-08-16"
+  },
+  {
+    "brand": "Beko",
+    "brandNormalized": "beko",
+    "category": "electronics",
+    "months": 36,
+    "source": "https://www.beko.com.tr/teknolojiler/televizyon/3-yil-garanti",
+    "note": "Beko televizyonlarında standart garanti 3 yıl — yasal asgarinin üzerinde.",
+    "verifiedAt": "2026-08-16"
+  },
+  {
+    "brand": "Apple",
+    "brandNormalized": "apple",
+    "category": "electronics",
+    "months": 24,
+    "source": "https://www.apple.com/tr/legal/warranty/products/turkey-warranty.html",
+    "note": "Apple Türkiye'de donanım ürünleri için 2 yıllık sınırlı garanti sağlar (yasal asgariyle aynı, marka bazlı teyit).",
+    "verifiedAt": "2026-08-16"
+  },
+  {
+    "brand": "Samsung",
+    "brandNormalized": "samsung",
+    "category": "electronics",
+    "months": 24,
+    "source": "https://www.samsung.com/tr/support/warranty/",
+    "note": "Samsung Türkiye'de cep telefonu ve televizyonda standart garanti 24 ay (yasal asgariyle aynı, marka bazlı teyit).",
+    "verifiedAt": "2026-08-16"
+  },
+  {
+    "brand": "Xiaomi",
+    "brandNormalized": "xiaomi",
+    "category": "electronics",
+    "months": 24,
+    "source": "https://www.mi.com/tr/support/warranty/",
+    "note": "Xiaomi Türkiye'de akıllı telefon ve aksesuarlarda standart garanti 24 ay (yasal asgariyle aynı, marka bazlı teyit).",
+    "verifiedAt": "2026-08-16"
+  },
+  {
+    "brand": "Dyson",
+    "brandNormalized": "dyson",
+    "category": "electronics",
+    "months": 24,
+    "source": "https://www.dyson.com.tr/destek/sikca-sorulan-sorular",
+    "note": "Dyson kablosuz süpürge, saç şekillendirici, robot, kulaklık ve hava temizleyici ürün grubunda standart garanti 24 ay (kablolu süpürge/aydınlatmada 5 yıla çıkabiliyor — ürün türü belirsiz olduğundan tabloya eklenmedi).",
+    "verifiedAt": "2026-08-16"
+  },
+  {
+    "brand": "Vestel",
+    "brandNormalized": "vestel",
+    "category": "electronics",
+    "months": 24,
+    "source": "https://www.vestel.com.tr/content/garanti-montaj-bilgileri",
+    "note": "Vestel markalı tüm ürünlerde standart garanti 2 yıl (yasal asgariyle aynı, marka bazlı teyit).",
+    "verifiedAt": "2026-08-16"
+  }
+]

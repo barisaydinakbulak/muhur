@@ -7,6 +7,7 @@ import '../models/category.dart';
 import '../models/parsed_receipt.dart';
 import '../models/product.dart';
 import '../services/notification_service.dart';
+import '../services/warranty_defaults_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_icon.dart';
 
@@ -64,6 +65,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
   bool _detailsExpanded = false;
   bool _saving = false;
 
+  /// Garanti süresi alanı marka+kategori tablosundan dolduysa buradaki kayıt
+  /// set edilir — alan altında bilgi notu göstermek için kullanılır. Belgeden
+  /// (AI) okunan bir süre varsa bu hiç set edilmez (belge her zaman öncelikli).
+  WarrantyDefaultEntry? _warrantyTableMatch;
+
   late final NotificationService _notificationService =
       widget.notificationService ?? NotificationService();
 
@@ -102,14 +108,30 @@ class _AddProductScreenState extends State<AddProductScreen> {
           _serialController.text.isNotEmpty;
     }
 
-    _warrantyController.text =
-        (aiResult?.warrantyMonths ??
-                categoryByKey(_categoryId).defaultWarrantyMonths)
-            .toString();
+    // Garanti süresi önceliği: (1) belgeden okunan warranty_months varsa o
+    // kullanılır ve marka/kategori değişse de değişmez — (2)/(3) devreye
+    // girmez. Yoksa marka+kategori tablosu, o da yoksa kategori varsayılanı.
+    if (aiResult?.warrantyMonths != null) {
+      _warrantyController.text = aiResult!.warrantyMonths!.toString();
+    } else {
+      _applyWarrantyFromTableOrCategory(callSetState: false);
+    }
+
+    _brandController.addListener(_onBrandOrWarrantyContextChanged);
+    _warrantyController.addListener(_onWarrantyFieldEdited);
+
+    // Asset yükleme tamamlandığında (ilk açılışta henüz bitmemiş olabilir)
+    // marka zaten doluysa tabloyu tekrar dener.
+    WarrantyDefaultsService.instance.ensureLoaded().then((_) {
+      if (!mounted) return;
+      _onBrandOrWarrantyContextChanged();
+    });
   }
 
   @override
   void dispose() {
+    _brandController.removeListener(_onBrandOrWarrantyContextChanged);
+    _warrantyController.removeListener(_onWarrantyFieldEdited);
     _nameController.dispose();
     _storeController.dispose();
     _amountController.dispose();
@@ -120,13 +142,49 @@ class _AddProductScreenState extends State<AddProductScreen> {
     super.dispose();
   }
 
+  /// Marka metni veya kategori değiştiğinde garanti süresini yeniden
+  /// hesaplar — belgeden gelen bir süre varsa dokunmaz (öncelik 1 kalıcıdır).
+  void _onBrandOrWarrantyContextChanged() {
+    if (widget.aiResult?.warrantyMonths != null) return;
+    _applyWarrantyFromTableOrCategory(callSetState: true);
+  }
+
+  /// Kullanıcı garanti alanını elle tabloda önerilenden farklı bir değere
+  /// değiştirirse bilgi notu kaybolur — not artık geçerli değeri açıklamıyor.
+  void _onWarrantyFieldEdited() {
+    if (_warrantyTableMatch == null) return;
+    final current = int.tryParse(_warrantyController.text.trim());
+    if (current != _warrantyTableMatch!.months) {
+      setState(() => _warrantyTableMatch = null);
+    }
+  }
+
+  void _applyWarrantyFromTableOrCategory({required bool callSetState}) {
+    final match = WarrantyDefaultsService.instance.lookup(
+      brand: _brandController.text,
+      category: _categoryId,
+    );
+    final months =
+        match?.months ?? categoryByKey(_categoryId).defaultWarrantyMonths;
+    void apply() {
+      _warrantyTableMatch = match;
+      _warrantyController.text = months.toString();
+    }
+
+    if (callSetState) {
+      setState(apply);
+    } else {
+      apply();
+    }
+  }
+
   void _onCategorySelected(String key) {
     setState(() {
       _categoryId = key;
-      _warrantyController.text = categoryByKey(
-        key,
-      ).defaultWarrantyMonths.toString();
     });
+    // Kategori değişince belge önceliği de sıfırlanır — kullanıcı bilinçli
+    // olarak kategoriyi değiştirdi, marka+kategori tablosu yeniden denenir.
+    _applyWarrantyFromTableOrCategory(callSetState: true);
   }
 
   Future<void> _pickDate() async {
@@ -324,6 +382,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   const SizedBox(height: 14),
                   _LabeledField(
                     label: 'Garanti süresi (ay)',
+                    helperNote: _warrantyTableMatch == null
+                        ? null
+                        : '${_warrantyTableMatch!.brand} standart garantisi: '
+                              '${_warrantyTableMatch!.months} ay',
                     child: TextFormField(
                       controller: _warrantyController,
                       keyboardType: TextInputType.number,
@@ -574,10 +636,15 @@ class _LabeledField extends StatelessWidget {
   final Widget child;
   final bool lowConfidence;
 
+  /// Marka+kategori garanti tablosundan bir eşleşme bulunduğunda gösterilen
+  /// bilgi notu — ör. "Samsung standart garantisi: 24 ay".
+  final String? helperNote;
+
   const _LabeledField({
     required this.label,
     required this.child,
     this.lowConfidence = false,
+    this.helperNote,
   });
 
   @override
@@ -606,6 +673,17 @@ class _LabeledField extends StatelessWidget {
             '⚠ Bu alan net okunamadı — kontrol et',
             style: TextStyle(
               color: colors.ringAmber,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+        if (helperNote != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            helperNote!,
+            style: TextStyle(
+              color: colors.sectionLabel,
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),

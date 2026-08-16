@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
@@ -9,6 +11,7 @@ import 'services/auth_service.dart';
 import 'services/notification_service.dart';
 import 'services/share_intake_coordinator.dart';
 import 'services/share_intent_service.dart';
+import 'services/warranty_defaults_service.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -75,6 +78,9 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     if (navigatorKey != null) {
       NotificationService.configureTapHandling(navigatorKey);
     }
+    // Marka+kategori garanti tablosunu önceden yükle — Ürün Ekle ekranı
+    // senkron lookup yapabilsin diye (asset okuma çevrimdışı, tek seferlik).
+    unawaited(WarrantyDefaultsService.instance.ensureLoaded());
     await _shareCoordinator.start();
   }
 
