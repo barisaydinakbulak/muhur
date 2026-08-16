@@ -17,6 +17,8 @@ import 'screens/welcome_screen.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
 import 'services/onboarding_service.dart';
+import 'services/pdf_thumbnail.dart';
+import 'services/receipt_document_service.dart';
 import 'services/share_intake_coordinator.dart';
 import 'services/share_intent_service.dart';
 import 'services/warranty_defaults_service.dart';
@@ -197,6 +199,8 @@ class _AppBootstrapState extends State<_AppBootstrap> {
               repository: FirestoreProductRepository(uid: user.uid),
               uid: user.uid,
               inboxRepository: FirestoreInboxRepository(uid: user.uid),
+              documentService: FirebaseReceiptDocumentService(),
+              pdfRenderer: PdfxFirstPageRenderer.instance,
               authService: _authService,
               pendingShare: _shareCoordinator.takePending(),
               shareEvents: _shareCoordinator.events,

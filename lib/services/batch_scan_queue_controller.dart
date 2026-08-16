@@ -31,7 +31,12 @@ enum BatchScanItemStatus {
 class BatchScanInput {
   final File file;
   final String mimeType;
-  final Uint8List? previewBytes;
+
+  /// Yerelde okunan ham belge baytları (görsel JPEG/PNG ya da PDF) — AI Onay
+  /// ekranındaki [_AiPreviewCard]'a doğrudan taşınır. Kamera/galeri/PDF
+  /// seçim ve paylaşım akışlarının hepsi doldurur; dosya okunamazsa `null`
+  /// kalır (akış durdurulmaz — önizleme yalnız fallback ikona düşer).
+  final Uint8List? documentBytes;
 
   /// İlerleme panelinde gösterilecek kısa ad — verilmezse dosya yolunun son
   /// bölümü kullanılır.
@@ -40,7 +45,7 @@ class BatchScanInput {
   BatchScanInput({
     required this.file,
     required this.mimeType,
-    this.previewBytes,
+    this.documentBytes,
     String? displayName,
   }) : displayName = displayName ?? _fileNameFrom(file.path);
 

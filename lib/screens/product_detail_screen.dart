@@ -12,6 +12,7 @@ import '../models/category.dart';
 import '../models/product.dart';
 import '../services/analytics_service.dart';
 import '../services/document_picker.dart';
+import '../services/pdf_thumbnail.dart';
 import '../services/receipt_document_service.dart';
 import '../services/receipt_uploader.dart';
 import '../theme/app_theme.dart';
@@ -34,6 +35,11 @@ class ProductDetailScreen extends StatefulWidget {
   /// Testler için enjekte edilebilir; verilmezse gerçek Firebase Storage
   /// üzerinden çalışan uygulama ilk kullanımda tembel oluşturulur.
   final ReceiptDocumentService? documentService;
+
+  /// PDF belge kartındaki ilk sayfa önizlemesi için. Testler için enjekte
+  /// edilebilir; verilmezse gerçek pdfx tabanlı
+  /// [PdfxFirstPageRenderer.instance] kullanılır.
+  final PdfFirstPageRenderer? pdfRenderer;
 
   /// "Belge ekle" akışının Storage yükleyicisi. Testler için enjekte
   /// edilebilir; verilmezse gerçek Firebase Storage üzerinden çalışan
@@ -62,6 +68,7 @@ class ProductDetailScreen extends StatefulWidget {
     required this.repository,
     this.uid,
     this.documentService,
+    this.pdfRenderer,
     this.receiptUploader,
     this.documentPicker,
     this.openFile,
@@ -395,6 +402,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               documentService: product.receiptStoragePath == null
                   ? null
                   : _documentService,
+              pdfRenderer: widget.pdfRenderer,
               busy: _documentBusy,
               onOpen: _openDocument,
               onShare: _shareDocument,
@@ -449,6 +457,7 @@ class _DocumentCard extends StatelessWidget {
   final Product product;
   final MuhurColors colors;
   final ReceiptDocumentService? documentService;
+  final PdfFirstPageRenderer? pdfRenderer;
   final bool busy;
   final VoidCallback onOpen;
   final VoidCallback onShare;
@@ -459,12 +468,42 @@ class _DocumentCard extends StatelessWidget {
     required this.product,
     required this.colors,
     required this.documentService,
+    this.pdfRenderer,
     required this.busy,
     required this.onOpen,
     required this.onShare,
     required this.attachingDocument,
     required this.onAttach,
   });
+
+  /// Storage'dan ham PDF baytlarını indirip ilk sayfayı render eder.
+  /// Herhangi bir adımda hata olursa `null` döner — çağıran taraf mevcut
+  /// ikon+etiket satırına düşer, akış asla kesilmez.
+  ///
+  /// UYARI (test yazarken): [pdfRenderer] enjekte edilmezse gerçek
+  /// [PdfxFirstPageRenderer.instance] kullanılır — pdfx'in native platform
+  /// kanalı widget testinde kayıtlı DEĞİLDİR ve çağrı hata fırlatmak yerine
+  /// SONSUZA DEK ASILI kalabilir (bkz. home_screen_share_test.dart'taki
+  /// olay). Bir testte PDF belgesi için `previewBytes` set edeceksen MUTLAKA
+  /// sahte bir [PdfFirstPageRenderer] enjekte et.
+  Future<Uint8List?> _pdfThumbnail(
+    ReceiptDocumentService service,
+    String storagePath,
+  ) async {
+    Uint8List? bytes;
+    try {
+      bytes = await service.loadPreviewBytes(storagePath);
+    } catch (_) {
+      return null;
+    }
+    if (bytes == null) return null;
+    try {
+      return await (pdfRenderer ?? PdfxFirstPageRenderer.instance)
+          .renderFirstPage(bytes);
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -585,20 +624,45 @@ class _DocumentCard extends StatelessWidget {
               ),
             )
           else
-            Row(
-              children: [
-                Icon(Icons.picture_as_pdf_outlined, color: colors.sectionLabel),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    AppLocalizations.of(context).pdfDocumentLabel,
-                    style: TextStyle(
-                      color: colors.sectionLabel,
-                      fontWeight: FontWeight.bold,
+            // PDF: ilk sayfa render edilebilirse görsel önizleme (dokununca
+            // mevcut "Aç" akışı) — aksi halde (yükleniyor/başarısız) önceki
+            // kompakt ikon+etiket satırı korunur.
+            FutureBuilder<Uint8List?>(
+              future: _pdfThumbnail(service, storagePath),
+              builder: (context, snapshot) {
+                final thumbnail = snapshot.data;
+                if (thumbnail == null) {
+                  return Row(
+                    children: [
+                      Icon(
+                        Icons.picture_as_pdf_outlined,
+                        color: colors.sectionLabel,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          AppLocalizations.of(context).pdfDocumentLabel,
+                          style: TextStyle(
+                            color: colors.sectionLabel,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 160,
+                    width: double.infinity,
+                    child: GestureDetector(
+                      onTap: busy ? null : onOpen,
+                      child: Image.memory(thumbnail, fit: BoxFit.cover),
                     ),
                   ),
-                ),
-              ],
+                );
+              },
             ),
           const SizedBox(height: 12),
           Row(

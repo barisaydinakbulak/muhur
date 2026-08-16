@@ -102,6 +102,23 @@ ReceiptIntakeController _fakeController({_FakeUploader? uploader}) =>
       compressImage: (file) async => file,
     );
 
+/// [HomeScreen._fileInput] artık dosya baytlarını gerçekten okuyor (belge
+/// önizlemesi için) — bu gerçek dart:io I/O, `pumpAndSettle`'ın izlediği
+/// frame zamanlamasından bağımsız çalışır (hiçbir widget'ı hemen kirletmez).
+/// `runAsync` içinde çağrılmalı: [condition] doğru olana kadar kısa
+/// aralıklarla gerçek zaman bekleyip pump eder.
+Future<void> _waitUntil(
+  WidgetTester tester,
+  bool Function() condition, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (!condition() && DateTime.now().isBefore(deadline)) {
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await tester.pump();
+  }
+}
+
 void main() {
   late Directory tempDir;
 
@@ -134,21 +151,33 @@ void main() {
       final pdfPath = '${tempDir.path}/fatura.pdf';
       File(pdfPath).writeAsBytesSync([1, 2, 3]);
 
-      await tester.pumpWidget(
-        MuhurApp(
-          locale: const Locale('tr'),
-          home: HomeScreen(
-            repository: _FakeRepository(),
-            uid: 'u1',
-            authService: fakeAuthService(),
-            receiptIntakeController: _fakeController(),
-            pendingShare: ShareIntentResult(
-              files: [SharedFile(path: pdfPath, mimeType: 'application/pdf')],
+      // Paylaşım akışı artık dosya baytlarını gerçekten okuyor (bkz.
+      // [HomeScreen._fileInput], önizleme kartı için) — gerçek dart:io I/O
+      // içerdiğinden `runAsync` + [_waitUntil] gerekiyor, aksi halde
+      // pumpAndSettle bu gerçek asenkron adımı beklemeden döner.
+      await tester.runAsync(() async {
+        await tester.pumpWidget(
+          MuhurApp(
+            locale: const Locale('tr'),
+            home: HomeScreen(
+              repository: _FakeRepository(),
+              uid: 'u1',
+              authService: fakeAuthService(),
+              receiptIntakeController: _fakeController(),
+              pendingShare: ShareIntentResult(
+                files: [
+                  SharedFile(path: pdfPath, mimeType: 'application/pdf'),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await _waitUntil(
+          tester,
+          () => find.byType(AddProductScreen).evaluate().isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+      });
 
       expect(find.byType(AddProductScreen), findsOneWidget);
       expect(find.text('Paylaşılan Fatura Ürünü'), findsOneWidget);
@@ -177,12 +206,21 @@ void main() {
       );
       await tester.pump();
 
-      controller.add(
-        ShareIntentResult(
-          files: [SharedFile(path: pdfPath, mimeType: 'application/pdf')],
-        ),
-      );
-      await tester.pumpAndSettle();
+      // Paylaşım akışı artık dosya baytlarını gerçekten okuyor (bkz.
+      // [HomeScreen._fileInput]) — gerçek dart:io I/O içerdiğinden
+      // `runAsync` + [_waitUntil] gerekiyor.
+      await tester.runAsync(() async {
+        controller.add(
+          ShareIntentResult(
+            files: [SharedFile(path: pdfPath, mimeType: 'application/pdf')],
+          ),
+        );
+        await _waitUntil(
+          tester,
+          () => find.byType(AddProductScreen).evaluate().isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+      });
 
       expect(find.byType(AddProductScreen), findsOneWidget);
       expect(find.text('Paylaşılan Fatura Ürünü'), findsOneWidget);
@@ -245,15 +283,21 @@ void main() {
       );
       await tester.pump();
 
-      controller.add(
-        ShareIntentResult(
-          files: [
-            SharedFile(path: pdfPath1, mimeType: 'application/pdf'),
-            SharedFile(path: pdfPath2, mimeType: 'application/pdf'),
-          ],
-        ),
-      );
-      await tester.pumpAndSettle();
+      // Paylaşım akışı artık dosya baytlarını gerçekten okuyor (bkz.
+      // [HomeScreen._fileInput]) — gerçek dart:io I/O içerdiğinden
+      // `runAsync` + [_waitUntil] gerekiyor.
+      await tester.runAsync(() async {
+        controller.add(
+          ShareIntentResult(
+            files: [
+              SharedFile(path: pdfPath1, mimeType: 'application/pdf'),
+              SharedFile(path: pdfPath2, mimeType: 'application/pdf'),
+            ],
+          ),
+        );
+        await _waitUntil(tester, () => uploader.uploadCount >= 2);
+        await tester.pumpAndSettle();
+      });
 
       // Kuyruk bitti, ikisi de yüklendi — ilk belgenin onay ekranı açık.
       expect(uploader.uploadCount, 2);

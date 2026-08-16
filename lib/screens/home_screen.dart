@@ -19,7 +19,9 @@ import '../services/analytics_service.dart';
 import '../services/auth_service.dart';
 import '../services/batch_scan_queue_controller.dart';
 import '../services/notification_service.dart';
+import '../services/pdf_thumbnail.dart';
 import '../services/plan_service.dart';
+import '../services/receipt_document_service.dart';
 import '../services/receipt_intake_controller.dart';
 import '../services/receipt_parser.dart';
 import '../services/receipt_uploader.dart';
@@ -72,6 +74,21 @@ class HomeScreen extends StatefulWidget {
   /// `FirebaseFirestore.instance` çağrısında çökerdi.
   final InboxRepository? inboxRepository;
 
+  /// E-posta gelen kutusu (inbox) akışında AI Onay ekranının belge
+  /// önizlemesi için — yerelde bayt yoktur, Storage'dan indirmek gerekir.
+  /// `null` ise (varsayılan) önizleme kartı hiçbir ağ çağrısı yapmaz, yalnız
+  /// fallback ikonu gösterir. `inboxRepository` ile aynı desen: gerçek
+  /// uygulama bunu main.dart'tan enjekte eder.
+  final ReceiptDocumentService? documentService;
+
+  /// AI Onay ekranındaki PDF belge önizlemesi (ilk sayfa render) için.
+  /// `null` ise (varsayılan) PDF önizlemesi hiç denenmez — yalnız fallback
+  /// ikon gösterilir. Testlerde ASLA gerçek [PdfxFirstPageRenderer.instance]
+  /// enjekte edilmemeli: pdfx'in native platform kanalı testte kayıtlı
+  /// değilken çağrı hata fırlatmak yerine sonsuza dek asılı kalabiliyor.
+  /// Gerçek uygulama bunu main.dart'tan enjekte eder.
+  final PdfFirstPageRenderer? pdfRenderer;
+
   /// Profil sekmesine iletilir (Google ile bağlama/çıkış). Testler için
   /// enjekte edilebilir; verilmezse gerçek Firebase/Google ile çalışan
   /// [AuthService] tembel oluşturulur.
@@ -102,6 +119,8 @@ class HomeScreen extends StatefulWidget {
     this.uid,
     this.receiptIntakeController,
     this.inboxRepository,
+    this.documentService,
+    this.pdfRenderer,
     this.authService,
     this.pendingShare,
     this.shareEvents,
@@ -187,15 +206,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (result.files.isEmpty) return;
     if (!await _ensureCanAddProduct()) return;
     if (!mounted) return;
-    unawaited(
-      _startBatchScan(
-        [
-          for (final shared in result.files)
-            BatchScanInput(file: File(shared.path), mimeType: shared.mimeType),
-        ],
-        source: 'share',
-      ),
-    );
+    final inputs = [
+      for (final shared in result.files)
+        await _fileInput(File(shared.path), shared.mimeType),
+    ];
+    if (!mounted) return;
+    unawaited(_startBatchScan(inputs, source: 'share'));
   }
 
   /// Yeni ürün ekleme akışını (elle/AI tarama/paylaşım) başlatmadan önce
@@ -266,6 +282,12 @@ class _HomeScreenState extends State<HomeScreen> {
           receiptStoragePath: item.receiptStoragePath,
           receiptMimeType: item.mimeType,
           documentMissing: item.documentMissing,
+          // E-posta gelen kutusu akışında yerel bayt yok — belge yalnız
+          // Storage'da. [widget.documentService] verilmişse (main.dart
+          // gerçek uygulamada enjekte eder) önizleme kartı onu kullanıp
+          // ilk sayfayı indirir; testlerde `null` kalır (ağ çağrısı yok).
+          documentService: widget.documentService,
+          pdfRenderer: widget.pdfRenderer,
           notificationService: widget.notificationService,
         ),
       ),
@@ -304,12 +326,17 @@ class _HomeScreenState extends State<HomeScreen> {
             imageQuality: 90,
           );
           if (xfile == null || !mounted) return;
-          inputs = [await _imageInput(xfile)];
+          inputs = [
+            await _fileInput(File(xfile.path), _imageMimeTypeForPath(xfile.path)),
+          ];
           break;
         case ReceiptScanChoice.gallery:
           final xfiles = await ImagePicker().pickMultiImage(imageQuality: 90);
           if (xfiles.isEmpty || !mounted) return;
-          inputs = [for (final xfile in xfiles) await _imageInput(xfile)];
+          inputs = [
+            for (final xfile in xfiles)
+              await _fileInput(File(xfile.path), _imageMimeTypeForPath(xfile.path)),
+          ];
           break;
         case ReceiptScanChoice.pdf:
           final picked = await FilePicker.pickFiles(
@@ -320,7 +347,7 @@ class _HomeScreenState extends State<HomeScreen> {
           if (paths.isEmpty || !mounted) return;
           inputs = [
             for (final path in paths)
-              BatchScanInput(file: File(path), mimeType: 'application/pdf'),
+              await _fileInput(File(path), 'application/pdf'),
           ];
           break;
         case ReceiptScanChoice.manual:
@@ -346,18 +373,18 @@ class _HomeScreenState extends State<HomeScreen> {
     await _startBatchScan(inputs, source: source);
   }
 
-  Future<BatchScanInput> _imageInput(XFile xfile) async {
-    Uint8List? preview;
+  /// Yerel dosya baytlarını okuyup [BatchScanInput.documentBytes]'a koyar —
+  /// AI Onay ekranındaki önizleme kartı görsel VEYA PDF ilk sayfası için bu
+  /// baytları kullanır. Kamera/galeri/PDF seçim ve paylaşım akışlarının
+  /// (bkz. [_handleShareResult]) hepsi bu tek yoldan geçer — KOPYALANMAZ.
+  Future<BatchScanInput> _fileInput(File file, String mimeType) async {
+    Uint8List? bytes;
     try {
-      preview = await File(xfile.path).readAsBytes();
+      bytes = await file.readAsBytes();
     } catch (_) {
       // Önizleme okunamazsa akışı durdurmaya gerek yok.
     }
-    return BatchScanInput(
-      file: File(xfile.path),
-      mimeType: _imageMimeTypeForPath(xfile.path),
-      previewBytes: preview,
-    );
+    return BatchScanInput(file: file, mimeType: mimeType, documentBytes: bytes);
   }
 
   /// Seçilen (1 ya da N) belgeyi tek bir kuyrukta SIRAYLA (paralel DEĞİL)
@@ -482,7 +509,9 @@ class _HomeScreenState extends State<HomeScreen> {
             aiResult: item.result,
             receiptStoragePath: item.storagePath,
             receiptMimeType: item.input.mimeType,
-            previewImageBytes: item.input.previewBytes,
+            documentBytes: item.input.documentBytes,
+            documentService: widget.documentService,
+            pdfRenderer: widget.pdfRenderer,
             notificationService: widget.notificationService,
             showSkipButton: true,
             onSkip: () {

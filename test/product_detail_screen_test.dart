@@ -9,6 +9,7 @@ import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/product_detail_screen.dart';
 import 'package:muhur/services/document_picker.dart';
+import 'package:muhur/services/pdf_thumbnail.dart';
 import 'package:muhur/services/receipt_document_service.dart';
 import 'package:muhur/services/receipt_uploader.dart';
 import 'package:muhur/theme/app_theme.dart';
@@ -85,6 +86,27 @@ class _FakeDocumentService implements ReceiptDocumentService {
     if (result == null) {
       throw StateError('downloadResult ayarlanmadı');
     }
+    return result;
+  }
+}
+
+/// [PdfxFirstPageRenderer] YERİNE testte enjekte edilir — gerçek pdfx'in
+/// native platform kanalı widget testinde kayıtlı DEĞİLDİR ve çağrı hata
+/// fırlatmak yerine SONSUZA DEK ASILI kalabilir (bkz. product_detail_screen
+/// .dart'taki `_pdfThumbnail` uyarı yorumu). Bu yüzden `previewBytes` set
+/// edilen HER PDF testinde mutlaka bu sahte enjekte edilmeli.
+class _FakePdfRenderer implements PdfFirstPageRenderer {
+  _FakePdfRenderer({this.result});
+
+  final Uint8List? result;
+  int callCount = 0;
+
+  @override
+  Future<Uint8List?> renderFirstPage(
+    Uint8List pdfBytes, {
+    int targetWidth = 480,
+  }) async {
+    callCount++;
     return result;
   }
 }
@@ -646,6 +668,92 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(tester.takeException(), isNull);
+      expect(find.text('PDF belge'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'PDF belgesi render edilebilirse ilk sayfa görsel önizleme olarak '
+    'gösterilir ve dokununca mevcut "Aç" akışı tetiklenir',
+    (tester) async {
+      final tinyImage = img.Image(width: 4, height: 4);
+      img.fill(tinyImage, color: img.ColorRgb8(40, 90, 200));
+      final thumbnailBytes = Uint8List.fromList(img.encodePng(tinyImage));
+
+      final localFile = File('${Directory.systemTemp.path}/fake-receipt.pdf');
+      final service = _FakeDocumentService()
+        ..previewBytes = Uint8List.fromList([1, 2, 3])
+        ..downloadResult = localFile;
+      final renderer = _FakePdfRenderer(result: thumbnailBytes);
+      String? openedPath;
+      final product = _product().copyWith(
+        receiptStoragePath: 'users/u1/receipts/x.pdf',
+        receiptMimeType: 'application/pdf',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProductDetailScreen(
+            product: product,
+            repository: _FakeRepository(),
+            documentService: service,
+            pdfRenderer: renderer,
+            openFile: (path) async {
+              openedPath = path;
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(); // FutureBuilder'ın tamamlanmasını bekle.
+
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('PDF belge'), findsNothing);
+      expect(renderer.callCount, 1);
+
+      await tester.tap(find.byType(Image));
+      await tester.pumpAndSettle();
+
+      expect(service.downloadCalls, ['users/u1/receipts/x.pdf']);
+      expect(openedPath, localFile.path);
+    },
+  );
+
+  testWidgets(
+    'PDF render başarısız olursa (pdfRenderer null döner) önceki ikon+etiket '
+    'satırı korunur',
+    (tester) async {
+      final service = _FakeDocumentService()
+        ..previewBytes = Uint8List.fromList([1, 2, 3]);
+      final renderer = _FakePdfRenderer(result: null);
+      final product = _product().copyWith(
+        receiptStoragePath: 'users/u1/receipts/x.pdf',
+        receiptMimeType: 'application/pdf',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.dark,
+          home: ProductDetailScreen(
+            product: product,
+            repository: _FakeRepository(),
+            documentService: service,
+            pdfRenderer: renderer,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Image), findsNothing);
       expect(find.text('PDF belge'), findsOneWidget);
     },
   );

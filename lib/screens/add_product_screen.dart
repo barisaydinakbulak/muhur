@@ -12,6 +12,8 @@ import '../models/product.dart';
 import '../services/analytics_service.dart';
 import '../services/feedback_service.dart';
 import '../services/notification_service.dart';
+import '../services/pdf_thumbnail.dart';
+import '../services/receipt_document_service.dart';
 import '../services/warranty_defaults_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_icon.dart';
@@ -30,7 +32,23 @@ class AddProductScreen extends StatefulWidget {
   final ParsedReceipt? aiResult;
   final String? receiptStoragePath;
   final String? receiptMimeType;
-  final Uint8List? previewImageBytes;
+
+  /// Yerelde zaten var olan ham belge baytları (görsel JPEG/PNG ya da PDF) —
+  /// kamera/galeri/PDF seçim ve paylaşım akışlarından gelir. `null` ise ve
+  /// [documentService] + [receiptStoragePath] verilmişse (e-posta gelen
+  /// kutusu akışı) önizleme kartı Storage'dan indirir.
+  final Uint8List? documentBytes;
+
+  /// Belge önizlemesinin (PDF ilk sayfa render + e-posta gelen kutusu
+  /// akışında Storage indirme) kullandığı servis. `null` ise (varsayılan)
+  /// önizleme kartı yalnız [documentBytes] varsa gösterir, hiçbir ağ çağrısı
+  /// yapmaz. Testler için enjekte edilebilir.
+  final ReceiptDocumentService? documentService;
+
+  /// PDF ilk sayfasını görsele çeviren servis. Testler için enjekte
+  /// edilebilir; verilmezse gerçek pdfx tabanlı
+  /// [PdfxFirstPageRenderer.instance] kullanılır.
+  final PdfFirstPageRenderer? pdfRenderer;
 
   /// `true` ise: sunucu ek/bağlantıdan belge bulamamış, [aiResult] yalnız
   /// e-posta gövde metninden çıkarılmıştır — [receiptStoragePath] `null`'dur,
@@ -67,7 +85,9 @@ class AddProductScreen extends StatefulWidget {
     this.aiResult,
     this.receiptStoragePath,
     this.receiptMimeType,
-    this.previewImageBytes,
+    this.documentBytes,
+    this.documentService,
+    this.pdfRenderer,
     this.documentMissing = false,
     this.showSkipButton = false,
     this.onSkip,
@@ -349,8 +369,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   const SizedBox(height: 10),
                 ] else ...[
                   _AiPreviewCard(
-                    previewBytes: widget.previewImageBytes,
+                    documentBytes: widget.documentBytes,
                     mimeType: widget.receiptMimeType,
+                    receiptStoragePath: widget.receiptStoragePath,
+                    documentService: widget.documentService,
+                    pdfRenderer: widget.pdfRenderer,
                   ),
                   const SizedBox(height: 10),
                 ],
@@ -619,17 +642,78 @@ String _formatAmountForField(double amount) {
   return amount.toStringAsFixed(2).replaceAll('.', ',');
 }
 
-class _AiPreviewCard extends StatelessWidget {
-  final Uint8List? previewBytes;
+/// Belge önizleme kartı — görsel belgelerde satır içi küçük resim, PDF'lerde
+/// [PdfFirstPageRenderer] ile render edilen ilk sayfa, hiçbiri yoksa/hata
+/// olursa nötr bir dosya ikonu gösterir.
+///
+/// Bayt kaynağı önceliği: (1) [documentBytes] verilmişse doğrudan kullanılır
+/// — hiçbir ağ çağrısı yapılmaz. (2) `null`sa ve [documentService] +
+/// [receiptStoragePath] verilmişse (yalnız e-posta gelen kutusu akışı)
+/// Storage'dan indirilir. [documentService] `null` bırakılırsa (varsayılan,
+/// diğer tüm akışlar) bu adım hiç denenmez.
+class _AiPreviewCard extends StatefulWidget {
+  final Uint8List? documentBytes;
   final String? mimeType;
+  final String? receiptStoragePath;
+  final ReceiptDocumentService? documentService;
+  final PdfFirstPageRenderer? pdfRenderer;
 
-  const _AiPreviewCard({this.previewBytes, this.mimeType});
+  const _AiPreviewCard({
+    this.documentBytes,
+    this.mimeType,
+    this.receiptStoragePath,
+    this.documentService,
+    this.pdfRenderer,
+  });
+
+  @override
+  State<_AiPreviewCard> createState() => _AiPreviewCardState();
+}
+
+class _AiPreviewCardState extends State<_AiPreviewCard> {
+  bool get _isImage => (widget.mimeType ?? '').startsWith('image/');
+  bool get _isPdf => (widget.mimeType ?? '').contains('pdf');
+
+  /// Yalnız bir kez hesaplanır (initState sırasında) — form alanlarındaki
+  /// her `setState` çağrısında (ör. marka yazarken) tekrar tekrar
+  /// Storage'a/pdfx'e gitmesin diye.
+  late final Future<Uint8List?> _previewFuture = _resolve();
+
+  Future<Uint8List?> _resolve() async {
+    if (!_isImage && !_isPdf) return null;
+
+    var bytes = widget.documentBytes;
+    if (bytes == null) {
+      final path = widget.receiptStoragePath;
+      final service = widget.documentService;
+      if (path == null || service == null) return null;
+      try {
+        bytes = await service.loadPreviewBytes(path);
+      } catch (_) {
+        return null;
+      }
+    }
+    if (bytes == null) return null;
+    if (_isImage) return bytes;
+
+    // PDF: ilk sayfayı görsele çevir. NOT: burada gerçek pdfx'e otomatik
+    // düşülmez (documentService'in aksine) — pdfx'in native platform kanalı
+    // kayıtlı değilse (ör. widget testinde) çağrı hata FIRLATMAK yerine
+    // SONSUZA DEK ASILI kalabiliyor. Bu yüzden [widget.pdfRenderer] `null`sa
+    // render hiç denenmez; gerçek uygulama HomeScreen üzerinden enjekte
+    // eder (main.dart).
+    final renderer = widget.pdfRenderer;
+    if (renderer == null) return null;
+    try {
+      return await renderer.renderFirstPage(bytes);
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
-    final isImage =
-        (mimeType ?? '').startsWith('image/') && previewBytes != null;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(14),
@@ -637,28 +721,44 @@ class _AiPreviewCard extends StatelessWidget {
         height: 120,
         width: double.infinity,
         color: colors.iconBoxBg,
-        child: isImage
-            ? Image.memory(previewBytes!, fit: BoxFit.cover)
-            : Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.insert_drive_file_outlined,
-                      color: colors.sectionLabel,
-                      size: 28,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      AppLocalizations.of(context).documentPreviewLabel,
-                      style: TextStyle(
-                        color: colors.sectionLabel,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
+        child: FutureBuilder<Uint8List?>(
+          future: _previewFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.2),
                 ),
+              );
+            }
+            final bytes = snapshot.data;
+            if (bytes != null) {
+              return Image.memory(bytes, fit: BoxFit.cover);
+            }
+            return Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.insert_drive_file_outlined,
+                    color: colors.sectionLabel,
+                    size: 28,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    AppLocalizations.of(context).documentPreviewLabel,
+                    style: TextStyle(
+                      color: colors.sectionLabel,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
               ),
+            );
+          },
+        ),
       ),
     );
   }
