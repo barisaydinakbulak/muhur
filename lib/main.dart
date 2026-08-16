@@ -21,6 +21,7 @@ import 'services/share_intake_coordinator.dart';
 import 'services/share_intent_service.dart';
 import 'services/warranty_defaults_service.dart';
 import 'theme/app_theme.dart';
+import 'utils/locale_resolver.dart';
 
 void main() {
   runApp(MuhurApp(navigatorKey: GlobalKey<NavigatorState>()));
@@ -56,17 +57,15 @@ class MuhurApp extends StatelessWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: locale,
-      // Sistem dili İngilizce ise EN, aksi halde (varsayılan) TR. Flutter'ın
+      // Cihaz dil listesinde (öncelik sırası ne olursa olsun) `tr` var mı
+      // diye bakılır; varsa TR, yoksa (boş/null dahil) EN. Flutter'ın
       // öntanımlı çözümleyicisi eşleşme yoksa `supportedLocales`'teki İLK
       // locale'e düşer (alfabetik: en) — bu yüzden burada elle karar
       // veriyoruz, listedeki sıraya bağlı kalmıyoruz. [locale] set edilmişse
-      // (testlerde) bu geri çağırım hiç çağrılmaz.
-      localeListResolutionCallback: (deviceLocales, supported) {
-        final wantsEnglish = deviceLocales?.any(
-          (locale) => locale.languageCode == 'en',
-        );
-        return wantsEnglish == true ? const Locale('en') : const Locale('tr');
-      },
+      // (testlerde) bu geri çağırım hiç çağrılmaz. Mantık test edilebilir
+      // saf fonksiyon olarak `utils/locale_resolver.dart`'ta.
+      localeListResolutionCallback: (deviceLocales, supported) =>
+          resolveAppLocale(deviceLocales),
       home:
           home ??
           OnboardingGate(
