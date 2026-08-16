@@ -112,6 +112,11 @@ class AppPalette {
   static const Color catToysFgLight = Color(0xFFC97A2C);
   static const Color catToysBgDark = Color(0xFF3A2A17);
   static const Color catToysFgDark = Color(0xFFE8A868);
+
+  static const Color catToolsBgLight = Color(0xFFEAEAEC);
+  static const Color catToolsFgLight = Color(0xFF6B6F76);
+  static const Color catToolsBgDark = Color(0xFF2A2B2E);
+  static const Color catToolsFgDark = Color(0xFFAEB2BA);
 }
 
 /// Aydınlık/koyu temaya göre kasa ekranı token'larını çözer — ham [Color]
@@ -184,6 +189,7 @@ class MuhurColors {
     'garden' =>
       isDark ? AppPalette.catGardenBgDark : AppPalette.catGardenBgLight,
     'toys' => isDark ? AppPalette.catToysBgDark : AppPalette.catToysBgLight,
+    'tools' => isDark ? AppPalette.catToolsBgDark : AppPalette.catToolsBgLight,
     _ => iconBoxBg,
   };
 
@@ -207,6 +213,7 @@ class MuhurColors {
     'garden' =>
       isDark ? AppPalette.catGardenFgDark : AppPalette.catGardenFgLight,
     'toys' => isDark ? AppPalette.catToysFgDark : AppPalette.catToysFgLight,
+    'tools' => isDark ? AppPalette.catToolsFgDark : AppPalette.catToolsFgLight,
     _ => isDark ? AppPalette.primaryDark : AppPalette.primary,
   };
 }

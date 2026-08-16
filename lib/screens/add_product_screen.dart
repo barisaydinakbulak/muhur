@@ -374,6 +374,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   ReceiptDocumentType.notAReceipt) ...[
                 const _NotAReceiptBanner(),
                 const SizedBox(height: 16),
+              ] else if (aiResult != null &&
+                  aiResult.product.name == null &&
+                  aiResult.totalAmount != null) ...[
+                const _NoWarrantyProductBanner(),
+                const SizedBox(height: 16),
               ],
               _FormCard(
                 colors: colors,
@@ -710,6 +715,44 @@ class _DocumentMissingBanner extends StatelessWidget {
           Expanded(
             child: Text(
               AppLocalizations.of(context).documentMissingBanner,
+              style: TextStyle(
+                color: colors.sectionLabel,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// AI, belgede garanti takibi yapılacak dayanıklı bir ürün BULAMADIYSA (yalnız
+/// sarf malzemesi/gıda/temizlik gibi kalemler varsa — `product.name == null`
+/// ama `total_amount` dolu geldiyse) gösterilir. Kayıt yine mümkündür,
+/// kullanıcı isterse alanları elle doldurup devam eder.
+class _NoWarrantyProductBanner extends StatelessWidget {
+  const _NoWarrantyProductBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MuhurColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.iconBoxBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.sectionLabel.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: colors.sectionLabel, size: 16),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context).noWarrantyProductBanner,
               style: TextStyle(
                 color: colors.sectionLabel,
                 fontSize: 12,

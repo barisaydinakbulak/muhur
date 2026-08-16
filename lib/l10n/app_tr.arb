@@ -170,6 +170,7 @@
   "notAReceiptWarning": "Bu bir fatura/fiş gibi görünmüyor. Alanları elle doldurup yine de devam edebilirsiniz.",
   "lowConfidenceFieldWarning": "⚠ Bu alan net okunamadı — kontrol et",
   "documentMissingBanner": "Belge yok — bilgiler e-postadan çıkarıldı",
+  "noWarrantyProductBanner": "Bu belgede garanti takibi gereken bir ürün görünmüyor — yine de kaydetmek istersen alanları elle doldurabilirsin",
   "addDocumentComingSoon": "Yakında: sonradan belge ekleme",
 
   "scanCamera": "Fatura tara (kamera)",

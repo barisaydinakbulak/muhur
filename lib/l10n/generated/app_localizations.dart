@@ -848,6 +848,12 @@ abstract class AppLocalizations {
   /// **'Belge yok — bilgiler e-postadan çıkarıldı'**
   String get documentMissingBanner;
 
+  /// No description provided for @noWarrantyProductBanner.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu belgede garanti takibi gereken bir ürün görünmüyor — yine de kaydetmek istersen alanları elle doldurabilirsin'**
+  String get noWarrantyProductBanner;
+
   /// No description provided for @addDocumentComingSoon.
   ///
   /// In tr, this message translates to:

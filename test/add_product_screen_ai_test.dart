@@ -35,20 +35,22 @@ ParsedReceipt _result({
   double purchaseDateConfidence = 0.9,
   double totalAmountConfidence = 0.9,
   ReceiptDocumentType documentType = ReceiptDocumentType.receipt,
+  String? productName = 'MacBook Air M3',
+  double? totalAmount = 54999,
 }) {
   return ParsedReceipt(
     documentType: documentType,
     store: 'Apple Store',
-    product: const ParsedReceiptProduct(
-      name: 'MacBook Air M3',
-      brand: 'Apple',
-      model: 'MacBook Air',
-      serialNumber: 'SN-123',
+    product: ParsedReceiptProduct(
+      name: productName,
+      brand: productName == null ? null : 'Apple',
+      model: productName == null ? null : 'MacBook Air',
+      serialNumber: productName == null ? null : 'SN-123',
     ),
     purchaseDate: DateTime(2026, 3, 10),
-    totalAmount: 54999,
+    totalAmount: totalAmount,
     currency: 'TRY',
-    warrantyMonths: 24,
+    warrantyMonths: productName == null ? null : 24,
     category: 'electronics',
     otherItems: const [],
     confidence: ParsedReceiptConfidence(
@@ -366,4 +368,129 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Fatura Onayı'), findsOneWidget);
   });
+
+  testWidgets(
+    'product.name null + total_amount dolu: "garantili ürün yok" bilgi '
+    'şeridi gösterilir, kayıt yine mümkündür',
+    (tester) async {
+      final repository = _FakeRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: AddProductScreen(
+            repository: repository,
+            aiResult: _result(productName: null),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.textContaining('garanti takibi gereken bir ürün görünmüyor'),
+        findsOneWidget,
+      );
+
+      // Kullanıcı ürün adını elle girip yine de kaydedebilir.
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'Çamaşır suyu (elle eklendi)',
+      );
+      await tester.tap(find.text('Kasaya ekle'));
+      await tester.pumpAndSettle();
+
+      expect(repository.added, hasLength(1));
+      expect(repository.added.single.name, 'Çamaşır suyu (elle eklendi)');
+    },
+  );
+
+  testWidgets(
+    'product.name dolu geldiğinde "garantili ürün yok" şeridi gösterilmez',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: AddProductScreen(
+            repository: _FakeRepository(),
+            aiResult: _result(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.textContaining('garanti takibi gereken bir ürün görünmüyor'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'not_a_receipt uyarısı ile "garantili ürün yok" şeridi birlikte '
+    'gösterilmez (not_a_receipt önceliklidir)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: AddProductScreen(
+            repository: _FakeRepository(),
+            aiResult: _result(
+              productName: null,
+              documentType: ReceiptDocumentType.notAReceipt,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.textContaining('fatura/fiş gibi görünmüyor'), findsOneWidget);
+      expect(
+        find.textContaining('garanti takibi gereken bir ürün görünmüyor'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    '360dp genişlikte, 1.3x textScaler ve koyu temada "garantili ürün yok" '
+    'şeridi taşma olmadan render edilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 800),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.dark,
+            home: AddProductScreen(
+              repository: _FakeRepository(),
+              aiResult: _result(productName: null),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Fatura Onayı'), findsOneWidget);
+    },
+  );
 }

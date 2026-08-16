@@ -13,6 +13,7 @@ void main() {
       'sports',
       'auto',
       'garden',
+      'tools',
       'toys',
     ];
 

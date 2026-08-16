@@ -65,6 +65,13 @@ const List<Category> defaultCategories = [
     defaultWarrantyMonths: 12,
   ),
   Category(
+    key: 'tools',
+    nameTr: 'El Aletleri',
+    nameEn: 'Tools',
+    // TR'de elektrikli el aletlerinde yasal garanti süresi 2 yıldır.
+    defaultWarrantyMonths: 24,
+  ),
+  Category(
     key: 'toys',
     nameTr: 'Oyuncak',
     nameEn: 'Toys',

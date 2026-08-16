@@ -21,6 +21,8 @@ IconData categoryIcon(String categoryId) {
       return Icons.directions_car;
     case 'garden':
       return Icons.yard;
+    case 'tools':
+      return Icons.handyman;
     case 'toys':
       return Icons.toys;
     default:

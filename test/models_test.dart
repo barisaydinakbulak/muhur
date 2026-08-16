@@ -20,13 +20,15 @@ Product _buildProduct({DateTime? purchaseDate, int warrantyMonths = 24}) {
 
 void main() {
   group('Category', () {
-    test('öntanımlı liste 10 kategori içerir', () {
-      expect(defaultCategories.length, 10);
+    test('öntanımlı liste 11 kategori içerir', () {
+      expect(defaultCategories.length, 11);
     });
 
-    test('elektronik ve beyaz eşya varsayılanı 24 ay', () {
+    test('elektronik, beyaz eşya ve el aletleri varsayılanı 24 ay '
+        '(TR\'de elektrikli el aletlerinde yasal garanti 2 yıl)', () {
       expect(categoryByKey('electronics').defaultWarrantyMonths, 24);
       expect(categoryByKey('appliance').defaultWarrantyMonths, 24);
+      expect(categoryByKey('tools').defaultWarrantyMonths, 24);
     });
 
     test('diğer kategoriler varsayılanı 12 ay', () {

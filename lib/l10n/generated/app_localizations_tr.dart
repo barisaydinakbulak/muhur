@@ -507,6 +507,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Belge yok — bilgiler e-postadan çıkarıldı';
 
   @override
+  String get noWarrantyProductBanner =>
+      'Bu belgede garanti takibi gereken bir ürün görünmüyor — yine de kaydetmek istersen alanları elle doldurabilirsin';
+
+  @override
   String get addDocumentComingSoon => 'Yakında: sonradan belge ekleme';
 
   @override

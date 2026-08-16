@@ -507,6 +507,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'No document — details were extracted from the email';
 
   @override
+  String get noWarrantyProductBanner =>
+      'This document doesn\'t seem to have a product to track for warranty — you can still fill in the fields manually if you\'d like to save it';
+
+  @override
   String get addDocumentComingSoon => 'Coming soon: add a document later';
 
   @override

@@ -13,6 +13,7 @@ void main() {
     expect(categoryIcon('sports'), Icons.sports_soccer);
     expect(categoryIcon('auto'), Icons.directions_car);
     expect(categoryIcon('garden'), Icons.yard);
+    expect(categoryIcon('tools'), Icons.handyman);
     expect(categoryIcon('toys'), Icons.toys);
   });
 
