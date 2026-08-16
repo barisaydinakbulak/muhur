@@ -151,6 +151,8 @@
   "@receiptReadByModel": {"placeholders": {"model": {"type": "String"}}},
   "notAReceiptWarning": "Bu bir fatura/fiş gibi görünmüyor. Alanları elle doldurup yine de devam edebilirsiniz.",
   "lowConfidenceFieldWarning": "⚠ Bu alan net okunamadı — kontrol et",
+  "documentMissingBanner": "Belge yok — bilgiler e-postadan çıkarıldı",
+  "addDocumentComingSoon": "Yakında: sonradan belge ekleme",
 
   "scanCamera": "Fatura tara (kamera)",
   "scanGallery": "Galeriden seç",

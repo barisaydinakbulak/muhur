@@ -248,6 +248,7 @@ class _HomeScreenState extends State<HomeScreen> {
           aiResult: parsed,
           receiptStoragePath: item.receiptStoragePath,
           receiptMimeType: item.mimeType,
+          documentMissing: item.documentMissing,
         ),
       ),
     );

@@ -22,9 +22,14 @@ import { logger } from "firebase-functions/v2";
 import { defineSecret } from "firebase-functions/params";
 import { Request, onRequest } from "firebase-functions/v2/https";
 
-import { buildContentBlock } from "./receiptHelpers";
+import { PDF_MIME_TYPE, buildContentBlock } from "./receiptHelpers";
 import { anthropicApiKey } from "./parseReceipt";
-import { ParseCoreError, parseReceiptWithModel } from "./parseCore";
+import {
+  ParseCoreError,
+  parseReceiptTextWithModel,
+  parseReceiptWithModel,
+} from "./parseCore";
+import { ParseReceiptResponse } from "./schema";
 import {
   DAILY_EMAIL_LIMIT,
   extractIngestToken,
@@ -32,6 +37,8 @@ import {
   pickSupportedAttachment,
   verifyMailgunSignature,
 } from "./inboundEmailCore";
+import { extractEmailBodyText } from "./emailBodyText";
+import { extractInvoiceCandidateUrls, fetchPdfFromCandidateUrls } from "./linkFetch";
 
 const REGION = "europe-west1";
 const MAILGUN_SIGNING_KEY_ENV = "MAILGUN_SIGNING_KEY";
@@ -81,6 +88,65 @@ function parseMultipart(req: Request): Promise<ParsedMultipart> {
 
     bb.end(req.rawBody);
   });
+}
+
+/**
+ * Ek yoksa denenen A adımı: gövdedeki bağlantılardan güvenli biçimde
+ * (SSRF korumalı) PDF indirmeyi dener. Bulunamazsa/hata olursa `null` —
+ * çağıran B adımına (gövdeden ayrıştırma) geçer.
+ */
+async function tryFindLinkedPdf(
+  bodyHtml: string | undefined,
+  bodyPlain: string | undefined,
+  uid: string
+): Promise<Buffer | null> {
+  const candidates = extractInvoiceCandidateUrls(bodyHtml, bodyPlain);
+  if (candidates.length === 0) return null;
+  try {
+    const buffer = await fetchPdfFromCandidateUrls(candidates);
+    if (buffer) {
+      logger.info(`inboundEmail: baglantidan PDF bulundu uid=${uid} aday_sayisi=${candidates.length}`);
+    }
+    return buffer;
+  } catch (error) {
+    logger.error("inboundEmail: bağlantı takibi hatası", {
+      uid,
+      message: (error as Error)?.message,
+    });
+    return null;
+  }
+}
+
+/**
+ * Ek de bağlantı da yoksa denenen B adımı: e-posta gövde metninden satın
+ * alma bilgisi çıkarmayı dener. Model `not_a_receipt` döndürürse ya da
+ * anlamlı bir alan (ürün adı/tutar) yoksa `null` — çağıran mevcut
+ * "failed_no_attachment" davranışına düşer.
+ */
+async function tryParseBodyAsDraft(
+  client: Anthropic,
+  bodyText: string,
+  uid: string
+): Promise<ParseReceiptResponse | null> {
+  try {
+    const result = await parseReceiptTextWithModel(client, bodyText, {
+      uid,
+      source: "email_body",
+    });
+    const hasName = Boolean(result.product?.name && result.product.name.trim().length > 0);
+    const hasAmount = result.total_amount != null;
+    if (result.document_type === "not_a_receipt" || (!hasName && !hasAmount)) {
+      return null;
+    }
+    return result;
+  } catch (error) {
+    logger.error("inboundEmail: gövde ayrıştırma hatası", {
+      uid,
+      kind: error instanceof ParseCoreError ? error.kind : "unknown",
+      message: (error as Error)?.message,
+    });
+    return null;
+  }
 }
 
 export const inboundEmail = onRequest(
@@ -177,12 +243,68 @@ export const inboundEmail = onRequest(
     );
 
     const inboxRef = db.collection("users").doc(uid).collection("inbox").doc();
-    const attachment = pickSupportedAttachment(attachments);
+    let attachment = pickSupportedAttachment(attachments);
     logger.info(`inboundEmail: secilen ek=${attachment ? attachment.filename + " (" + attachment.contentType + ")" : "YOK"}`);
 
+    const client = new Anthropic({ apiKey: anthropicApiKey.value().trim() });
+
     if (!attachment) {
-      // Sessiz kaybolmasın: kayıt düş + kullanıcıya push ile haber ver —
-      // en sık kullanıcı hatası bu (e-posta eksiz iletiliyor).
+      // A) Ek yok — gövdedeki bağlantılardan PDF bulmayı dene (SSRF korumalı).
+      const linkedPdf = await tryFindLinkedPdf(
+        fields["body-html"],
+        fields["body-plain"],
+        uid
+      );
+      if (linkedPdf) {
+        attachment = {
+          filename: `email-link-${inboxRef.id}.pdf`,
+          contentType: PDF_MIME_TYPE,
+          buffer: linkedPdf,
+        };
+        // Aşağıdaki normal ek akışına (Storage + parseCore) düşer.
+      }
+    }
+
+    if (!attachment) {
+      // B) Bağlantıdan da PDF çıkmadı — gövde metninden ayrıştırmayı dene.
+      const bodyText = extractEmailBodyText(
+        fields["body-html"],
+        fields["body-plain"]
+      );
+      const draft = bodyText
+        ? await tryParseBodyAsDraft(client, bodyText, uid)
+        : null;
+
+      if (draft) {
+        await inboxRef.set({
+          parsed: draft,
+          documentMissing: true,
+          status: "pending_review",
+          receivedAt: Timestamp.now(),
+        });
+        const draftTokens =
+          (userDoc.data()?.fcmTokens as string[] | undefined) ?? [];
+        if (draftTokens.length > 0) {
+          const messaging = getMessaging();
+          await Promise.allSettled(
+            draftTokens.map((fcmToken) =>
+              messaging.send({
+                token: fcmToken,
+                notification: {
+                  title: "Mühür",
+                  body: "Faturan e-postadan çıkarıldı — onayla (belgeyi sonra ekleyebilirsin)",
+                },
+                data: { inboxId: inboxRef.id },
+              })
+            )
+          );
+        }
+        logger.info(`inboundEmail: govdeden taslak cikarildi inbox=${inboxRef.id} uid=${uid}`);
+        res.status(200).json({ status: "ok_no_document" });
+        return;
+      }
+
+      // C) Hiçbiri işe yaramadı — mevcut davranış: kayıt düş + push.
       await inboxRef.set({
         status: "failed_no_attachment",
         receivedAt: Timestamp.now(),
@@ -219,7 +341,6 @@ export const inboundEmail = onRequest(
         attachment.contentType,
         attachment.buffer.toString("base64")
       );
-      const client = new Anthropic({ apiKey: anthropicApiKey.value().trim() });
       const result = await parseReceiptWithModel(client, contentBlock, {
         uid,
         source: "email",

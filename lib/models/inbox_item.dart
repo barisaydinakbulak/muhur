@@ -52,6 +52,11 @@ class InboxItem {
   final String? mimeType;
   final DateTime? receivedAt;
 
+  /// Sunucu (`inboundEmail.ts`) ek/bağlantıdan belge bulamayıp yalnız e-posta
+  /// gövde metninden taslak çıkardıysa `true` — bu durumda [receiptStoragePath]
+  /// `null`'dur. Geriye uyumlu: eski dokümanlarda alan yok, `false` varsayılır.
+  final bool documentMissing;
+
   const InboxItem({
     required this.id,
     required this.status,
@@ -59,6 +64,7 @@ class InboxItem {
     this.receiptStoragePath,
     this.mimeType,
     this.receivedAt,
+    this.documentMissing = false,
   });
 
   factory InboxItem.fromMap(String id, Map<String, dynamic> map) {
@@ -72,6 +78,7 @@ class InboxItem {
       receiptStoragePath: map['receiptStoragePath'] as String?,
       mimeType: map['mimeType'] as String?,
       receivedAt: _toDateTime(map['receivedAt']),
+      documentMissing: map['documentMissing'] as bool? ?? false,
     );
   }
 }

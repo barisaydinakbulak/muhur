@@ -440,6 +440,13 @@ class AppLocalizationsEn extends AppLocalizations {
       '⚠ Couldn\'t read this field clearly — please check';
 
   @override
+  String get documentMissingBanner =>
+      'No document — details were extracted from the email';
+
+  @override
+  String get addDocumentComingSoon => 'Coming soon: add a document later';
+
+  @override
   String get scanCamera => 'Scan receipt (camera)';
 
   @override

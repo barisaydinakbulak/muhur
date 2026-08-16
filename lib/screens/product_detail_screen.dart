@@ -363,6 +363,7 @@ class _DocumentCard extends StatelessWidget {
     final mimeType = product.receiptMimeType;
 
     if (storagePath == null) {
+      final l10n = AppLocalizations.of(context);
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(14),
@@ -371,15 +372,30 @@ class _DocumentCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: Border.all(color: colors.cardBorder),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.insert_drive_file_outlined, color: colors.sectionLabel),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                AppLocalizations.of(context).noDocumentAttached,
-                style: TextStyle(color: colors.sectionLabel),
-              ),
+            Row(
+              children: [
+                Icon(
+                  Icons.insert_drive_file_outlined,
+                  color: colors.sectionLabel,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.noDocumentAttached,
+                    style: TextStyle(color: colors.sectionLabel),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            // Buton işlevi (belge ekleme) sonraki iş — şimdilik yalnız
+            // bilgilendirme metni.
+            Text(
+              l10n.addDocumentComingSoon,
+              style: TextStyle(color: colors.sectionLabel, fontSize: 12),
             ),
           ],
         ),

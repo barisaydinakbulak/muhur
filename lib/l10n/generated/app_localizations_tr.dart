@@ -440,6 +440,13 @@ class AppLocalizationsTr extends AppLocalizations {
       '⚠ Bu alan net okunamadı — kontrol et';
 
   @override
+  String get documentMissingBanner =>
+      'Belge yok — bilgiler e-postadan çıkarıldı';
+
+  @override
+  String get addDocumentComingSoon => 'Yakında: sonradan belge ekleme';
+
+  @override
   String get scanCamera => 'Fatura tara (kamera)';
 
   @override

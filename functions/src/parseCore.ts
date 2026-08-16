@@ -49,7 +49,7 @@ export class ParseCoreError extends Error {
 async function callClaude(
   client: Anthropic,
   model: string,
-  contentBlock: Anthropic.Messages.ImageBlockParam | Anthropic.Messages.DocumentBlockParam
+  content: Anthropic.Messages.MessageParam["content"]
 ): Promise<ParseReceiptResult> {
   const message = await client.messages.create({
     model,
@@ -58,15 +58,7 @@ async function callClaude(
     output_config: {
       format: { type: "json_schema", schema: parseReceiptJsonSchema },
     },
-    messages: [
-      {
-        role: "user",
-        content: [
-          contentBlock,
-          { type: "text", text: "Bu fatura/fiş belgesini ayrıştır." },
-        ],
-      },
-    ],
+    messages: [{ role: "user", content }],
   });
 
   const textBlock = message.content.find(
@@ -89,21 +81,22 @@ async function callClaude(
  * Anthropic API hatalarını [ParseCoreError]'a çevirir (401 -> "auth", kredi
  * yetersiz -> "credit", 429 -> "rate_limit", diğer -> "api").
  *
- * [logContext] hata loglarına eklenir (ör. `{ uid }` ya da `{ uid, source:
- * "email" }`) — çağıranı ayırt etmek için.
+ * Hem [parseReceiptWithModel] (görsel/PDF) hem [parseReceiptTextWithModel]
+ * (e-posta gövdesi düz metni) bu paylaşımlı yükseltme+hata haritalama
+ * mantığını kullanır — davranış TEK yerde tanımlı kalır.
  */
-export async function parseReceiptWithModel(
+async function runWithModelUpgrade(
   client: Anthropic,
-  contentBlock: Anthropic.Messages.ImageBlockParam | Anthropic.Messages.DocumentBlockParam,
-  logContext: Record<string, unknown> = {}
+  content: Anthropic.Messages.MessageParam["content"],
+  logContext: Record<string, unknown>
 ): Promise<ParseReceiptResponse> {
   try {
     let model: string = HAIKU_MODEL;
-    let result = await callClaude(client, model, contentBlock);
+    let result = await callClaude(client, model, content);
 
     if (isLowConfidence(result.confidence)) {
       model = SONNET_MODEL;
-      result = await callClaude(client, model, contentBlock);
+      result = await callClaude(client, model, content);
     }
 
     return { ...result, model };
@@ -151,4 +144,46 @@ export async function parseReceiptWithModel(
     });
     throw new ParseCoreError("unknown", "Fatura ayrıştırılamadı.");
   }
+}
+
+/**
+ * [logContext] hata loglarına eklenir (ör. `{ uid }` ya da `{ uid, source:
+ * "email" }`) — çağıranı ayırt etmek için.
+ */
+export async function parseReceiptWithModel(
+  client: Anthropic,
+  contentBlock: Anthropic.Messages.ImageBlockParam | Anthropic.Messages.DocumentBlockParam,
+  logContext: Record<string, unknown> = {}
+): Promise<ParseReceiptResponse> {
+  return runWithModelUpgrade(
+    client,
+    [contentBlock, { type: "text", text: "Bu fatura/fiş belgesini ayrıştır." }],
+    logContext
+  );
+}
+
+/**
+ * Ek çıkmayan (link'ten de PDF bulunamayan) bir e-postanın gövde metninden
+ * satın alma bilgisi çıkarmayı dener — şema/sistem prompt AYNI kalır, yalnız
+ * modele "bu bir e-posta gövdesi" bağlamını veren ek bir yönerge eklenir.
+ * Gövdede satın alma bilgisi yoksa model zaten şemadaki
+ * `document_type: "not_a_receipt"` ile döner — bu fonksiyon o durumu ayrıca
+ * ele almaz, çağıran (`inboundEmail.ts`) sonucu yorumlar.
+ */
+export async function parseReceiptTextWithModel(
+  client: Anthropic,
+  bodyText: string,
+  logContext: Record<string, unknown> = {}
+): Promise<ParseReceiptResponse> {
+  const instruction =
+    "Bu bir belge EKİ değil, bir e-postanın gövde metnidir (aşağıda). " +
+    "Aşağıdaki e-posta gövdesinden satın alma bilgisi çıkar. Yalnızca metinde " +
+    "gördüğün bilgiyi kullan; e-posta bir fatura/fiş/sipariş onayı değilse " +
+    "(ör. reklam, bülten, bildirim) document_type alanını \"not_a_receipt\" " +
+    "döndür.";
+  return runWithModelUpgrade(
+    client,
+    [{ type: "text", text: `${instruction}\n\n---\n${bodyText}\n---` }],
+    logContext
+  );
 }

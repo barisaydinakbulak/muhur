@@ -151,6 +151,8 @@
   "@receiptReadByModel": {"placeholders": {"model": {"type": "String"}}},
   "notAReceiptWarning": "This doesn't look like a receipt. You can still fill in the fields manually and continue.",
   "lowConfidenceFieldWarning": "⚠ Couldn't read this field clearly — please check",
+  "documentMissingBanner": "No document — details were extracted from the email",
+  "addDocumentComingSoon": "Coming soon: add a document later",
 
   "scanCamera": "Scan receipt (camera)",
   "scanGallery": "Choose from gallery",

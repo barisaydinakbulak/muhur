@@ -99,6 +99,8 @@ void main() {
     expect(find.text('Apple'), findsWidgets);
     expect(find.textContaining('₺46.999'), findsOneWidget);
     expect(find.text('Bu ürüne bağlı bir belge yok'), findsOneWidget);
+    // "Belge ekle" işlevi henüz yok — yalnız bilgilendirme metni gösterilir.
+    expect(find.text('Yakında: sonradan belge ekleme'), findsOneWidget);
     // Belge yoksa Storage'a hiç dokunulmamalı — Aç/Paylaş butonları da yok.
     expect(find.text('Paylaş'), findsNothing);
   });

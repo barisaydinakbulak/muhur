@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
 
-import { ParseCoreError, parseReceiptWithModel } from "../parseCore";
+import {
+  ParseCoreError,
+  parseReceiptTextWithModel,
+  parseReceiptWithModel,
+} from "../parseCore";
 import { HAIKU_MODEL, SONNET_MODEL } from "../schema";
 
 function highConfidenceResult() {
@@ -143,5 +147,64 @@ describe("parseReceiptWithModel", () => {
     await expect(parseReceiptWithModel(client, CONTENT_BLOCK)).rejects.toMatchObject({
       kind: "unknown",
     });
+  });
+});
+
+describe("parseReceiptTextWithModel", () => {
+  it("düz metin gövdesiyle çağırır ve modeli mesaj içeriğine yalnız metin bloğu olarak gönderir", async () => {
+    const client = fakeClient(() => fakeMessage(highConfidenceResult()));
+
+    const result = await parseReceiptTextWithModel(
+      client,
+      "Teknosa'dan laptop aldım, 1000 TL"
+    );
+
+    expect(result.model).toBe(HAIKU_MODEL);
+    const call = (
+      client.messages.create as unknown as {
+        mock: { calls: Array<[{ messages: Array<{ content: unknown }> }]> };
+      }
+    ).mock.calls[0][0];
+    const content = call.messages[0].content as Array<{ type: string; text: string }>;
+    expect(content).toHaveLength(1);
+    expect(content[0].type).toBe("text");
+    expect(content[0].text).toContain("Teknosa'dan laptop aldım, 1000 TL");
+  });
+
+  it("Haiku düşük confidence dönerse Sonnet'e yükseltir (görsel yoluyla aynı davranış)", async () => {
+    let call = 0;
+    const client = fakeClient(() => {
+      call += 1;
+      return call === 1
+        ? fakeMessage(lowConfidenceResult())
+        : fakeMessage(highConfidenceResult());
+    });
+
+    const result = await parseReceiptTextWithModel(client, "e-posta gövdesi");
+
+    expect(result.model).toBe(SONNET_MODEL);
+    expect(call).toBe(2);
+  });
+
+  it("not_a_receipt dönebilir — çağıran (inboundEmail) bu durumu yorumlar", async () => {
+    const notAReceipt = {
+      ...highConfidenceResult(),
+      document_type: "not_a_receipt",
+    };
+    const client = fakeClient(() => fakeMessage(notAReceipt));
+
+    const result = await parseReceiptTextWithModel(client, "haftalık bülten");
+
+    expect(result.document_type).toBe("not_a_receipt");
+  });
+
+  it("Anthropic hatalarını aynı [ParseCoreError] haritasıyla ele alır", async () => {
+    const client = fakeClient(() => {
+      throw new Anthropic.APIError(401, undefined, "unauthorized", undefined);
+    });
+
+    await expect(
+      parseReceiptTextWithModel(client, "gövde metni")
+    ).rejects.toMatchObject({ kind: "auth" });
   });
 });

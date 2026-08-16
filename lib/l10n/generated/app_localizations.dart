@@ -770,6 +770,18 @@ abstract class AppLocalizations {
   /// **'⚠ Bu alan net okunamadı — kontrol et'**
   String get lowConfidenceFieldWarning;
 
+  /// No description provided for @documentMissingBanner.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belge yok — bilgiler e-postadan çıkarıldı'**
+  String get documentMissingBanner;
+
+  /// No description provided for @addDocumentComingSoon.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yakında: sonradan belge ekleme'**
+  String get addDocumentComingSoon;
+
   /// No description provided for @scanCamera.
   ///
   /// In tr, this message translates to:

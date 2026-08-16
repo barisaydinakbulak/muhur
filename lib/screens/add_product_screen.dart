@@ -31,6 +31,12 @@ class AddProductScreen extends StatefulWidget {
   final String? receiptMimeType;
   final Uint8List? previewImageBytes;
 
+  /// `true` ise: sunucu ek/bağlantıdan belge bulamamış, [aiResult] yalnız
+  /// e-posta gövde metninden çıkarılmıştır — [receiptStoragePath] `null`'dur,
+  /// belge önizlemesi yerine bilgi şeridi gösterilir (bkz. `DURUM.md` /
+  /// e-posta akıllı işleme).
+  final bool documentMissing;
+
   /// Mevcut kullanıcının uid'i — ürün kaydedildikten sonra bildirim izni
   /// akışını tetiklemek için kullanılır. `null` ise (oturum yoksa) akış
   /// atlanır.
@@ -51,6 +57,7 @@ class AddProductScreen extends StatefulWidget {
     this.receiptStoragePath,
     this.receiptMimeType,
     this.previewImageBytes,
+    this.documentMissing = false,
     this.uid,
     this.notificationService,
     this.analyticsService,
@@ -312,11 +319,16 @@ class _AddProductScreenState extends State<AddProductScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             children: [
               if (aiResult != null) ...[
-                _AiPreviewCard(
-                  previewBytes: widget.previewImageBytes,
-                  mimeType: widget.receiptMimeType,
-                ),
-                const SizedBox(height: 10),
+                if (widget.documentMissing) ...[
+                  const _DocumentMissingBanner(),
+                  const SizedBox(height: 10),
+                ] else ...[
+                  _AiPreviewCard(
+                    previewBytes: widget.previewImageBytes,
+                    mimeType: widget.receiptMimeType,
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 _AiModelBanner(model: aiResult.model),
                 const SizedBox(height: 6),
                 Align(
@@ -628,6 +640,43 @@ class _AiModelBanner extends StatelessWidget {
               AppLocalizations.of(context).receiptReadByModel(model),
               style: TextStyle(
                 color: colors.ringGreen,
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sunucu ek/bağlantıdan belge bulamayıp yalnız e-posta gövde metninden
+/// taslak çıkardığında [_AiPreviewCard] yerine gösterilir — belge önizlemesi
+/// yok, kullanıcı bunu bilerek onaylar.
+class _DocumentMissingBanner extends StatelessWidget {
+  const _DocumentMissingBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = MuhurColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.iconBoxBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.sectionLabel.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: colors.sectionLabel, size: 16),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              AppLocalizations.of(context).documentMissingBanner,
+              style: TextStyle(
+                color: colors.sectionLabel,
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
               ),
