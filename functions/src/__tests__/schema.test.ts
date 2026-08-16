@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CONFIDENCE_THRESHOLD,
   DOCUMENT_TYPES,
+  PARSE_RECEIPT_SYSTEM_PROMPT,
   PRODUCT_CATEGORIES,
   isLowConfidence,
   parseReceiptJsonSchema,
@@ -90,5 +91,29 @@ describe("parseReceiptJsonSchema", () => {
     expect(
       Object.keys(parseReceiptJsonSchema.properties.product.properties)
     ).toEqual(["name", "brand", "model", "serial_number"]);
+  });
+
+  it("PRODUCT_CATEGORIES 'tools' (el aletleri) içerir", () => {
+    expect(PRODUCT_CATEGORIES).toContain("tools");
+  });
+});
+
+describe("PARSE_RECEIPT_SYSTEM_PROMPT kalibrasyon kuralları", () => {
+  it("para birimini ISO 4217 koduna standartlaştırmayı ve belgenin gerçek "
+    + "para birimini korumayı (TRY'ye çevirmemeyi) talep eder", () => {
+    expect(PARSE_RECEIPT_SYSTEM_PROMPT).toMatch(/ISO 4217/);
+    expect(PARSE_RECEIPT_SYSTEM_PROMPT).toMatch(/TRY'ye çevirme/);
+  });
+
+  it("Türk tarih formatının GG.AA.YYYY olduğunu ve AA.GG.YYYY "
+    + "varsayılmamasını açıkça belirtir", () => {
+    expect(PARSE_RECEIPT_SYSTEM_PROMPT).toMatch(/GG\.AA\.YYYY/);
+    expect(PARSE_RECEIPT_SYSTEM_PROMPT).toMatch(/AA\.GG\.YYYY VARSAYMA/);
+  });
+
+  it("yalnız sarf malzemesi/gıda/temizlik içeren belgede ürün alanlarının "
+    + "null bırakılmasını ve category=other istenmesini talep eder", () => {
+    expect(PARSE_RECEIPT_SYSTEM_PROMPT).toMatch(/sarf malzemesini ürünmüş gibi DÖNDÜRME/);
+    expect(PARSE_RECEIPT_SYSTEM_PROMPT).toMatch(/category'yi "other" yap/);
   });
 });

@@ -9,9 +9,10 @@ export const PARSE_RECEIPT_SYSTEM_PROMPT = `Sen bir fatura/fiş ayrıştırma mo
 Kurallar:
 - Yalnızca belgede GÖRDÜĞÜN bilgiyi çıkar; tahmin etme, uydurma.
 - Bir alan belgede yoksa null döndür ve o alanın güvenini 0 ver.
-- Birden çok ürün satırı varsa en yüksek tutarlı DAYANIKLI ürünü ana ürün olarak seç (sarf malzemesi/aksesuar değil); diğerlerini other_items'a yaz.
-- Tarihleri ISO 8601 (YYYY-MM-DD) formatına çevir. Türk formatı GG.AA.YYYY yaygındır.
+- Birden çok ürün satırı varsa en yüksek tutarlı DAYANIKLI ürünü ana ürün olarak seç (sarf malzemesi/aksesuar değil); diğerlerini other_items'a yaz. Belgede HİÇ dayanıklı ürün yoksa (yalnız gıda/temizlik/sarf malzemesi gibi kalemler varsa): product alanlarını (name/brand/model/serial_number) ve warranty_months'u null bırak, category'yi "other" yap, confidence.product_name=0 ver — sarf malzemesini ürünmüş gibi DÖNDÜRME.
+- Tarihleri ISO 8601 (YYYY-MM-DD) formatına çevir. Türk belgelerinde tarih GG.AA.YYYY düzenindedir — AA.GG.YYYY VARSAYMA. Örn. 01.03.2025 = 1 Mart 2025 = 2025-03-01.
 - Tutar: belgedeki genel toplam (KDV dahil). Türkçe belgelerde binlik ayracı nokta, ondalık virgüldür (1.249,90 → 1249.90).
+- currency: Belgenin GERÇEK para birimini koru; her zaman ISO 4217 koduyla yaz: TL/₺→TRY, $→USD, €→EUR, £→GBP. Belge dolarsa TRY'ye çevirme — yalnız kodu standartlaştır.
 - warranty_months: belgede açıkça yazıyorsa onu kullan; yazmıyorsa null bırak. Uydurma.
 - document_type: belge fatura/fiş değilse "not_a_receipt" döndür.
 - Her alan için 0-1 arası confidence ver; okunaksız alanlarda düşür.`;
@@ -33,6 +34,7 @@ export const PRODUCT_CATEGORIES = [
   "sports",
   "auto",
   "garden",
+  "tools",
   "toys",
   "other",
 ] as const;
