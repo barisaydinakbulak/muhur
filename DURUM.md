@@ -37,3 +37,4 @@ Tamamlanan: GitHub push (origin/main) · Bildirimler 60/30/7 (FCM + günlük 09:
 - Telefonda gerçek Gmail paylaşımıyla content:// akışı teyidi
 - 16 Ağu akşam: hesap-geçiş hatası düzeltildi (güncel credential + taze bilet yeniden deneme + karşılama çakışma akışı); telefonda doğrulandı. Cila fikri: çıkış sonrası boş kasada "Misafir moddasın — kasan Google hesabında" bilgi şeridi.
 - Faz 1 TAMAM (16 Ağu): onboarding + l10n TR/EN + misafir şeridi + belge görüntüleyici + K1 "Mum Mühür" logosu (adaptive icon/iOS/splash/uygulama içi). Denetçi incelemesi temiz. Logo raporu: https://claude.ai/code/artifact/5b030331-449f-407d-be94-1b548d0b0acf
+- KARAR (16 Ağu): Pro/RevenueCat, uygulama "oturana" kadar ERTELENDİ. Oturtma programı: ① doğruluk kampanyası (15-20 gerçek fiş, ölçüm→kalibrasyon) ② Crashlytics+Analytics ③ 1-2 hafta sahibinin gerçek kullanımı ④ mini kapalı test + uygulama içi feedback kanalı (Takiply saha düzeni). Pro ancak bu döngü sonrası.
