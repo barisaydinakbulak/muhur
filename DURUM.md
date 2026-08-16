@@ -1,4 +1,35 @@
-# Mühür — Durum (14 Ağustos 2026, akşam devri)
+# Mühür — Durum (17 Ağustos 2026 — KAPALI TEST HAZIRLIĞI devri)
+
+## ⚡ ŞU ANKİ İŞ: Kapalı teste çıkış (görev #16) — kalanlar sırayla
+Karar: kullanıcı "kapalı teste çıkalım direkt" dedi; abonelik de test edilecek (görev #17), mağaza görselleri görev #18.
+
+TAMAMLANAN (17 Ağu gecesi):
+- Release imza zinciri: keystore `~/anahtarlar/muhur-release.keystore` (bilgiler yanındaki BILGILERI.txt'te,
+  şifreler repoya GİRMEZ), `android/key.properties` (gitignore'da), signing config, sürüm 1.0.0+1
+- **Release AAB HAZIR**: `build/app/outputs/bundle/release/app-release.aab` (64MB)
+- Release SHA-1/256 → Firebase'e eklendi, google-services.json tazelendi (oauth_client 2→3;
+  release imzada Google girişi çalışır). NOT: keytool sistemde YOK — JBR kullan:
+  `/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool`
+- Gizlilik politikası YAYINDA: **https://muhur-kasa.web.app/gizlilik.html** (hosting/ dizini, firebase.json'a hosting eklendi)
+- Mağaza metinleri hazır (pazarlama ajanı): `store/play/tr|en/` (başlık 30/30, kısa 73/80 vb.),
+  `store/ekran-basliklari.txt` (5 ekran TR+EN), `legal/veri-guvenligi-formu.md` (Play formu kopya kâğıdı)
+- Başlık kararı (kullanıcı onayı + SEO teyidi): **"Mühür: Fatura & Garanti Kasası"** — "fiş" kelimesi kısa açıklamada
+- Release APK derlemesi ARKA PLANDA sürüyordu: log `/tmp/muhur-apk-build.log`, çıktı
+  `build/app/outputs/flutter-apk/app-release.apk` (bitmediyse yeniden: `flutter build apk --release`)
+
+SIRADAKİLER (öncelik sırasıyla):
+1. Release APK'yı telefona kur (`adb install -r` — flutter install YASAK, veri siler) → duman testi:
+   Google girişi + AI tarama + bildirim izni. Telefon: R5GL506KBEE, kablo oynak (çıkarsa yeniden tak).
+2. Telefondan 5 mağaza ekran görüntüsü çek (adb screencap; TR arayüz, V2 tasarım; başlıklar ekran-basliklari.txt)
+3. tasarimci ajanla görev #18: 512×512 ikon + 1024×500 öne çıkan görsel + vitrin ekranları → `store/`
+4. Muhur repo commit+push (imza config + store/ + legal/ + hosting/ — key.properties HARİÇ, zaten ignore'da).
+   Push biçimi: `git -C /Users/alenasavitskaya/Downloads/muhur push origin main` (kirpictures hook'una takılmaz)
+5. Play Console rehberli oturum (kullanıcıyla): AAB yükle, içerik derecelendirme, veri güvenliği formu
+   (cevaplar veri-guvenligi-formu.md'de), gizlilik URL'i gir, testçi e-posta listesi (kullanıcıdan 5-10 adres!)
+6. İlk yüklemeden SONRA: Play App Signing SHA'sını Firebase'e ekle (unutma — Google girişi mağaza kurulumunda kırılır)
+7. Görev #17: RevenueCat + Play abonelik (aylık ₺39,99 / yıllık ₺299; kullanıcının Takiply'den RC hesabı var)
+
+## Eski durum (14 Ağustos 2026, akşam devri)
 
 ## Ne çalışıyor (telefonda doğrulandı)
 - Kasa ekranı: konsepte birebir (halkalı geri sayım, uyarı şeridi, gün çipleri), Firestore canlı akış
@@ -40,4 +71,12 @@ Tamamlanan: GitHub push (origin/main) · Bildirimler 60/30/7 (FCM + günlük 09:
 - KARAR (16 Ağu): Pro/RevenueCat, uygulama "oturana" kadar ERTELENDİ. Oturtma programı: ① doğruluk kampanyası (15-20 gerçek fiş, ölçüm→kalibrasyon) ② Crashlytics+Analytics ③ 1-2 hafta sahibinin gerçek kullanımı ④ mini kapalı test + uygulama içi feedback kanalı (Takiply saha düzeni). Pro ancak bu döngü sonrası.
 - E-POSTA CANLI (16 Ağu): Mailgun (EU) + fatura.kirpictures.com MX + imza doğrulama + uçtan uca test BAŞARILI. Cila borçları: ① işlenemeyen e-postalar (failed_no_attachment/failed_parse) kullanıcıya görünür olsun + bilgi push'u ② e-posta adresi yalnız Google bağlıyken önerilsin (misafir adresi hesap geçişinde sahipsiz kalıyor) ③ hesap geçişinde adres değişim uyarısı.
 - Zincir tamam (17 Ağu): ① Toplu okutma (çoklu seçim + sıralı kuyruk + art arda onay + limit uyumu) ② Doğruluk kalibrasyonu (ISO para birimi, sarf reddi, tools kategorisi, tarih sertleştirme — yeniden koşuyla KANITLI: rapor2.md) ③ Cila (e-posta adresi yalnız Google bağlıyken, "Belge ekle" işlevsel, okunamayan e-postalar görünür+temizlenebilir). Akıllı e-posta (link takibi + gövdeden belgesiz taslak) de canlıda doğrulandı. SIRADA: tasarım güncellemeleri turu (kullanıcıyla ekran ekran) + dil düzeltmesi (kullanıcı talimatıyla EN SONA) + telefonda toplu kurulum/duman.
+- Fikir havuzu (17 Ağu, kullanıcı önerisi — kapalı test SONRASI değerlendirilecek):
+  ① İkinci el "Doğrulama Kartı" (fatura+kalan garanti → şık PDF/görsel; viral potansiyel — EN GÜÇLÜ ADAY)
+  ② Aksiyonlu bildirimler (60/30 gün: yalnız uyarı değil, yetkili servis linki/randevu önerisi)
+  ③ THH başvuru dilekçesi şablonu (TR'ye özgü fark yaratıcı)
+  ④ Periyodik bakım/sigorta hatırlatıcıları (kombi bakımı, muayene, kasko — kullanım sıklığını aya yayar)
+  ⑤ Yetkili servis rehberi (markadan servis sorgulama linki)
+  — ML Kit + regex hibrit ÖNERİLMEDİ: maliyet zaten ~10-20 krş/belge, amiral özellik "hatasız" doğruluk;
+    ücretsiz katmanda kalite düşürmek markayı zedeler. Maliyet artarsa ücretsize aylık tarama kotası yeterli.
 - Geri bildirim turu (17 Ağu): Tasarım V2 uygulandı (ışık/derinlik/hareket + mühür damgası animasyonu) · model adı kullanıcıdan gizlendi · Pro plan kartları eşit boy + seçim beyaz/büyüme animasyonu · DİL DÜZELTİLDİ (kök neden: çözümleyici 'en' arıyordu; artık listede tr varsa Türkçe) · PDF ilk sayfa önizlemesi (pdfx) onay ekranı + detay kartında. 265/265 test. Kod tarafında bilinen açık hata YOK — oturtma dönemi başlayabilir (gerçek kullanım + testçi listesi bekleniyor).

@@ -1,0 +1,1 @@
+Faturaları AI okur, garanti süresi bitmeden hatırlatır. Hepsi tek kasada.

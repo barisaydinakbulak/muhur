@@ -1,0 +1,16 @@
+Mühür — Play Store ekran görüntüsü başlıkları (5 ekran)
+
+1. TARA (TR)  — Çek, Mühür okusun
+   SCAN (EN)  — Snap it, Mühür reads it
+
+2. BİLDİRİM (TR) — Garanti bitmeden haber ver
+   NOTIFY (EN)   — Know before it expires
+
+3. KASA (TR) — Tüm faturaların tek yerde
+   VAULT (EN) — All your invoices, one place
+
+4. E-POSTA (TR) — Gmail'den paylaş, otomatik işlensin
+   EMAIL (EN)    — Share from Gmail, done automatically
+
+5. BELGE (TR) — Tek dokunuşla bul, tek dokunuşla paylaş
+   DOCUMENT (EN) — Find it, share it, one tap

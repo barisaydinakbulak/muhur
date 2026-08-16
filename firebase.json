@@ -27,6 +27,10 @@
       }
     }
   },
+  "hosting": {
+    "public": "hosting",
+    "ignore": ["firebase.json", "**/.*"]
+  },
   "firestore": {
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
