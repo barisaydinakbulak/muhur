@@ -319,7 +319,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       MaterialPageRoute(
         builder: (_) => FeedbackScreen(
           initialCategory: FeedbackCategory.bug,
-          initialMessage: l10n.aiFeedbackContextMessage(aiResult.model),
+          initialMessage: l10n.aiFeedbackContextMessage('AI'),
         ),
       ),
     );
@@ -685,7 +685,7 @@ class _AiModelBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              AppLocalizations.of(context).receiptReadByModel(model),
+              AppLocalizations.of(context).receiptRead,
               style: TextStyle(
                 color: colors.ringGreen,
                 fontSize: 12,

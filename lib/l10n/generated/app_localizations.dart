@@ -884,6 +884,12 @@ abstract class AppLocalizations {
   /// **'Belge önizlemesi'**
   String get documentPreviewLabel;
 
+  /// No description provided for @receiptRead.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fatura okundu ✓'**
+  String get receiptRead;
+
   /// No description provided for @receiptReadByModel.
   ///
   /// In tr, this message translates to:

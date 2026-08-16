@@ -331,54 +331,63 @@ class _PlanCard extends StatelessWidget {
     final card = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.fromLTRB(16, badgeText != null ? 20 : 16, 16, 16),
-        decoration: BoxDecoration(
-          color: solid ? Colors.white : Colors.white.withValues(alpha: 0.14),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: selected
-                ? AppPalette.accent
-                : Colors.white.withValues(alpha: solid ? 0 : 0.24),
-            width: selected ? 2 : 1,
+      // Seçim değişimi animasyonlu: kenarlık/zemin yumuşak geçer, seçilen
+      // kart hafifçe büyür — "hangisi seçili" gözle takip edilir.
+      child: AnimatedScale(
+        scale: selected ? 1.0 : 0.965,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(16, badgeText != null ? 20 : 16, 16, 16),
+          decoration: BoxDecoration(
+            color: solid ? Colors.white : Colors.white.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? AppPalette.accent
+                  : Colors.white.withValues(alpha: solid ? 0 : 0.24),
+              width: selected ? 2 : 1,
+            ),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-                color: titleColor,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              price,
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: priceColor,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (subNote != null) ...[
-              const SizedBox(height: 2),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Text(
-                subNote!,
-                style: TextStyle(fontSize: 10.5, color: subNoteColor),
+                title,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: titleColor,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              const SizedBox(height: 6),
+              Text(
+                price,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: priceColor,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (subNote != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  subNote!,
+                  style: TextStyle(fontSize: 10.5, color: subNoteColor),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

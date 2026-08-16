@@ -530,6 +530,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get documentPreviewLabel => 'Belge önizlemesi';
 
   @override
+  String get receiptRead => 'Fatura okundu ✓';
+
+  @override
   String receiptReadByModel(String model) {
     return 'Fatura okundu — $model';
   }

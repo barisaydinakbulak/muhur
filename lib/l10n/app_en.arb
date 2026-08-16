@@ -176,6 +176,7 @@
   "@productSaveFailed": {"placeholders": {"error": {"type": "String"}}},
   "addToVaultButton": "Add to vault",
   "documentPreviewLabel": "Document preview",
+  "receiptRead": "Receipt read ✓",
   "receiptReadByModel": "Receipt scanned — {model}",
   "@receiptReadByModel": {"placeholders": {"model": {"type": "String"}}},
   "notAReceiptWarning": "This doesn't look like a receipt. You can still fill in the fields manually and continue.",

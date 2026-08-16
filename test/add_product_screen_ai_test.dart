@@ -103,7 +103,7 @@ void main() {
     expect(find.text('10.03.2026'), findsOneWidget);
     expect(find.text('54999,00'), findsOneWidget);
     expect(find.text('24'), findsOneWidget);
-    expect(find.text('Fatura okundu — claude-haiku-4-5'), findsOneWidget);
+    expect(find.text('Fatura okundu ✓'), findsOneWidget); // model adı kullanıcıya gösterilmez
     // Detaylar bölümü marka/model/seri no doluysa otomatik açılır.
     expect(find.text('Apple'), findsOneWidget);
   });

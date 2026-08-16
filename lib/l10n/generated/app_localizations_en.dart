@@ -530,6 +530,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get documentPreviewLabel => 'Document preview';
 
   @override
+  String get receiptRead => 'Receipt read ✓';
+
+  @override
   String receiptReadByModel(String model) {
     return 'Receipt scanned — $model';
   }

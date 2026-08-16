@@ -176,6 +176,7 @@
   "@productSaveFailed": {"placeholders": {"error": {"type": "String"}}},
   "addToVaultButton": "Kasaya ekle",
   "documentPreviewLabel": "Belge önizlemesi",
+  "receiptRead": "Fatura okundu ✓",
   "receiptReadByModel": "Fatura okundu — {model}",
   "@receiptReadByModel": {"placeholders": {"model": {"type": "String"}}},
   "notAReceiptWarning": "Bu bir fatura/fiş gibi görünmüyor. Alanları elle doldurup yine de devam edebilirsiniz.",
