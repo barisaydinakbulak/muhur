@@ -14,8 +14,8 @@ TAMAMLANAN (17 Ağu gecesi):
 - Mağaza metinleri hazır (pazarlama ajanı): `store/play/tr|en/` (başlık 30/30, kısa 73/80 vb.),
   `store/ekran-basliklari.txt` (5 ekran TR+EN), `legal/veri-guvenligi-formu.md` (Play formu kopya kâğıdı)
 - Başlık kararı (kullanıcı onayı + SEO teyidi): **"Mühür: Fatura & Garanti Kasası"** — "fiş" kelimesi kısa açıklamada
-- Release APK derlemesi ARKA PLANDA sürüyordu: log `/tmp/muhur-apk-build.log`, çıktı
-  `build/app/outputs/flutter-apk/app-release.apk` (bitmediyse yeniden: `flutter build apk --release`)
+- **Release APK HAZIR**: `build/app/outputs/flutter-apk/app-release.apk` (64MB, 17 Ağu 01:32).
+  Telefona kurulamadı — cihaz USB'den düşmüştü; kablo takılınca: `adb install -r <apk yolu>`
 
 SIRADAKİLER (öncelik sırasıyla):
 1. Release APK'yı telefona kur (`adb install -r` — flutter install YASAK, veri siler) → duman testi:
