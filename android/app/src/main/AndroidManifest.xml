@@ -1,6 +1,13 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Fatura tarama: kamera + galeri erişimi. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- open_filex eklentisinin eklediği geniş medya izinleri KALDIRILIYOR:
+         galeri seçimi Android fotoğraf seçiciyle çalışıyor, bu izinler gerekmiyor
+         (Play Fotoğraf ve Video İzinleri Politikası). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- Garanti bildirimleri (60/30/7 gün kala) — Android 13+'ta çalışma zamanı
          izni gerektirir; FirebaseMessaging.requestPermission() bunu tetikler. -->
