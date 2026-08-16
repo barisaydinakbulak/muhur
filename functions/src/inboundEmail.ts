@@ -181,11 +181,28 @@ export const inboundEmail = onRequest(
     logger.info(`inboundEmail: secilen ek=${attachment ? attachment.filename + " (" + attachment.contentType + ")" : "YOK"}`);
 
     if (!attachment) {
-      // Sessiz kaybolmasın — kullanıcı Gelen kutusu'nda "okunamadı" görsün.
+      // Sessiz kaybolmasın: kayıt düş + kullanıcıya push ile haber ver —
+      // en sık kullanıcı hatası bu (e-posta eksiz iletiliyor).
       await inboxRef.set({
         status: "failed_no_attachment",
         receivedAt: Timestamp.now(),
       });
+      const noAttachTokens =
+        (userDoc.data()?.fcmTokens as string[] | undefined) ?? [];
+      if (noAttachTokens.length > 0) {
+        const messaging = getMessaging();
+        await Promise.allSettled(
+          noAttachTokens.map((fcmToken) =>
+            messaging.send({
+              token: fcmToken,
+              notification: {
+                title: "Mühür",
+                body: "E-postan geldi ama içinde fatura bulamadık — PDF'i ek olarak gönderir misin?",
+              },
+            })
+          )
+        );
+      }
       res.status(200).json({ status: "no_attachment" });
       return;
     }

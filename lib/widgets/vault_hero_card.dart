@@ -89,25 +89,43 @@ class VaultHeroCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  l10n.heroProductCount(products.length),
-                  style: const TextStyle(
-                    color: AppPalette.heroInk,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.heroTotalValueLabel(priceText),
+                  l10n.heroValueCaption,
                   style: const TextStyle(
                     color: AppPalette.heroSubtitleInk,
-                    fontSize: 12.5,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.6,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
+                const SizedBox(height: 2),
+                Text(
+                  priceText,
+                  style: const TextStyle(
+                    color: AppPalette.heroInk,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    height: 1.1,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (nearest != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    l10n.heroSummaryLine(
+                      products.length,
+                      nearest.remainingWarrantyDays,
+                    ),
+                    style: const TextStyle(
+                      color: AppPalette.heroSubtitleInk,
+                      fontSize: 11.5,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
                 const SizedBox(height: 10),
                 InkWell(
                   key: const Key('heroBadge'),

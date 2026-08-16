@@ -132,8 +132,8 @@ void main() {
     expect(find.text('10 gün'), findsOneWidget);
     expect(find.text('25 gün'), findsOneWidget);
     expect(find.text('200 gün'), findsOneWidget);
-    // Hero kart en yakın bitişi (10 gün) büyük rakam olarak gösterir.
-    expect(find.text('10'), findsOneWidget);
+    // Hero kart en yakın bitişi halkada '10g' olarak gösterir (rakam+sonek).
+    expect(find.text('10g', findRichText: true), findsNWidgets(2)); // hero + yaklaşan kartı
   });
 
   testWidgets(
@@ -210,7 +210,9 @@ void main() {
     // ₺32.499 hem ürün satırında hem de hero kartın toplam değerinde
     // (tek ürün olduğu için ikisi eşit) görünür — ikisi de TR formatlı.
     expect(find.text('Test Mağaza · ₺32.499'), findsOneWidget);
-    expect(find.textContaining('Toplam değer ₺32.499'), findsOneWidget);
+    // Hero kartta değer 'Kasandaki değer' başlığı altında yalın gösterilir.
+    expect(find.text('Kasandaki değer'), findsOneWidget);
+    expect(find.text('₺32.499'), findsOneWidget);
   });
 
   testWidgets('Koleksiyon boşsa boş-durum kartı gösterilir', (tester) async {

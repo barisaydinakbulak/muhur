@@ -73,41 +73,36 @@ class WarrantyRing extends StatelessWidget {
   }
 
   Widget _buildLargeLabel(BuildContext context) {
-    // İç çap = size - 2*strokeWidth; metin bu alana SIĞMAK zorunda —
-    // küçük halkalarda (hero, 80px) uzun başlık kırpılmasın diye FittedBox.
-    final innerWidth = size - strokeWidth * 2 - 8;
+    // İç çapa güvenle sığan tek öge: büyük rakam + küçük gün soneki.
+    // Uzun "GÜN KALDI" başlığı halka çizgisine taşıyordu — anlam artık
+    // halkanın yanındaki özet satırında anlatılıyor.
+    final innerWidth = size - strokeWidth * 2 - 10;
     return SizedBox(
       width: innerWidth,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              '$remainingDays',
-              style: TextStyle(
-                fontSize: 27,
-                fontWeight: FontWeight.w900,
-                color: ringColor,
-              ),
-              maxLines: 1,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text.rich(
+          TextSpan(
+            text: '$remainingDays',
+            style: TextStyle(
+              fontSize: 27,
+              fontWeight: FontWeight.w900,
+              color: ringColor,
             ),
-          ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              AppLocalizations.of(context).warrantyRingDaysLeftCaption,
-              style: TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.8,
-                color: ringColor,
+            children: [
+              TextSpan(
+                text: AppLocalizations.of(context).warrantyRingDaySuffix,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: ringColor,
+                ),
               ),
-              maxLines: 1,
-            ),
+            ],
           ),
-        ],
+          maxLines: 1,
+          textAlign: TextAlign.center,
+        ),
       ),
     );
   }

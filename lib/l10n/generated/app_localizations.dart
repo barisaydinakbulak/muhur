@@ -356,6 +356,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, one {{count} ürün} other {{count} ürün}}'**
   String heroProductCount(int count);
 
+  /// No description provided for @heroValueCaption.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasandaki değer'**
+  String get heroValueCaption;
+
+  /// No description provided for @heroSummaryLine.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, one {{count} ürün} other {{count} ürün}} · en yakın bitiş {days} gün'**
+  String heroSummaryLine(int count, int days);
+
   /// No description provided for @heroTotalValueLabel.
   ///
   /// In tr, this message translates to:

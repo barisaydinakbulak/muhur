@@ -192,6 +192,20 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get heroValueCaption => 'Vault value';
+
+  @override
+  String heroSummaryLine(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count products',
+      one: '$count product',
+    );
+    return '$_temp0 · next expiry in $days days';
+  }
+
+  @override
   String heroTotalValueLabel(String amount) {
     return 'Total value $amount';
   }

@@ -192,6 +192,20 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get heroValueCaption => 'Kasandaki değer';
+
+  @override
+  String heroSummaryLine(int count, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ürün',
+      one: '$count ürün',
+    );
+    return '$_temp0 · en yakın bitiş $days gün';
+  }
+
+  @override
   String heroTotalValueLabel(String amount) {
     return 'Toplam değer $amount';
   }

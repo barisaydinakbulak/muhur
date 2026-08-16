@@ -70,7 +70,7 @@ void main() {
     await _pump(tester, const []);
     await tester.pump();
 
-    expect(find.text('0 ürün'), findsOneWidget);
+    // Yeni düzen: ürün sayısı özet satırında ve yalnız aktif garanti varken görünür.
     expect(find.textContaining('₺0'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
     expect(find.byType(WarrantyRing), findsNothing);
@@ -84,7 +84,7 @@ void main() {
     final ring = tester.widget<WarrantyRing>(find.byType(WarrantyRing));
     expect(ring.remainingDays, 200);
     expect(ring.ringColor, AppPalette.success);
-    expect(find.text('1 ürün'), findsOneWidget);
+    expect(find.textContaining('1 ürün'), findsOneWidget);
   });
 
   testWidgets('60 gün kalan ürün: halka amber renk kullanır', (tester) async {
@@ -115,7 +115,7 @@ void main() {
     final ring = tester.widget<WarrantyRing>(find.byType(WarrantyRing));
     expect(ring.remainingDays, 5);
     expect(ring.ringColor, AppPalette.danger);
-    expect(find.text('3 ürün'), findsOneWidget);
+    expect(find.textContaining('3 ürün'), findsOneWidget);
   });
 
   testWidgets('Toplam değer tüm ürünlerin toplamı olarak TR formatında '
