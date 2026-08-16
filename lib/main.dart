@@ -7,6 +7,8 @@ import 'screens/home_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
+import 'services/share_intake_coordinator.dart';
+import 'services/share_intent_service.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -58,6 +60,13 @@ class _AppBootstrapState extends State<_AppBootstrap> {
   late final Future<void> _future = _initialize();
   final AuthService _authService = AuthService();
 
+  /// E-postadaki PDF/görseli "Paylaş" ile doğrudan Mühür'e alma akışı.
+  /// Kullanıcı karşılama ekranındaysa paylaşım burada bekletilir, oturum
+  /// açılınca Kasa ekranına iletilir.
+  final ShareIntakeCoordinator _shareCoordinator = ShareIntakeCoordinator(
+    shareIntentService: ShareIntentService(),
+  );
+
   Future<void> _initialize() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
@@ -66,6 +75,13 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     if (navigatorKey != null) {
       NotificationService.configureTapHandling(navigatorKey);
     }
+    await _shareCoordinator.start();
+  }
+
+  @override
+  void dispose() {
+    _shareCoordinator.dispose();
+    super.dispose();
   }
 
   @override
@@ -97,6 +113,7 @@ class _AppBootstrapState extends State<_AppBootstrap> {
           initialData: _authService.currentUser,
           builder: (context, authSnapshot) {
             final user = authSnapshot.data;
+            _shareCoordinator.updateAuthUid(user?.uid);
             if (user == null) {
               return WelcomeScreen(authService: _authService);
             }
@@ -104,6 +121,8 @@ class _AppBootstrapState extends State<_AppBootstrap> {
               repository: FirestoreProductRepository(uid: user.uid),
               uid: user.uid,
               authService: _authService,
+              pendingShare: _shareCoordinator.takePending(),
+              shareEvents: _shareCoordinator.events,
             );
           },
         );

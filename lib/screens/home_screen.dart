@@ -14,6 +14,7 @@ import '../services/auth_service.dart';
 import '../services/receipt_intake_controller.dart';
 import '../services/receipt_parser.dart';
 import '../services/receipt_uploader.dart';
+import '../services/share_intent_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
 import '../utils/category_icon.dart';
@@ -47,12 +48,23 @@ class HomeScreen extends StatefulWidget {
   /// [AuthService] tembel oluşturulur.
   final AuthService? authService;
 
+  /// Karşılama ekranındayken (oturum yokken) gelen bir paylaşım varsa,
+  /// oturum açılıp bu ekran kurulduğunda TEK SEFERLİK işlenmek üzere
+  /// (main.dart'taki `ShareIntakeCoordinator.takePending()`'den).
+  final ShareIntentResult? pendingShare;
+
+  /// Bu ekran zaten açıkken (uygulama ön planda, oturum açık) gelen
+  /// paylaşımlar — her olay AI tarama akışına yönlendirilir.
+  final Stream<ShareIntentResult>? shareEvents;
+
   const HomeScreen({
     super.key,
     this.repository = const SampleProductRepository(),
     this.uid,
     this.receiptIntakeController,
     this.authService,
+    this.pendingShare,
+    this.shareEvents,
   });
 
   @override
@@ -70,6 +82,58 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
   late final AuthService _authService = widget.authService ?? AuthService();
+
+  StreamSubscription<ShareIntentResult>? _shareSub;
+
+  @override
+  void initState() {
+    super.initState();
+    final pending = widget.pendingShare;
+    if (pending != null) {
+      // Ekran ilk çizimini bitirdikten sonra işle — henüz `build` sırasında
+      // dialog/SnackBar açmaya çalışmayalım.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _handleShareResult(pending),
+      );
+    }
+    final events = widget.shareEvents;
+    if (events != null) {
+      _shareSub = events.listen(_handleShareResult);
+    }
+  }
+
+  @override
+  void dispose() {
+    _shareSub?.cancel();
+    super.dispose();
+  }
+
+  /// Android/iOS "Paylaş" ile gelen bir dosyayı (varsa) mevcut AI tarama
+  /// hattına ([_scanAndReviewFile]) verir. Desteklenmeyen tür ve "birden
+  /// fazla dosyanın yalnız ilki alındı" bilgisi burada nazikçe bildirilir.
+  void _handleShareResult(ShareIntentResult result) {
+    if (!mounted) return;
+    if (result.unsupported) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Bu dosya türünü okuyamıyorum. PDF ya da görsel paylaşabilirsiniz.',
+          ),
+        ),
+      );
+      return;
+    }
+    final file = result.file;
+    if (file == null) return;
+    if (result.wasMultiple) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Şimdilik tek belge işleyebiliyorum — ilkini aldım.'),
+        ),
+      );
+    }
+    unawaited(_scanAndReviewFile(File(file.path), file.mimeType));
+  }
 
   Future<void> _onAddPressed() async {
     final choice = await showReceiptScanSheet(context);
@@ -98,8 +162,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _scanAndReview(ReceiptScanChoice choice) async {
-    final uid = widget.uid;
-    if (uid == null) {
+    if (widget.uid == null) {
+      // Kamera/galeriyi hiç açmadan erken çık — [_scanAndReviewFile] da aynı
+      // kontrolü yapar, ama burada picker'ı gereksiz tetiklememek için önce
+      // biz bakıyoruz.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Oturum bulunamadı. Lütfen tekrar deneyin.'),
@@ -149,6 +215,37 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (!mounted) return;
+    await _scanAndReviewFile(file, mimeType, previewBytes: previewBytes);
+  }
+
+  /// Elde zaten bir dosya+MIME türü varken (kamera/galeri/PDF seçicisinden
+  /// ya da bir "Paylaş" olayından) AI tarama akışını yürütür: yükle →
+  /// parseReceipt → onay ekranı. FAB akışıyla ([_scanAndReview]) ve paylaşım
+  /// akışıyla ([_handleShareResult]) ortak — KOPYALANMAZ.
+  Future<void> _scanAndReviewFile(
+    File file,
+    String mimeType, {
+    Uint8List? previewBytes,
+  }) async {
+    final uid = widget.uid;
+    if (uid == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Oturum bulunamadı. Lütfen tekrar deneyin.'),
+        ),
+      );
+      return;
+    }
+
+    var preview = previewBytes;
+    if (preview == null && mimeType.startsWith('image/')) {
+      try {
+        preview = await file.readAsBytes();
+      } catch (_) {
+        // Önizleme okunamazsa akışı durdurmaya gerek yok.
+      }
+    }
+    if (!mounted) return;
 
     final progress = ValueNotifier<double>(0);
     unawaited(
@@ -177,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
             aiResult: intake.result,
             receiptStoragePath: intake.storagePath,
             receiptMimeType: mimeType,
-            previewImageBytes: previewBytes,
+            previewImageBytes: preview,
           ),
         ),
       );
