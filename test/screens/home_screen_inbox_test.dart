@@ -33,13 +33,29 @@ class _FakeRepository implements ProductRepository {
     String id,
     NotificationPrefs prefs,
   ) async {}
+
+  @override
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  }) async {}
 }
 
 class _FakeInboxRepository implements InboxRepository {
   final StreamController<List<InboxItem>> _controller;
+  final StreamController<List<InboxItem>> _failedController;
   final List<String> deletedIds = [];
+  final List<List<String>> deleteAllCalls = [];
 
-  _FakeInboxRepository(this._controller);
+  /// [failedController] verilmezse hiç yayın yapmayan bir stream kullanılır
+  /// — mevcut "onay bekliyor" testleri "okunamadı" şeridini hiç görmez,
+  /// davranış değişmez.
+  _FakeInboxRepository(
+    this._controller, {
+    StreamController<List<InboxItem>>? failedController,
+  }) : _failedController =
+           failedController ?? StreamController<List<InboxItem>>.broadcast();
 
   @override
   Stream<List<InboxItem>> watchPendingReview() => _controller.stream;
@@ -47,6 +63,14 @@ class _FakeInboxRepository implements InboxRepository {
   @override
   Future<void> deleteItem(String id) async {
     deletedIds.add(id);
+  }
+
+  @override
+  Stream<List<InboxItem>> watchFailed() => _failedController.stream;
+
+  @override
+  Future<void> deleteAll(List<String> ids) async {
+    deleteAllCalls.add(ids);
   }
 }
 
@@ -165,4 +189,132 @@ void main() {
     expect(inboxRepository.deletedIds, ['i1']);
     expect(find.text('Kasaya eklendi'), findsOneWidget);
   });
+
+  testWidgets('okunamayan e-posta yoksa "okunamadı" şeridi görünmez', (
+    tester,
+  ) async {
+    final controller = StreamController<List<InboxItem>>();
+    addTearDown(controller.close);
+    final failedController = StreamController<List<InboxItem>>();
+    addTearDown(failedController.close);
+
+    await tester.pumpWidget(
+      MuhurApp(
+        locale: const Locale('tr'),
+        home: HomeScreen(
+          repository: _FakeRepository(),
+          uid: 'u1',
+          authService: fakeAuthService(),
+          inboxRepository: _FakeInboxRepository(
+            controller,
+            failedController: failedController,
+          ),
+        ),
+      ),
+    );
+    controller.add(const []);
+    failedController.add(const []);
+    await tester.pump();
+
+    expect(find.textContaining('okunamadı'), findsNothing);
+  });
+
+  testWidgets(
+    '2 okunamayan e-posta varsa şerit sayıyı gösterir; dokununca tarih + '
+    'neden listelenir; Temizle ile deleteAll çağrılır',
+    (tester) async {
+      final controller = StreamController<List<InboxItem>>();
+      addTearDown(controller.close);
+      final failedController = StreamController<List<InboxItem>>();
+      addTearDown(failedController.close);
+      final inboxRepository = _FakeInboxRepository(
+        controller,
+        failedController: failedController,
+      );
+
+      await tester.pumpWidget(
+        MuhurApp(
+          locale: const Locale('tr'),
+          home: HomeScreen(
+            repository: _FakeRepository(),
+            uid: 'u1',
+            authService: fakeAuthService(),
+            inboxRepository: inboxRepository,
+          ),
+        ),
+      );
+      controller.add(const []);
+      failedController.add([
+        InboxItem(
+          id: 'f1',
+          status: InboxItemStatus.failedNoAttachment,
+          receivedAt: DateTime(2026, 8, 10),
+        ),
+        InboxItem(
+          id: 'f2',
+          status: InboxItemStatus.failedParse,
+          receivedAt: DateTime(2026, 8, 12),
+        ),
+      ]);
+      await tester.pump();
+
+      expect(find.text('2 e-posta okunamadı'), findsOneWidget);
+
+      await tester.tap(find.text('2 e-posta okunamadı'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Okunamayan e-postalar'), findsOneWidget);
+      expect(find.text('10.08.2026'), findsOneWidget);
+      expect(find.text('Ekinde fatura yoktu'), findsOneWidget);
+      expect(find.text('12.08.2026'), findsOneWidget);
+      expect(find.text('Belge okunamadı'), findsOneWidget);
+
+      await tester.tap(find.text('Temizle'));
+      await tester.pumpAndSettle();
+
+      expect(inboxRepository.deleteAllCalls, [
+        ['f1', 'f2'],
+      ]);
+      expect(find.text('Kayıtlar temizlendi'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'onay bekleyen VE okunamayan e-posta aynı anda varsa her iki şerit de '
+    'görünür, onay bekliyor şeridinin davranışı değişmez',
+    (tester) async {
+      final controller = StreamController<List<InboxItem>>();
+      addTearDown(controller.close);
+      final failedController = StreamController<List<InboxItem>>();
+      addTearDown(failedController.close);
+
+      await tester.pumpWidget(
+        MuhurApp(
+          locale: const Locale('tr'),
+          home: HomeScreen(
+            repository: _FakeRepository(),
+            uid: 'u1',
+            authService: fakeAuthService(),
+            inboxRepository: _FakeInboxRepository(
+              controller,
+              failedController: failedController,
+            ),
+          ),
+        ),
+      );
+      controller.add([_pendingItem('i1')]);
+      failedController.add([
+        InboxItem(id: 'f1', status: InboxItemStatus.failedParse),
+      ]);
+      await tester.pump();
+
+      expect(find.text('1 e-posta faturası onay bekliyor'), findsOneWidget);
+      expect(find.text('1 e-posta okunamadı'), findsOneWidget);
+
+      await tester.tap(find.text('1 e-posta faturası onay bekliyor'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AddProductScreen), findsOneWidget);
+    },
+  );
 }

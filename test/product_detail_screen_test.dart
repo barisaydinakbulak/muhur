@@ -8,15 +8,31 @@ import 'package:image/image.dart' as img;
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/product_detail_screen.dart';
+import 'package:muhur/services/document_picker.dart';
 import 'package:muhur/services/receipt_document_service.dart';
+import 'package:muhur/services/receipt_uploader.dart';
 import 'package:muhur/theme/app_theme.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
+
+class _DocumentUpdate {
+  final String id;
+  final String storagePath;
+  final String mimeType;
+
+  const _DocumentUpdate({
+    required this.id,
+    required this.storagePath,
+    required this.mimeType,
+  });
+}
 
 class _FakeRepository implements ProductRepository {
   final List<String> deleted = [];
   final List<NotificationPrefs> prefsUpdates = [];
+  final List<_DocumentUpdate> documentUpdates = [];
   Object? errorToThrow;
   Object? prefsErrorToThrow;
+  Object? documentErrorToThrow;
 
   @override
   Stream<List<Product>> watchProducts() => Stream.value(const []);
@@ -37,6 +53,18 @@ class _FakeRepository implements ProductRepository {
   ) async {
     if (prefsErrorToThrow != null) throw prefsErrorToThrow!;
     prefsUpdates.add(prefs);
+  }
+
+  @override
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  }) async {
+    if (documentErrorToThrow != null) throw documentErrorToThrow!;
+    documentUpdates.add(
+      _DocumentUpdate(id: id, storagePath: storagePath, mimeType: mimeType),
+    );
   }
 }
 
@@ -59,6 +87,39 @@ class _FakeDocumentService implements ReceiptDocumentService {
     }
     return result;
   }
+}
+
+class _FakeReceiptUploader implements ReceiptUploader {
+  final String returnPath;
+  final Object? errorToThrow;
+  final List<String> uploadedForUid = [];
+
+  _FakeReceiptUploader({required this.returnPath, this.errorToThrow});
+
+  @override
+  Future<String> uploadReceipt({
+    required String uid,
+    required File file,
+    required String extension,
+    required String mimeType,
+    void Function(double progress)? onProgress,
+  }) async {
+    if (errorToThrow != null) throw errorToThrow!;
+    uploadedForUid.add(uid);
+    return returnPath;
+  }
+
+  @override
+  Future<void> deleteReceipt(String storagePath) async {}
+}
+
+class _FakeDocumentPicker implements DocumentPicker {
+  final PickedDocument? result;
+
+  _FakeDocumentPicker(this.result);
+
+  @override
+  Future<PickedDocument?> pickDocument() async => result;
 }
 
 Product _product() {
@@ -99,10 +160,131 @@ void main() {
     expect(find.text('Apple'), findsWidgets);
     expect(find.textContaining('₺46.999'), findsOneWidget);
     expect(find.text('Bu ürüne bağlı bir belge yok'), findsOneWidget);
-    // "Belge ekle" işlevi henüz yok — yalnız bilgilendirme metni gösterilir.
-    expect(find.text('Yakında: sonradan belge ekleme'), findsOneWidget);
+    expect(find.text('Belge ekle'), findsOneWidget);
     // Belge yoksa Storage'a hiç dokunulmamalı — Aç/Paylaş butonları da yok.
     expect(find.text('Paylaş'), findsNothing);
+  });
+
+  testWidgets('uid verilmezse "Belge ekle" butonu pasif gösterilir', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: ProductDetailScreen(
+          product: _product(),
+          repository: _FakeRepository(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final button = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'Belge ekle'),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets(
+    'Belge ekle: seçilen belge yüklenir, repository güncellenir, kart '
+    'anında yenilenir',
+    (tester) async {
+      final tempFile = File(
+        '${Directory.systemTemp.path}/muhur-attach-test.pdf',
+      )..writeAsBytesSync([1, 2, 3]);
+      addTearDown(() {
+        if (tempFile.existsSync()) tempFile.deleteSync();
+      });
+
+      final repository = _FakeRepository();
+      final uploader = _FakeReceiptUploader(
+        returnPath: 'users/u1/receipts/new-doc.pdf',
+      );
+      final picker = _FakeDocumentPicker(
+        PickedDocument(file: tempFile, mimeType: 'application/pdf'),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProductDetailScreen(
+            product: _product(),
+            repository: repository,
+            uid: 'u1',
+            receiptUploader: uploader,
+            documentPicker: picker,
+            documentService: _FakeDocumentService(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('Belge ekle'));
+      await tester.pumpAndSettle();
+
+      expect(uploader.uploadedForUid, ['u1']);
+      expect(repository.documentUpdates, hasLength(1));
+      expect(repository.documentUpdates.single.id, 'p1');
+      expect(
+        repository.documentUpdates.single.storagePath,
+        'users/u1/receipts/new-doc.pdf',
+      );
+      expect(repository.documentUpdates.single.mimeType, 'application/pdf');
+      expect(find.text('Belge eklendi'), findsOneWidget);
+      // Kart anında yenilendi: artık PDF belgesi gösteriliyor, "Belge yok"
+      // mesajı ve butonu kayboldu.
+      expect(find.text('PDF belge'), findsOneWidget);
+      expect(find.text('Bu ürüne bağlı bir belge yok'), findsNothing);
+    },
+  );
+
+  testWidgets('Belge ekle: yükleme hata verirse SnackBar gösterilir', (
+    tester,
+  ) async {
+    final tempFile = File(
+      '${Directory.systemTemp.path}/muhur-attach-error-test.pdf',
+    )..writeAsBytesSync([1, 2, 3]);
+    addTearDown(() {
+      if (tempFile.existsSync()) tempFile.deleteSync();
+    });
+
+    final repository = _FakeRepository();
+    final uploader = _FakeReceiptUploader(
+      returnPath: 'users/u1/receipts/new-doc.pdf',
+      errorToThrow: Exception('ağ hatası'),
+    );
+    final picker = _FakeDocumentPicker(
+      PickedDocument(file: tempFile, mimeType: 'application/pdf'),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: ProductDetailScreen(
+          product: _product(),
+          repository: repository,
+          uid: 'u1',
+          receiptUploader: uploader,
+          documentPicker: picker,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Belge ekle'));
+    await tester.pumpAndSettle();
+
+    expect(repository.documentUpdates, isEmpty);
+    expect(find.textContaining('Belge eklenemedi'), findsOneWidget);
   });
 
   testWidgets('Bildirim toggle\'ları varsayılan olarak açık gösterilir', (

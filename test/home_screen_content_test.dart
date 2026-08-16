@@ -52,6 +52,13 @@ class _FakeRepository implements ProductRepository {
     String id,
     NotificationPrefs prefs,
   ) async {}
+
+  @override
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  }) async {}
 }
 
 /// [remainingWarrantyDays] tam olarak [remainingDays] gün çıkacak şekilde bir

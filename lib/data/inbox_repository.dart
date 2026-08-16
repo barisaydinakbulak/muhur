@@ -11,6 +11,13 @@ abstract class InboxRepository {
 
   /// Onaylanan/reddedilen bir öğeyi gelen kutusundan siler.
   Future<void> deleteItem(String id);
+
+  /// İşlenemeyen (`failed_no_attachment`/`failed_parse`) öğeleri canlı
+  /// olarak akıtır — Kasa ekranındaki "okunamadı" bilgi şeridi için.
+  Stream<List<InboxItem>> watchFailed();
+
+  /// Verilen id'lere sahip kayıtları toplu siler ("Temizle").
+  Future<void> deleteAll(List<String> ids);
 }
 
 class FirestoreInboxRepository implements InboxRepository {
@@ -38,5 +45,27 @@ class FirestoreInboxRepository implements InboxRepository {
   @override
   Future<void> deleteItem(String id) async {
     await _collection.doc(id).delete();
+  }
+
+  @override
+  Stream<List<InboxItem>> watchFailed() {
+    return _collection
+        .where('status', whereIn: ['failed_no_attachment', 'failed_parse'])
+        .snapshots()
+        .map(
+          (snapshot) => snapshot.docs
+              .map((doc) => InboxItem.fromMap(doc.id, doc.data()))
+              .toList(),
+        );
+  }
+
+  @override
+  Future<void> deleteAll(List<String> ids) async {
+    if (ids.isEmpty) return;
+    final batch = _firestore.batch();
+    for (final id in ids) {
+      batch.delete(_collection.doc(id));
+    }
+    await batch.commit();
   }
 }

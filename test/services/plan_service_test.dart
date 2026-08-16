@@ -24,6 +24,13 @@ class _FakeRepository implements ProductRepository {
     String id,
     NotificationPrefs prefs,
   ) async {}
+
+  @override
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  }) async {}
 }
 
 Product _product(String id) => Product(
@@ -128,4 +135,11 @@ class _StreamRepository implements ProductRepository {
     String id,
     NotificationPrefs prefs,
   ) async {}
+
+  @override
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  }) async {}
 }

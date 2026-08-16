@@ -602,6 +602,9 @@ class _VaultBodyState extends State<_VaultBody> {
   late final Stream<List<Product>> _stream = widget.repository.watchProducts();
   late final Stream<List<InboxItem>>? _inboxStream = widget.inboxRepository
       ?.watchPendingReview();
+  late final Stream<List<InboxItem>>? _failedInboxStream = widget
+      .inboxRepository
+      ?.watchFailed();
 
   @override
   Widget build(BuildContext context) {
@@ -619,6 +622,8 @@ class _VaultBodyState extends State<_VaultBody> {
             uid: widget.uid,
             inboxItems: const [],
             onInboxItemTap: widget.onInboxItemTap,
+            failedInboxItems: const [],
+            inboxRepository: widget.inboxRepository,
             guestBannerDismissed: widget.guestBannerDismissed,
             onGuestBannerConnectTap: widget.onGuestBannerConnectTap,
             onGuestBannerDismiss: widget.onGuestBannerDismiss,
@@ -627,17 +632,26 @@ class _VaultBodyState extends State<_VaultBody> {
         return StreamBuilder<List<InboxItem>>(
           stream: inboxStream,
           builder: (context, inboxSnapshot) {
-            return _VaultContent(
-              onAvatarTap: widget.onAvatarTap,
-              products: products,
-              repository: widget.repository,
-              authService: widget.authService,
-              uid: widget.uid,
-              inboxItems: inboxSnapshot.data ?? const [],
-              onInboxItemTap: widget.onInboxItemTap,
-              guestBannerDismissed: widget.guestBannerDismissed,
-              onGuestBannerConnectTap: widget.onGuestBannerConnectTap,
-              onGuestBannerDismiss: widget.onGuestBannerDismiss,
+            return StreamBuilder<List<InboxItem>>(
+              // inboxStream null değilse (aynı inboxRepository'den geldiği
+              // için) bu da null değildir.
+              stream: _failedInboxStream!,
+              builder: (context, failedSnapshot) {
+                return _VaultContent(
+                  onAvatarTap: widget.onAvatarTap,
+                  products: products,
+                  repository: widget.repository,
+                  authService: widget.authService,
+                  uid: widget.uid,
+                  inboxItems: inboxSnapshot.data ?? const [],
+                  onInboxItemTap: widget.onInboxItemTap,
+                  failedInboxItems: failedSnapshot.data ?? const [],
+                  inboxRepository: widget.inboxRepository,
+                  guestBannerDismissed: widget.guestBannerDismissed,
+                  onGuestBannerConnectTap: widget.onGuestBannerConnectTap,
+                  onGuestBannerDismiss: widget.onGuestBannerDismiss,
+                );
+              },
             );
           },
         );
@@ -654,6 +668,12 @@ class _VaultContent extends StatelessWidget {
   final String? uid;
   final List<InboxItem> inboxItems;
   final ValueChanged<InboxItem> onInboxItemTap;
+
+  /// `failed_no_attachment`/`failed_parse` durumundaki okunamayan e-postalar.
+  final List<InboxItem> failedInboxItems;
+
+  /// "Temizle" akışı için — yalnız [failedInboxItems] boş değilken kullanılır.
+  final InboxRepository? inboxRepository;
   final bool guestBannerDismissed;
   final VoidCallback onGuestBannerConnectTap;
   final VoidCallback onGuestBannerDismiss;
@@ -666,6 +686,8 @@ class _VaultContent extends StatelessWidget {
     this.uid,
     this.inboxItems = const [],
     required this.onInboxItemTap,
+    this.failedInboxItems = const [],
+    this.inboxRepository,
     required this.guestBannerDismissed,
     required this.onGuestBannerConnectTap,
     required this.onGuestBannerDismiss,
@@ -720,8 +742,21 @@ class _VaultContent extends StatelessWidget {
             colors: colors,
             onTap: () => onInboxItemTap(inboxItems.first),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 8),
         ],
+        if (failedInboxItems.isNotEmpty) ...[
+          _FailedInboxStrip(
+            count: failedInboxItems.length,
+            colors: colors,
+            onTap: () => showFailedInboxDialog(
+              context,
+              failedInboxItems,
+              inboxRepository!,
+            ),
+          ),
+          const SizedBox(height: 20),
+        ] else if (inboxItems.isNotEmpty)
+          const SizedBox(height: 12),
         if (products.isNotEmpty) ...[
           if (upcoming.isNotEmpty) ...[
             _WarningBanner(count: upcoming.length, colors: colors),
@@ -761,6 +796,7 @@ class _VaultContent extends StatelessWidget {
               product: product,
               colors: colors,
               repository: repository,
+              uid: uid,
             ),
             const SizedBox(height: 8),
           ],
@@ -951,6 +987,121 @@ class _InboxStrip extends StatelessWidget {
   }
 }
 
+/// "{n} e-posta okunamadı" bilgi şeridi — `failed_no_attachment`/
+/// `failed_parse` durumundaki kayıtlar için. [_InboxStrip]'in aksine nötr
+/// gri: bir uyarı değil, temizlenebilir bir bilgi notu. Dokununca
+/// [showFailedInboxDialog] açılır.
+class _FailedInboxStrip extends StatelessWidget {
+  final int count;
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _FailedInboxStrip({
+    required this.count,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.info_outline,
+              size: 16,
+              color: colors.sectionLabel,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context).failedInboxCount(count),
+                style: TextStyle(fontSize: 12, color: colors.sectionLabel),
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: colors.sectionLabel),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Okunamayan e-postalar" listesini gösterir — her satırda tarih + neden.
+/// "Temizle"ye dokununca [InboxRepository.deleteAll] tüm görünen kayıtları
+/// siler. `pending_review` şeridinin akışına hiç dokunmaz.
+Future<void> showFailedInboxDialog(
+  BuildContext context,
+  List<InboxItem> items,
+  InboxRepository repository,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final ids = items.map((item) => item.id).toList();
+
+  final cleared = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(l10n.failedInboxDialogTitle),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: ListView.separated(
+          shrinkWrap: true,
+          itemCount: items.length,
+          separatorBuilder: (_, _) => const Divider(height: 18),
+          itemBuilder: (_, index) {
+            final item = items[index];
+            final reason = item.status == InboxItemStatus.failedNoAttachment
+                ? l10n.inboxFailedReasonNoAttachment
+                : l10n.inboxFailedReasonParseFailed;
+            final receivedAt = item.receivedAt;
+            final dateText = receivedAt == null
+                ? '—'
+                : DateFormat('dd.MM.yyyy').format(receivedAt);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  dateText,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 2),
+                Text(reason),
+              ],
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l10n.closeAction),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(l10n.clearAction),
+        ),
+      ],
+    ),
+  );
+
+  if (cleared != true) return;
+  await repository.deleteAll(ids);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(
+    context,
+  ).showSnackBar(SnackBar(content: Text(l10n.failedInboxCleared)));
+}
+
 class _WarningBanner extends StatelessWidget {
   final int count;
   final MuhurColors colors;
@@ -1131,11 +1282,13 @@ class _ProductRow extends StatelessWidget {
   final Product product;
   final MuhurColors colors;
   final ProductRepository repository;
+  final String? uid;
 
   const _ProductRow({
     required this.product,
     required this.colors,
     required this.repository,
+    this.uid,
   });
 
   @override
@@ -1153,8 +1306,11 @@ class _ProductRow extends StatelessWidget {
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) =>
-                ProductDetailScreen(product: product, repository: repository),
+            builder: (_) => ProductDetailScreen(
+              product: product,
+              repository: repository,
+              uid: uid,
+            ),
           ),
         );
       },

@@ -45,4 +45,16 @@ class FirestoreProductRepository implements ProductRepository {
   ) async {
     await _collection.doc(id).update({'notificationPrefs': prefs.toMap()});
   }
+
+  @override
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  }) async {
+    await _collection.doc(id).update({
+      'receiptStoragePath': storagePath,
+      'receiptMimeType': mimeType,
+    });
+  }
 }

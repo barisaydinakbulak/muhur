@@ -32,6 +32,13 @@ class _FakeRepository implements ProductRepository {
     String id,
     NotificationPrefs prefs,
   ) async {}
+
+  @override
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  }) async {}
 }
 
 const _fakeEntries = [

@@ -17,4 +17,13 @@ abstract class ProductRepository {
   /// Sunucudaki `onProductWritten` trigger'ı bu değişikliği okuyup
   /// bildirimleri yeniden planlar.
   Future<void> updateNotificationPrefs(String id, NotificationPrefs prefs);
+
+  /// Belgesiz eklenmiş bir ürüne sonradan fatura/fiş belgesi iliştirir
+  /// ("Belge ekle"). AI ile yeniden ayrıştırma YAPILMAZ — yalnız Storage
+  /// yolu/mime tipi kaydedilir.
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  });
 }

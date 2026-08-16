@@ -11,8 +11,11 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/category.dart';
 import '../models/product.dart';
 import '../services/analytics_service.dart';
+import '../services/document_picker.dart';
 import '../services/receipt_document_service.dart';
+import '../services/receipt_uploader.dart';
 import '../theme/app_theme.dart';
+import '../utils/image_compression.dart';
 import '../utils/store_display.dart';
 import '../widgets/document_viewer_screen.dart';
 import '../widgets/warranty_ring.dart';
@@ -23,9 +26,23 @@ class ProductDetailScreen extends StatefulWidget {
   final Product product;
   final ProductRepository repository;
 
+  /// Fatura yüklemelerinin gideceği `users/{uid}/` dizini için mevcut
+  /// kullanıcının uid'i — yalnız "Belge ekle" akışında kullanılır. `null`
+  /// ise (oturum bulunamadıysa) buton devre dışı kalır.
+  final String? uid;
+
   /// Testler için enjekte edilebilir; verilmezse gerçek Firebase Storage
   /// üzerinden çalışan uygulama ilk kullanımda tembel oluşturulur.
   final ReceiptDocumentService? documentService;
+
+  /// "Belge ekle" akışının Storage yükleyicisi. Testler için enjekte
+  /// edilebilir; verilmezse gerçek Firebase Storage üzerinden çalışan
+  /// uygulama tembel oluşturulur.
+  final ReceiptUploader? receiptUploader;
+
+  /// "Belge ekle" akışının dosya seçicisi. Testler için enjekte edilebilir;
+  /// verilmezse gerçek cihaz dosya seçicisi tembel oluşturulur.
+  final DocumentPicker? documentPicker;
 
   /// "Aç" butonunun davranışı — varsayılan [OpenFilex.open]. Testte sahtesi
   /// enjekte edilebilir.
@@ -43,7 +60,10 @@ class ProductDetailScreen extends StatefulWidget {
     super.key,
     required this.product,
     required this.repository,
+    this.uid,
     this.documentService,
+    this.receiptUploader,
+    this.documentPicker,
     this.openFile,
     this.shareFile,
     this.analyticsService,
@@ -56,11 +76,23 @@ class ProductDetailScreen extends StatefulWidget {
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   bool _deleting = false;
   bool _documentBusy = false;
+  bool _attachingDocument = false;
   bool _prefsSaving = false;
+
+  /// Belge ekleme başarılı olunca anında güncellenmesi için ürünün yerel
+  /// kopyası — [widget.product] değişmez, ekran bir sonraki açılışta zaten
+  /// güncel veriyi alır (bkz. [_notificationPrefs] ile aynı desen).
+  late Product _product = widget.product;
   late NotificationPrefs _notificationPrefs = widget.product.notificationPrefs;
 
   late final ReceiptDocumentService _documentService =
       widget.documentService ?? FirebaseReceiptDocumentService();
+
+  late final ReceiptUploader _receiptUploader =
+      widget.receiptUploader ?? FirebaseReceiptUploader();
+
+  late final DocumentPicker _documentPicker =
+      widget.documentPicker ?? FileSystemDocumentPicker();
 
   late final AnalyticsService _analytics =
       widget.analyticsService ?? AnalyticsService();
@@ -86,7 +118,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.deleteProductTitle),
-        content: Text(l10n.deleteProductBody(widget.product.name)),
+        content: Text(l10n.deleteProductBody(_product.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -104,7 +136,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     setState(() => _deleting = true);
     try {
-      await widget.repository.deleteProduct(widget.product.id);
+      await widget.repository.deleteProduct(_product.id);
       unawaited(_analytics.productDeleted());
       if (!mounted) return;
       Navigator.of(context).pop(true);
@@ -126,10 +158,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       _prefsSaving = true;
     });
     try {
-      await widget.repository.updateNotificationPrefs(
-        widget.product.id,
-        updated,
-      );
+      await widget.repository.updateNotificationPrefs(_product.id, updated);
     } catch (e) {
       if (!mounted) return;
       setState(() => _notificationPrefs = previous);
@@ -144,19 +173,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   String _documentFileExtension() {
-    return (widget.product.receiptMimeType ?? '').contains('pdf')
-        ? 'pdf'
-        : 'jpg';
+    return (_product.receiptMimeType ?? '').contains('pdf') ? 'pdf' : 'jpg';
   }
 
   Future<void> _openDocument() async {
-    final storagePath = widget.product.receiptStoragePath;
+    final storagePath = _product.receiptStoragePath;
     if (storagePath == null || _documentBusy) return;
     setState(() => _documentBusy = true);
     try {
       final file = await _documentService.downloadToLocalFile(
         storagePath,
-        '${widget.product.name}.${_documentFileExtension()}',
+        '${_product.name}.${_documentFileExtension()}',
       );
       await _openFile(file.path);
     } catch (e) {
@@ -172,15 +199,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   Future<void> _shareDocument() async {
-    final storagePath = widget.product.receiptStoragePath;
+    final storagePath = _product.receiptStoragePath;
     if (storagePath == null || _documentBusy) return;
     setState(() => _documentBusy = true);
     try {
       final file = await _documentService.downloadToLocalFile(
         storagePath,
-        '${widget.product.name}.${_documentFileExtension()}',
+        '${_product.name}.${_documentFileExtension()}',
       );
-      await _shareFile(file.path, widget.product.name);
+      await _shareFile(file.path, _product.name);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -193,11 +220,77 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
+  /// "Belge ekle" — belgesiz eklenmiş bir ürüne sonradan fatura/fiş
+  /// iliştirir. AI ile yeniden ayrıştırma YOK: yalnız dosya seçilir, görselse
+  /// sıkıştırılır, Storage'a yüklenir ve ürün dokümanına yol/mime yazılır.
+  /// Başarılı olunca [_product] yerel olarak güncellenir — belge kartı
+  /// ekrandan çıkmadan anında yenilenir.
+  Future<void> _attachDocument() async {
+    final uid = widget.uid;
+    if (uid == null || _attachingDocument) return;
+
+    PickedDocument? picked;
+    try {
+      picked = await _documentPicker.pickDocument();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).documentAttachFailed('$e')),
+        ),
+      );
+      return;
+    }
+    if (picked == null || !mounted) return; // Kullanıcı vazgeçti.
+
+    setState(() => _attachingDocument = true);
+    try {
+      final uploadFile = picked.mimeType.startsWith('image/')
+          ? await compressReceiptImage(picked.file)
+          : picked.file;
+
+      final storagePath = await _receiptUploader.uploadReceipt(
+        uid: uid,
+        file: uploadFile,
+        extension: extensionForMimeType(picked.mimeType),
+        mimeType: picked.mimeType,
+      );
+
+      await widget.repository.updateReceiptDocument(
+        _product.id,
+        storagePath: storagePath,
+        mimeType: picked.mimeType,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _product = _product.copyWith(
+          receiptStoragePath: storagePath,
+          receiptMimeType: picked!.mimeType,
+        );
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).documentAttachedSnackbar),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).documentAttachFailed('$e')),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _attachingDocument = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
     final l10n = AppLocalizations.of(context);
-    final product = widget.product;
+    final product = _product;
     final remaining = product.remainingWarrantyDays;
     final totalDays = product.warrantyEndDate
         .difference(product.purchaseDate)
@@ -295,6 +388,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               busy: _documentBusy,
               onOpen: _openDocument,
               onShare: _shareDocument,
+              attachingDocument: _attachingDocument,
+              onAttach: widget.uid == null ? null : _attachDocument,
             ),
             const SizedBox(height: 16),
             _NotificationPrefsCard(
@@ -347,6 +442,8 @@ class _DocumentCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onOpen;
   final VoidCallback onShare;
+  final bool attachingDocument;
+  final VoidCallback? onAttach;
 
   const _DocumentCard({
     required this.product,
@@ -355,6 +452,8 @@ class _DocumentCard extends StatelessWidget {
     required this.busy,
     required this.onOpen,
     required this.onShare,
+    required this.attachingDocument,
+    required this.onAttach,
   });
 
   @override
@@ -390,12 +489,22 @@ class _DocumentCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 6),
-            // Buton işlevi (belge ekleme) sonraki iş — şimdilik yalnız
-            // bilgilendirme metni.
-            Text(
-              l10n.addDocumentComingSoon,
-              style: TextStyle(color: colors.sectionLabel, fontSize: 12),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: (onAttach == null || attachingDocument)
+                    ? null
+                    : onAttach,
+                icon: attachingDocument
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.attach_file, size: 16),
+                label: Text(l10n.addDocumentButton),
+              ),
             ),
           ],
         ),

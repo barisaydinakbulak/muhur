@@ -42,6 +42,29 @@ String extensionForMimeType(String mimeType) {
   }
 }
 
+/// [extensionForMimeType]'ın ters yönü: dosya uzantısından MIME tipi çıkarır.
+/// "Belge ekle" akışında kullanıcının seçtiği dosyanın tipini belirlemek için
+/// kullanılır. Bilinmeyen/eksik uzantıda `application/octet-stream` döner —
+/// bu durumda Storage kuralı (yalnız `image/*` veya `application/pdf`) yazmayı
+/// zaten reddeder, akış SnackBar hatasıyla nazikçe biter.
+String mimeTypeForExtension(String? extension) {
+  switch ((extension ?? '').toLowerCase()) {
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg';
+    case 'png':
+      return 'image/png';
+    case 'webp':
+      return 'image/webp';
+    case 'heic':
+      return 'image/heic';
+    case 'pdf':
+      return 'application/pdf';
+    default:
+      return 'application/octet-stream';
+  }
+}
+
 /// Storage nesne adı için çakışma ihtimali düşük bir kimlik üretir.
 /// Harici bir `uuid` bağımlılığı eklemek yerine zaman damgası + rastgele ek
 /// kullanır (bkz. [Product] id üretimindeki aynı yaklaşım).
