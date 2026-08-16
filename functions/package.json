@@ -18,10 +18,12 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",
+    "busboy": "^1.6.0",
     "firebase-admin": "^14.2.0",
     "firebase-functions": "^7.3.2"
   },
   "devDependencies": {
+    "@types/busboy": "^1.5.4",
     "typescript": "^5.7.3",
     "vitest": "^2.1.9"
   }

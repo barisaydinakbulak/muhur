@@ -2,8 +2,28 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Her kullanıcı yalnız kendi verisini okuyabilir/yazabilir.
-    // users/{uid}/** dışındaki her şey reddedilir.
+    // users/{uid} dokümanının kendisi: `emailIngest` alanı (e-posta ingest
+    // token'ı) yalnızca sunucu fonksiyonları (getIngestAlias, inboundEmail —
+    // Admin SDK, bu kurallara tabi DEĞİL) tarafından yazılabilir; istemci bu
+    // alanı oluşturamaz/değiştiremez — aksi halde bir kullanıcı başkasının
+    // token'ını tahmin edip kendi hesabına yazarak fatura çalabilirdi.
+    // Diğer alanlar (proInterestAt, fcmTokens, vb.) owner tarafından
+    // serbestçe yazılabilir.
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+
+      allow create: if request.auth != null && request.auth.uid == uid
+        && !('emailIngest' in request.resource.data);
+
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.get('emailIngest', null)
+           == resource.data.get('emailIngest', null);
+
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // users/{uid} altındaki tüm alt koleksiyonlar (products, notifications,
+    // inbox, emailIngestCounters, ...) — owner-only, alan kısıtı yok.
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }

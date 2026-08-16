@@ -1,11 +1,29 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/profile_screen.dart';
 import 'package:muhur/services/auth_service.dart';
+import 'package:muhur/services/ingest_alias_service.dart';
 import 'package:muhur/theme/app_theme.dart';
+
+/// getIngestAlias'a hiç gerçek ağ çağrısı yapmadan sabit bir alias döner —
+/// gerçek [CloudFunctionsIngestAliasService] Firebase gerektirir, testte YOK.
+class _FakeIngestAliasService implements IngestAliasService {
+  final bool active;
+
+  const _FakeIngestAliasService({this.active = false});
+
+  @override
+  Future<IngestAliasResult> getAlias() async {
+    return IngestAliasResult(
+      alias: 'kasa-abc123XYZ9@beklemede.muhur.example',
+      active: active,
+    );
+  }
+}
 
 class _FakeRepository implements ProductRepository {
   final List<Product> products;
@@ -46,6 +64,23 @@ Product _product(String id) => Product(
 );
 
 void main() {
+  // Clipboard.setData bir platform kanalı çağrısıdır — testte hiç mock
+  // edilmezse yanıt asla gelmez ve `await` süresiz beklemede kalır
+  // (MissingPluginException FIRLAMAZ, sessizce asılı kalır). "E-posta ile
+  // ekle" kopyalama testi için burada sahte bir yanıt kaydediyoruz.
+  setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') return null;
+          return null;
+        });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null);
+  });
+
   testWidgets('anonim kullanıcı: misafir metni + bağlan kartı + çıkış yap', (
     tester,
   ) async {
@@ -61,6 +96,7 @@ void main() {
         theme: AppTheme.light,
         home: ProfileScreen(
           authService: service,
+          ingestAliasService: const _FakeIngestAliasService(),
           repository: _FakeRepository([]),
         ),
       ),
@@ -93,6 +129,7 @@ void main() {
           theme: AppTheme.light,
           home: ProfileScreen(
             authService: service,
+            ingestAliasService: const _FakeIngestAliasService(),
             repository: _FakeRepository([]),
           ),
         ),
@@ -130,6 +167,7 @@ void main() {
         theme: AppTheme.light,
         home: ProfileScreen(
           authService: service,
+          ingestAliasService: const _FakeIngestAliasService(),
           repository: _FakeRepository([]),
         ),
       ),
@@ -166,6 +204,7 @@ void main() {
           theme: AppTheme.light,
           home: ProfileScreen(
             authService: service,
+            ingestAliasService: const _FakeIngestAliasService(),
             repository: _FakeRepository([_product('p1'), _product('p2')]),
           ),
         ),
@@ -211,6 +250,7 @@ void main() {
         theme: AppTheme.light,
         home: ProfileScreen(
           authService: service,
+          ingestAliasService: const _FakeIngestAliasService(),
           repository: _FakeRepository([_product('p1')]),
         ),
       ),
@@ -257,6 +297,7 @@ void main() {
             theme: AppTheme.dark,
             home: ProfileScreen(
               authService: service,
+              ingestAliasService: const _FakeIngestAliasService(),
               repository: _FakeRepository([]),
             ),
           ),
@@ -266,6 +307,73 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Çıkış yap'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'E-posta ile ekle: domain aktifse alias\'ı gösterir, kopyala çalışır',
+    (tester) async {
+      const user = AuthUserInfo(uid: 'u1', isAnonymous: false);
+      final service = AuthService(
+        getCurrentUser: () => user,
+        watchAuthState: () => Stream.value(user),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ProfileScreen(
+            authService: service,
+            ingestAliasService: const _FakeIngestAliasService(active: true),
+            repository: _FakeRepository([]),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('E-posta ile ekle'), findsOneWidget);
+      expect(
+        find.text('kasa-abc123XYZ9@beklemede.muhur.example'),
+        findsOneWidget,
+      );
+      expect(find.text('Çok yakında'), findsNothing);
+
+      await tester.tap(find.byIcon(Icons.copy_outlined));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Kopyalandı'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'E-posta ile ekle: domain hâlâ yer tutucuysa "Çok yakında" rozeti '
+    'gösterir ve kopyalama pasiftir',
+    (tester) async {
+      const user = AuthUserInfo(uid: 'u1', isAnonymous: false);
+      final service = AuthService(
+        getCurrentUser: () => user,
+        watchAuthState: () => Stream.value(user),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ProfileScreen(
+            authService: service,
+            ingestAliasService: const _FakeIngestAliasService(active: false),
+            repository: _FakeRepository([]),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Çok yakında'), findsOneWidget);
+
+      final button = tester.widget<IconButton>(
+        find.widgetWithIcon(IconButton, Icons.copy_outlined),
+      );
+      expect(button.onPressed, isNull);
     },
   );
 }

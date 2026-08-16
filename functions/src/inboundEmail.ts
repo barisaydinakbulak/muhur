@@ -1,0 +1,254 @@
+/**
+ * HTTP webhook: Mailgun inbound e-postasını (multipart/form-data) alır,
+ * ingest token'ından kullanıcıyı bulur, ilk uygun eki `parseCore` ile
+ * ayrıştırır ve `users/{uid}/inbox/{id}` dokümanına yazar.
+ *
+ * SAĞLAYICI HENÜZ BAĞLI DEĞİL: `MAILGUN_SIGNING_KEY` ortam değişkeni tanımlı
+ * olmadığı sürece bu fonksiyon 503 döner ve hiçbir işlem yapmaz ("uyku
+ * modu"). Kasıtlı olarak `secrets: [...]`'e eklenmedi — Secret Manager'da
+ * henüz var olmayan bir secret'a bağımlılık `firebase deploy`'u
+ * BAŞARISIZ kılar. Sağlayıcı bağlanınca:
+ *   1. `firebase functions:secrets:set MAILGUN_SIGNING_KEY`
+ *   2. Aşağıdaki onRequest config'ine `secrets: [mailgunSigningKeySecret]` ekle
+ *   3. `INGEST_DOMAIN` parametresini gerçek domainle deploy et
+ *      (`--set-params INGEST_DOMAIN=...` ya da `.env`)
+ */
+import Anthropic from "@anthropic-ai/sdk";
+import busboy from "busboy";
+import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
+import { getStorage } from "firebase-admin/storage";
+import { logger } from "firebase-functions/v2";
+import { defineSecret } from "firebase-functions/params";
+import { Request, onRequest } from "firebase-functions/v2/https";
+
+import { buildContentBlock } from "./receiptHelpers";
+import { anthropicApiKey } from "./parseReceipt";
+import { ParseCoreError, parseReceiptWithModel } from "./parseCore";
+import {
+  DAILY_EMAIL_LIMIT,
+  extractIngestToken,
+  isUnderDailyLimit,
+  pickSupportedAttachment,
+  verifyMailgunSignature,
+} from "./inboundEmailCore";
+
+const REGION = "europe-west1";
+const MAILGUN_SIGNING_KEY_ENV = "MAILGUN_SIGNING_KEY";
+
+/**
+ * Şimdilik hiçbir fonksiyonun `secrets` dizisine EKLENMİYOR (yukarıdaki not).
+ * Sağlayıcı bağlanınca inboundEmail'e bağlanacak.
+ */
+export const mailgunSigningKeySecret = defineSecret(MAILGUN_SIGNING_KEY_ENV);
+
+interface ParsedAttachment {
+  filename: string;
+  contentType: string;
+  buffer: Buffer;
+}
+
+interface ParsedMultipart {
+  fields: Record<string, string>;
+  attachments: ParsedAttachment[];
+}
+
+function parseMultipart(req: Request): Promise<ParsedMultipart> {
+  return new Promise((resolve, reject) => {
+    const fields: Record<string, string> = {};
+    const attachments: ParsedAttachment[] = [];
+
+    const bb = busboy({ headers: req.headers });
+
+    bb.on("field", (name, value) => {
+      fields[name] = value;
+    });
+
+    bb.on("file", (_name, file, info) => {
+      const chunks: Buffer[] = [];
+      file.on("data", (chunk: Buffer) => chunks.push(chunk));
+      file.on("end", () => {
+        attachments.push({
+          filename: info.filename,
+          contentType: info.mimeType,
+          buffer: Buffer.concat(chunks),
+        });
+      });
+    });
+
+    bb.on("error", (error) => reject(error));
+    bb.on("close", () => resolve({ fields, attachments }));
+
+    bb.end(req.rawBody);
+  });
+}
+
+export const inboundEmail = onRequest(
+  { region: REGION, secrets: [anthropicApiKey], memory: "512MiB", timeoutSeconds: 120 },
+  async (req, res) => {
+    const signingKey = process.env[MAILGUN_SIGNING_KEY_ENV];
+    if (!signingKey) {
+      res.status(503).json({ error: "not configured" });
+      return;
+    }
+
+    if (req.method !== "POST") {
+      res.status(405).send("Method Not Allowed");
+      return;
+    }
+
+    let parsed: ParsedMultipart;
+    try {
+      parsed = await parseMultipart(req);
+    } catch (error) {
+      logger.error("inboundEmail: multipart ayrıştırma hatası", {
+        message: (error as Error)?.message,
+      });
+      res.status(400).json({ error: "invalid multipart body" });
+      return;
+    }
+
+    const { fields, attachments } = parsed;
+    const signatureValid = verifyMailgunSignature({
+      timestamp: fields.timestamp,
+      token: fields.token,
+      signature: fields.signature,
+      signingKey,
+    });
+    if (!signatureValid) {
+      logger.warn("inboundEmail: geçersiz imza — reddedildi");
+      res.status(401).json({ error: "invalid signature" });
+      return;
+    }
+
+    // Gönderen adresine ASLA güvenilmez — kullanıcı yalnız `recipient`teki
+    // token ile bulunur.
+    const token = extractIngestToken(fields.recipient);
+    if (!token) {
+      logger.warn("inboundEmail: recipient'tan token çıkarılamadı", {
+        recipient: fields.recipient,
+      });
+      // 200: Mailgun'a "aldım" de, tekrar denemesin — eşleşmeyen adrese
+      // yeniden deneme faydasız.
+      res.status(200).json({ status: "ignored" });
+      return;
+    }
+
+    const db = getFirestore();
+    const usersQuery = await db
+      .collection("users")
+      .where("emailIngest.token", "==", token)
+      .limit(1)
+      .get();
+
+    if (usersQuery.empty) {
+      logger.warn("inboundEmail: token eşleşen kullanıcı yok");
+      res.status(200).json({ status: "ignored" });
+      return;
+    }
+
+    const userDoc = usersQuery.docs[0];
+    const uid = userDoc.id;
+
+    // Günlük kullanıcı başına basit sayaç dokümanı (users/{uid}/emailIngestCounters/{YYYY-MM-DD}).
+    const today = new Date().toISOString().slice(0, 10);
+    const counterRef = db
+      .collection("users")
+      .doc(uid)
+      .collection("emailIngestCounters")
+      .doc(today);
+    const counterSnap = await counterRef.get();
+    const currentCount = (counterSnap.data()?.count as number | undefined) ?? 0;
+    if (!isUnderDailyLimit(currentCount, DAILY_EMAIL_LIMIT)) {
+      logger.warn("inboundEmail: günlük limit aşıldı", { uid });
+      res.status(200).json({ status: "limit_exceeded" });
+      return;
+    }
+    await counterRef.set(
+      { count: FieldValue.increment(1), updatedAt: Timestamp.now() },
+      { merge: true }
+    );
+
+    const inboxRef = db.collection("users").doc(uid).collection("inbox").doc();
+    const attachment = pickSupportedAttachment(attachments);
+
+    if (!attachment) {
+      // Sessiz kaybolmasın — kullanıcı Gelen kutusu'nda "okunamadı" görsün.
+      await inboxRef.set({
+        status: "failed_no_attachment",
+        receivedAt: Timestamp.now(),
+      });
+      res.status(200).json({ status: "no_attachment" });
+      return;
+    }
+
+    const storagePath = `users/${uid}/receipts/email-${inboxRef.id}`;
+
+    try {
+      const bucket = getStorage().bucket();
+      await bucket
+        .file(storagePath)
+        .save(attachment.buffer, { contentType: attachment.contentType });
+
+      const contentBlock = buildContentBlock(
+        attachment.contentType,
+        attachment.buffer.toString("base64")
+      );
+      const client = new Anthropic({ apiKey: anthropicApiKey.value().trim() });
+      const result = await parseReceiptWithModel(client, contentBlock, {
+        uid,
+        source: "email",
+      });
+
+      await inboxRef.set({
+        parsed: result,
+        receiptStoragePath: storagePath,
+        mimeType: attachment.contentType,
+        status: "pending_review",
+        receivedAt: Timestamp.now(),
+      });
+
+      const tokens = (userDoc.data()?.fcmTokens as string[] | undefined) ?? [];
+      if (tokens.length > 0) {
+        const messaging = getMessaging();
+        const results = await Promise.allSettled(
+          tokens.map((fcmToken) =>
+            messaging.send({
+              token: fcmToken,
+              notification: {
+                title: "Mühür",
+                body: "Faturan e-postayla geldi — onaylamayı unutma",
+              },
+              data: { inboxId: inboxRef.id },
+            })
+          )
+        );
+        results.forEach((r) => {
+          if (r.status === "rejected") {
+            logger.error("inboundEmail: FCM gönderim hatası", {
+              uid,
+              message: (r.reason as Error)?.message,
+            });
+          }
+        });
+      }
+
+      res.status(200).json({ status: "ok" });
+    } catch (error) {
+      logger.error("inboundEmail: ayrıştırma/kayıt hatası", {
+        uid,
+        kind: error instanceof ParseCoreError ? error.kind : "unknown",
+        message: (error as Error)?.message,
+      });
+      await inboxRef.set({
+        status: "failed_parse",
+        receiptStoragePath: storagePath,
+        mimeType: attachment.contentType,
+        receivedAt: Timestamp.now(),
+      });
+      // 200: içerik alındı, kullanıcı tarafında "okunamadı" olarak görünür —
+      // Mailgun'ın aynı e-postayı tekrar tekrar denemesine gerek yok.
+      res.status(200).json({ status: "failed_parse" });
+    }
+  }
+);

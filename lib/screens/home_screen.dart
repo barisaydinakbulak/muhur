@@ -7,8 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../data/inbox_repository.dart';
 import '../data/product_repository.dart';
 import '../data/sample_products.dart';
+import '../models/inbox_item.dart';
 import '../models/product.dart';
 import '../services/auth_service.dart';
 import '../services/plan_service.dart';
@@ -45,6 +47,15 @@ class HomeScreen extends StatefulWidget {
   /// üzerinden çalışan gerçek uygulama ilk kullanımda tembel oluşturulur.
   final ReceiptIntakeController? receiptIntakeController;
 
+  /// E-posta ile gelen faturaların (Gelen kutusu şeridi) kaynağı. `null` ise
+  /// (varsayılan) şerit hiç gösterilmez. `product_repository` ile aynı
+  /// desen: [FirestoreProductRepository] gibi gerçek uygulama BURADA
+  /// otomatik OLUŞTURULMAZ (uid varken bile) — main.dart açılışta enjekte
+  /// eder. Aksi halde `late final` olsa da `build()` içinde okunduğu için
+  /// uid enjekte edip Firebase kurmayan mevcut widget testleri
+  /// `FirebaseFirestore.instance` çağrısında çökerdi.
+  final InboxRepository? inboxRepository;
+
   /// Profil sekmesine iletilir (Google ile bağlama/çıkış). Testler için
   /// enjekte edilebilir; verilmezse gerçek Firebase/Google ile çalışan
   /// [AuthService] tembel oluşturulur.
@@ -64,6 +75,7 @@ class HomeScreen extends StatefulWidget {
     this.repository = const SampleProductRepository(),
     this.uid,
     this.receiptIntakeController,
+    this.inboxRepository,
     this.authService,
     this.pendingShare,
     this.shareEvents,
@@ -88,6 +100,16 @@ class _HomeScreenState extends State<HomeScreen> {
   late final PlanService _planService = PlanService(
     repository: widget.repository,
   );
+
+  // NOT (bilinçli tercih): uid varsa OTOMATİK FirestoreInboxRepository
+  // kurmuyoruz — [_authService]/[_planService]'in aksine bu alan `build()`
+  // içinde okunur, `late final` olsa bile İLK build'de değerlendirilir. Eğer
+  // burada uid'e göre gerçek Firestore'a bağlanan bir repository lazy
+  // oluştursaydık, uid enjekte edip Firebase'i başlatmayan mevcut widget
+  // testleri (ör. home_screen_plan_limit_test.dart) `FirebaseFirestore
+  // .instance` çağrısında çökerdi. Bunun yerine `product_repository` ile
+  // aynı deseni izliyoruz: gerçek uygulama bunu main.dart'tan enjekte eder.
+  InboxRepository? get _inboxRepository => widget.inboxRepository;
 
   StreamSubscription<ShareIntentResult>? _shareSub;
 
@@ -176,6 +198,35 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
     if (added == true && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Kasaya eklendi')));
+    }
+  }
+
+  /// Gelen kutusu şeridine dokununca açılır: mevcut AI Onay ekranı
+  /// ([AddProductScreen]) e-postadan gelen ayrıştırma sonucuyla açılır.
+  /// Kullanıcı onaylayıp kaydederse (ürün oluşturulunca) inbox dokümanı
+  /// silinir; vazgeçerse (pop(false)/geri) doküman "onay bekliyor" olarak
+  /// kalır — sessizce kaybolmaz.
+  Future<void> _openInboxItem(InboxItem item) async {
+    final parsed = item.parsed;
+    if (parsed == null) return;
+
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AddProductScreen(
+          repository: widget.repository,
+          uid: widget.uid,
+          aiResult: parsed,
+          receiptStoragePath: item.receiptStoragePath,
+          receiptMimeType: item.mimeType,
+        ),
+      ),
+    );
+    if (added == true) {
+      await _inboxRepository?.deleteItem(item.id);
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Kasaya eklendi')));
@@ -324,6 +375,8 @@ class _HomeScreenState extends State<HomeScreen> {
             repository: widget.repository,
             authService: _authService,
             uid: widget.uid,
+            inboxRepository: _inboxRepository,
+            onInboxItemTap: _openInboxItem,
           )
         : ProfileScreen(
             authService: _authService,
@@ -411,11 +464,15 @@ class _VaultBody extends StatefulWidget {
   final ProductRepository repository;
   final AuthService authService;
   final String? uid;
+  final InboxRepository? inboxRepository;
+  final ValueChanged<InboxItem> onInboxItemTap;
 
   const _VaultBody({
     required this.repository,
     required this.authService,
     this.uid,
+    this.inboxRepository,
+    required this.onInboxItemTap,
   });
 
   @override
@@ -424,6 +481,8 @@ class _VaultBody extends StatefulWidget {
 
 class _VaultBodyState extends State<_VaultBody> {
   late final Stream<List<Product>> _stream = widget.repository.watchProducts();
+  late final Stream<List<InboxItem>>? _inboxStream = widget.inboxRepository
+      ?.watchPendingReview();
 
   @override
   Widget build(BuildContext context) {
@@ -431,11 +490,29 @@ class _VaultBodyState extends State<_VaultBody> {
       stream: _stream,
       builder: (context, snapshot) {
         final products = snapshot.data ?? const <Product>[];
-        return _VaultContent(
-          products: products,
-          repository: widget.repository,
-          authService: widget.authService,
-          uid: widget.uid,
+        final inboxStream = _inboxStream;
+        if (inboxStream == null) {
+          return _VaultContent(
+            products: products,
+            repository: widget.repository,
+            authService: widget.authService,
+            uid: widget.uid,
+            inboxItems: const [],
+            onInboxItemTap: widget.onInboxItemTap,
+          );
+        }
+        return StreamBuilder<List<InboxItem>>(
+          stream: inboxStream,
+          builder: (context, inboxSnapshot) {
+            return _VaultContent(
+              products: products,
+              repository: widget.repository,
+              authService: widget.authService,
+              uid: widget.uid,
+              inboxItems: inboxSnapshot.data ?? const [],
+              onInboxItemTap: widget.onInboxItemTap,
+            );
+          },
         );
       },
     );
@@ -447,12 +524,16 @@ class _VaultContent extends StatelessWidget {
   final ProductRepository repository;
   final AuthService authService;
   final String? uid;
+  final List<InboxItem> inboxItems;
+  final ValueChanged<InboxItem> onInboxItemTap;
 
   const _VaultContent({
     required this.products,
     required this.repository,
     required this.authService,
     this.uid,
+    this.inboxItems = const [],
+    required this.onInboxItemTap,
   });
 
   @override
@@ -477,6 +558,14 @@ class _VaultContent extends StatelessWidget {
       children: [
         _TopBar(authService: authService),
         const SizedBox(height: 16),
+        if (inboxItems.isNotEmpty) ...[
+          _InboxStrip(
+            count: inboxItems.length,
+            colors: colors,
+            onTap: () => onInboxItemTap(inboxItems.first),
+          ),
+          const SizedBox(height: 20),
+        ],
         if (upcoming.isNotEmpty) ...[
           _WarningBanner(count: upcoming.length, colors: colors),
           const SizedBox(height: 20),
@@ -631,6 +720,57 @@ class _Avatar extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// "{n} e-posta faturası onay bekliyor" şeridi — dokununca ilk bekleyen
+/// öğenin AI Onay ekranı açılır (bkz. [_HomeScreenState._openInboxItem]).
+class _InboxStrip extends StatelessWidget {
+  final int count;
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _InboxStrip({
+    required this.count,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: colors.iconBoxBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.mark_email_unread_outlined,
+              size: 16,
+              color: AppPalette.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                '$count e-posta faturası onay bekliyor',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: colors.sectionLabel,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right, size: 18, color: colors.sectionLabel),
+          ],
+        ),
+      ),
     );
   }
 }

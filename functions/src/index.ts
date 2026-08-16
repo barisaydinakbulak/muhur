@@ -5,3 +5,5 @@ initializeApp();
 export { parseReceipt } from "./parseReceipt";
 export { onProductWritten } from "./productNotifications";
 export { sendDueNotifications } from "./sendDueNotifications";
+export { getIngestAlias } from "./ingestAlias";
+export { inboundEmail } from "./inboundEmail";

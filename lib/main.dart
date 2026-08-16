@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'data/firestore_product_repository.dart';
+import 'data/inbox_repository.dart';
 import 'firebase_options.dart';
 import 'screens/home_screen.dart';
 import 'screens/welcome_screen.dart';
@@ -141,6 +142,7 @@ class _AppBootstrapState extends State<_AppBootstrap> {
             return HomeScreen(
               repository: FirestoreProductRepository(uid: user.uid),
               uid: user.uid,
+              inboxRepository: FirestoreInboxRepository(uid: user.uid),
               authService: _authService,
               pendingShare: _shareCoordinator.takePending(),
               shareEvents: _shareCoordinator.events,
