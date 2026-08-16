@@ -13,9 +13,9 @@ import '../models/product.dart';
 import '../services/analytics_service.dart';
 import '../services/receipt_document_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/store_display.dart';
 import '../widgets/document_viewer_screen.dart';
 import '../widgets/warranty_ring.dart';
-import 'home_screen.dart' show ringDangerThresholdDays;
 
 /// Ürün satırına dokununca açılan basit detay ekranı. Kendi [Scaffold]'u
 /// vardır — push edilen ekranlarda Material atası eksikse tema gelmez.
@@ -202,15 +202,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final totalDays = product.warrantyEndDate
         .difference(product.purchaseDate)
         .inDays;
-    final ringColor = remaining < ringDangerThresholdDays
-        ? colors.ringRed
-        : (remaining <= 90 ? colors.ringAmber : colors.ringGreen);
+    final ringColor = ringColorFor(remaining, colors);
     final priceText = NumberFormat.currency(
       locale: 'tr_TR',
       symbol: '₺',
       decimalDigits: 0,
     ).format(product.amountValue);
     final category = categoryByKey(product.categoryId);
+    final metaLine =
+        '${displayStoreName(product.store)} · '
+        '${DateFormat('dd.MM.yyyy').format(product.purchaseDate)} · '
+        '$priceText · '
+        '${l10n.monthsSuffix(product.warrantyMonths)}';
 
     return Scaffold(
       appBar: AppBar(title: Text(product.name)),
@@ -224,24 +227,42 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 totalWarrantyDays: totalDays,
                 ringColor: ringColor,
                 trackColor: colors.cardBorder,
-                size: 120,
+                size: 136,
+                strokeWidth: 13,
+                large: true,
               ),
             ),
+            const SizedBox(height: 16),
+            Text(
+              product.name,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              metaLine,
+              style: TextStyle(fontSize: 11.5, color: colors.sectionLabel),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             const SizedBox(height: 20),
+            Text(
+              l10n.detailsSectionLabel,
+              style: TextStyle(
+                color: colors.sectionLabel,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 10),
             _InfoCard(
               colors: colors,
               rows: [
-                _InfoRow(label: l10n.labelStore, value: product.store),
                 _InfoRow(label: l10n.labelCategory, value: category.nameTr),
-                _InfoRow(
-                  label: l10n.labelPurchaseDate,
-                  value: DateFormat('dd.MM.yyyy').format(product.purchaseDate),
-                ),
-                _InfoRow(label: l10n.labelAmount, value: priceText),
-                _InfoRow(
-                  label: l10n.labelWarrantyDuration,
-                  value: l10n.monthsSuffix(product.warrantyMonths),
-                ),
                 _InfoRow(
                   label: l10n.labelWarrantyEnd,
                   value: DateFormat(
