@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'data/firestore_product_repository.dart';
@@ -73,6 +75,19 @@ class _AppBootstrapState extends State<_AppBootstrap> {
   Future<void> _initialize() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
+    );
+    // Yaptırım (enforcement) Firebase konsolunda henüz KAPALI — bu yalnız
+    // istemcinin App Check token'ı üretmesini sağlar, hiçbir isteği reddetmez.
+    // Debug build'de Android/iOS "debug" sağlayıcı (logcat'te bir kerelik
+    // secret token basılır, Firebase konsoluna elle eklenir); release'de
+    // gerçek cihaz bütünlüğü sağlayıcıları (Play Integrity / App Attest).
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: kDebugMode
+          ? const AndroidDebugProvider()
+          : const AndroidPlayIntegrityProvider(),
+      providerApple: kDebugMode
+          ? const AppleDebugProvider()
+          : const AppleAppAttestProvider(),
     );
     final navigatorKey = widget.navigatorKey;
     if (navigatorKey != null) {

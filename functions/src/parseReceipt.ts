@@ -80,6 +80,10 @@ export const parseReceipt = onCall(
     secrets: [anthropicApiKey],
     memory: "512MiB",
     timeoutSeconds: 120,
+    // App Check SDK entegre edildi ama yaptırım KAPALI — istemci tarafı henüz
+    // olgunlaşmadı (debug token akışı, sağlayıcı doğrulaması). Yayın öncesi
+    // App Check konsolda enforce edilmeye hazır olunca `true` yapılacak.
+    enforceAppCheck: false,
   },
   async (request): Promise<ParseReceiptResponse> => {
     if (!request.auth) {
