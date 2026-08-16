@@ -1,0 +1,22 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+  <g>
+    <!-- balmumu gövde: merkez daire + 10 tırtık daire (opak üst üste binme = kaynaşık siluet) -->
+    <circle cx="60" cy="60" r="42" fill="#0D5C55"/>
+    <circle cx="60.0" cy="16.0" r="9" fill="#0D5C55"/>
+    <circle cx="85.86" cy="24.4" r="9" fill="#0D5C55"/>
+    <circle cx="101.85" cy="46.4" r="9" fill="#0D5C55"/>
+    <circle cx="101.85" cy="73.6" r="9" fill="#0D5C55"/>
+    <circle cx="85.86" cy="95.6" r="9" fill="#0D5C55"/>
+    <circle cx="60.0" cy="104.0" r="9" fill="#0D5C55"/>
+    <circle cx="34.14" cy="95.6" r="9" fill="#0D5C55"/>
+    <circle cx="18.15" cy="73.6" r="9" fill="#0D5C55"/>
+    <circle cx="18.15" cy="46.4" r="9" fill="#0D5C55"/>
+    <circle cx="34.14" cy="24.4" r="9" fill="#0D5C55"/>
+    <!-- baskı halkası -->
+    <circle cx="60" cy="60" r="30" fill="none" stroke="#F7F9F8" stroke-opacity="0.38" stroke-width="3"/>
+    <!-- M harfi -->
+    <path d="M44 76 L44 46 L60 62 L76 46 L76 76" fill="none" stroke="#F7F9F8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- parlama -->
+    <circle cx="39" cy="37" r="7" fill="#FFFFFF" fill-opacity="0.14"/>
+  </g>
+</svg>

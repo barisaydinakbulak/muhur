@@ -53,6 +53,7 @@ dependencies:
   google_sign_in: ^7.2.0
   receive_sharing_intent: 1.8.1
   firebase_app_check: ^0.4.6
+  flutter_svg: ^2.3.0
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +65,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -83,6 +86,8 @@ flutter:
   #   - images/a_dot_ham.jpeg
   assets:
     - assets/data/warranty_defaults.json
+    - assets/brand/seal_petrol.svg
+    - assets/brand/seal_cream.svg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
@@ -109,3 +114,30 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Marka: K1 "Mum Mühür" — bkz. assets/brand/*.svg (kaynaklar) ve
+# assets/brand/*_1024.png / *_512.png (rasterize edilmiş üretim girdileri).
+# Üretmek için: flutter pub run flutter_launcher_icons ve
+# flutter pub run flutter_native_splash:create
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/brand/ios_icon_1024.png"
+  adaptive_icon_background: "#0D5C55"
+  adaptive_icon_foreground: "assets/brand/adaptive_foreground_1024.png"
+  min_sdk_android: 21
+  remove_alpha_ios: true
+
+flutter_native_splash:
+  color: "#0D5C55"
+  image: assets/brand/splash_icon_1024.png
+  color_dark: "#0D3A36"
+  image_dark: assets/brand/splash_icon_1024.png
+  android_12:
+    image: assets/brand/splash_icon_1024.png
+    color: "#0D5C55"
+    image_dark: assets/brand/splash_icon_1024.png
+    color_dark: "#0D3A36"
+  android: true
+  ios: true
+  web: false
