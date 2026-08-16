@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
@@ -146,10 +147,12 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         color: colors.iconBoxBg,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
-                        Icons.shield_outlined,
-                        size: 44,
-                        color: AppPalette.primary,
+                      // Marka: K1 "Mum Mühür" — bkz. assets/brand/seal_petrol.svg.
+                      child: SvgPicture.asset(
+                        'assets/brand/seal_petrol.svg',
+                        width: 56,
+                        height: 56,
+                        semanticsLabel: 'Mühür logosu',
                       ),
                     ),
                     const SizedBox(height: 20),

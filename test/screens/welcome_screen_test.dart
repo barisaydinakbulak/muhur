@@ -1,9 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/screens/welcome_screen.dart';
 import 'package:muhur/services/auth_service.dart';
 import 'package:muhur/theme/app_theme.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
+
+/// Ekrandaki mühür markasının (bkz. assets/brand/seal_petrol.svg) tam olarak
+/// tek bir kopyası ve doğru asset yolu ile render edildiğini doğrular —
+/// marka(uygulama-içi): geçici Icons.shield_outlined yerine gerçek logo.
+void _expectSealMark(WidgetTester tester) {
+  final svgFinder = find.byType(SvgPicture);
+  expect(svgFinder, findsOneWidget);
+  final svg = tester.widget<SvgPicture>(svgFinder);
+  final loader = svg.bytesLoader;
+  expect(loader, isA<SvgAssetLoader>());
+  expect((loader as SvgAssetLoader).assetName, 'assets/brand/seal_petrol.svg');
+}
 
 void main() {
   testWidgets('kendi Scaffold\'u vardır, marka ve iki eylem gösterir', (
@@ -29,6 +42,7 @@ void main() {
     expect(find.text('Mühür'), findsOneWidget);
     expect(find.text('Google ile devam et'), findsOneWidget);
     expect(find.text('Şimdilik atla'), findsOneWidget);
+    _expectSealMark(tester);
   });
 
   testWidgets('"Google ile devam et" continueWithGoogle\'ı çağırır', (
@@ -117,5 +131,6 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Mühür'), findsOneWidget);
+    _expectSealMark(tester);
   });
 }

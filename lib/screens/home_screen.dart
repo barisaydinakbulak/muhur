@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -699,6 +700,14 @@ class _TopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
+        // Marka: K1 "Mum Mühür" — bkz. assets/brand/seal_petrol.svg.
+        SvgPicture.asset(
+          'assets/brand/seal_petrol.svg',
+          width: 20,
+          height: 20,
+          semanticsLabel: 'Mühür logosu',
+        ),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             AppLocalizations.of(context).appName,
