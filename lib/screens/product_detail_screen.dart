@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/category.dart';
 import '../models/product.dart';
+import '../services/analytics_service.dart';
 import '../services/receipt_document_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/document_viewer_screen.dart';
@@ -33,6 +35,10 @@ class ProductDetailScreen extends StatefulWidget {
   /// Testte sahtesi enjekte edilebilir.
   final Future<void> Function(String path, String label)? shareFile;
 
+  /// Testler için enjekte edilebilir; verilmezse gerçek Firebase Analytics
+  /// üzerinden çalışan uygulama tembel oluşturulur.
+  final AnalyticsService? analyticsService;
+
   const ProductDetailScreen({
     super.key,
     required this.product,
@@ -40,6 +46,7 @@ class ProductDetailScreen extends StatefulWidget {
     this.documentService,
     this.openFile,
     this.shareFile,
+    this.analyticsService,
   });
 
   @override
@@ -54,6 +61,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   late final ReceiptDocumentService _documentService =
       widget.documentService ?? FirebaseReceiptDocumentService();
+
+  late final AnalyticsService _analytics =
+      widget.analyticsService ?? AnalyticsService();
 
   static Future<void> _defaultOpenFile(String path) =>
       OpenFilex.open(path).then((_) {});
@@ -95,6 +105,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     setState(() => _deleting = true);
     try {
       await widget.repository.deleteProduct(widget.product.id);
+      unawaited(_analytics.productDeleted());
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } catch (e) {

@@ -1,17 +1,27 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../services/analytics_service.dart';
 import '../services/plan_service.dart';
 import '../theme/app_theme.dart';
 
 /// [ProScreen]'i tam ekran modal olarak açar (alttan kayarak gelir).
 /// Push edilen ekranın kendi [Scaffold]'u var — Material atası eksikliği
 /// sorununa düşmez.
-Future<void> showProScreen(BuildContext context, {String? uid}) {
+///
+/// [trigger]: ekranın nereden açıldığı — analytics `pro_screen_shown`
+/// olayına gider (ör. "limit"/"profile").
+Future<void> showProScreen(
+  BuildContext context, {
+  String? uid,
+  String trigger = 'unknown',
+}) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => ProScreen(uid: uid),
+      builder: (_) => ProScreen(uid: uid, trigger: trigger),
     ),
   );
 }
@@ -29,11 +39,24 @@ class ProScreen extends StatefulWidget {
   /// kayıt atlanır, ekran yine de çalışır.
   final String? uid;
 
+  /// Ekranın açılış nedeni — `pro_screen_shown` analytics olayına gider.
+  final String trigger;
+
   /// Testler için enjekte edilebilir; verilmezse [PlanService.recordProInterest]
   /// üzerinden gerçek Firestore'a yazar.
   final Future<void> Function(String uid)? recordInterest;
 
-  const ProScreen({super.key, this.uid, this.recordInterest});
+  /// Testler için enjekte edilebilir; verilmezse gerçek Firebase Analytics
+  /// üzerinden çalışan uygulama tembel oluşturulur.
+  final AnalyticsService? analyticsService;
+
+  const ProScreen({
+    super.key,
+    this.uid,
+    this.trigger = 'unknown',
+    this.recordInterest,
+    this.analyticsService,
+  });
 
   @override
   State<ProScreen> createState() => _ProScreenState();
@@ -42,7 +65,17 @@ class ProScreen extends StatefulWidget {
 class _ProScreenState extends State<ProScreen> {
   _ProPlan _selected = _ProPlan.yearly;
 
+  late final AnalyticsService _analytics =
+      widget.analyticsService ?? AnalyticsService();
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_analytics.proScreenShown(trigger: widget.trigger));
+  }
+
   Future<void> _onUpgradePressed() async {
+    unawaited(_analytics.proInterest());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context).proComingSoonSnackbar),

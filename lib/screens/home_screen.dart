@@ -13,7 +13,9 @@ import '../data/product_repository.dart';
 import '../data/sample_products.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/inbox_item.dart';
+import '../models/parsed_receipt.dart';
 import '../models/product.dart';
+import '../services/analytics_service.dart';
 import '../services/auth_service.dart';
 import '../services/plan_service.dart';
 import '../services/receipt_intake_controller.dart';
@@ -73,6 +75,10 @@ class HomeScreen extends StatefulWidget {
   /// paylaşımlar — her olay AI tarama akışına yönlendirilir.
   final Stream<ShareIntentResult>? shareEvents;
 
+  /// Testler için enjekte edilebilir; verilmezse gerçek Firebase Analytics
+  /// üzerinden çalışan uygulama tembel oluşturulur.
+  final AnalyticsService? analyticsService;
+
   const HomeScreen({
     super.key,
     this.repository = const SampleProductRepository(),
@@ -82,6 +88,7 @@ class HomeScreen extends StatefulWidget {
     this.authService,
     this.pendingShare,
     this.shareEvents,
+    this.analyticsService,
   });
 
   @override
@@ -107,6 +114,9 @@ class _HomeScreenState extends State<HomeScreen> {
   late final PlanService _planService = PlanService(
     repository: widget.repository,
   );
+
+  late final AnalyticsService _analytics =
+      widget.analyticsService ?? AnalyticsService();
 
   // NOT (bilinçli tercih): uid varsa OTOMATİK FirestoreInboxRepository
   // kurmuyoruz — [_authService]/[_planService]'in aksine bu alan `build()`
@@ -164,7 +174,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (!await _ensureCanAddProduct()) return;
     if (!mounted) return;
-    unawaited(_scanAndReviewFile(File(file.path), file.mimeType));
+    unawaited(
+      _scanAndReviewFile(File(file.path), file.mimeType, source: 'share'),
+    );
   }
 
   /// Yeni ürün ekleme akışını (elle/AI tarama/paylaşım) başlatmadan önce
@@ -174,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final status = await _planService.watchStatus().first;
     if (!status.isAtLimit) return true;
     if (!mounted) return false;
-    await showProScreen(context, uid: widget.uid);
+    await showProScreen(context, uid: widget.uid, trigger: 'limit');
     return false;
   }
 
@@ -214,6 +226,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _openInboxItem(InboxItem item) async {
     final parsed = item.parsed;
     if (parsed == null) return;
+
+    // E-posta ile gelen fatura sunucuda (inboundEmail Cloud Function)
+    // önceden ayrıştırılmıştır — istemci için "tarama" burada, kullanıcı
+    // gelen kutusundaki öğeyi açtığında başlar/biter.
+    unawaited(_analytics.scanStarted(source: 'email'));
+    unawaited(
+      _analytics.scanSucceeded(
+        model: parsed.model,
+        lowConfidence: _isLowConfidence(parsed),
+      ),
+    );
 
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -289,7 +312,18 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (!mounted) return;
-    await _scanAndReviewFile(file, mimeType, previewBytes: previewBytes);
+    final source = switch (choice) {
+      ReceiptScanChoice.camera => 'camera',
+      ReceiptScanChoice.gallery => 'gallery',
+      ReceiptScanChoice.pdf => 'pdf',
+      ReceiptScanChoice.manual => 'manual',
+    };
+    await _scanAndReviewFile(
+      file,
+      mimeType,
+      previewBytes: previewBytes,
+      source: source,
+    );
   }
 
   /// Elde zaten bir dosya+MIME türü varken (kamera/galeri/PDF seçicisinden
@@ -300,6 +334,7 @@ class _HomeScreenState extends State<HomeScreen> {
     File file,
     String mimeType, {
     Uint8List? previewBytes,
+    required String source,
   }) async {
     final uid = widget.uid;
     if (uid == null) {
@@ -319,6 +354,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     if (!mounted) return;
 
+    unawaited(_analytics.scanStarted(source: source));
+
     final progress = ValueNotifier<double>(0);
     unawaited(
       showDialog<void>(
@@ -334,6 +371,12 @@ class _HomeScreenState extends State<HomeScreen> {
         file: file,
         mimeType: mimeType,
         onUploadProgress: (p) => progress.value = p,
+      );
+      unawaited(
+        _analytics.scanSucceeded(
+          model: intake.result.model,
+          lowConfidence: _isLowConfidence(intake.result),
+        ),
       );
       if (!mounted) return;
       Navigator.of(context).pop(); // İlerleme diyaloğunu kapat.
@@ -356,6 +399,7 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       }
     } catch (e) {
+      unawaited(_analytics.scanFailed(reason: e.runtimeType.toString()));
       if (!mounted) return;
       Navigator.of(context).pop(); // İlerleme diyaloğunu kapat.
       ScaffoldMessenger.of(context).showSnackBar(
@@ -364,6 +408,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
+  }
+
+  /// Herhangi bir alan < 0.7 güvenle okunduysa `true` — `scan_succeeded`
+  /// analytics olayının `low_confidence` parametresi için.
+  bool _isLowConfidence(ParsedReceipt result) {
+    final c = result.confidence;
+    return c.store < 0.7 ||
+        c.productName < 0.7 ||
+        c.purchaseDate < 0.7 ||
+        c.totalAmount < 0.7;
   }
 
   void _onNavTap(int index) {
@@ -625,7 +679,7 @@ class _VaultContent extends StatelessWidget {
           _PlanLimitBanner(
             count: products.length,
             colors: colors,
-            onTap: () => showProScreen(context, uid: uid),
+            onTap: () => showProScreen(context, uid: uid, trigger: 'limit'),
           ),
           const SizedBox(height: 20),
         ],

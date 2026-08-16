@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -105,6 +107,18 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    // Crashlytics: yalnız release build'de rapor gönderir (kDebugMode'da
+    // geliştirme sırasındaki çökmeler konsolu kirletmesin). Flutter
+    // framework hataları ve zone dışı (async) hatalar buraya bağlanır —
+    // ikisi de olmadan sessiz çökmeler kaçırılır.
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+      !kDebugMode,
+    );
+    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    PlatformDispatcher.instance.onError = (error, stack) {
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      return true;
+    };
     // Yaptırım (enforcement) Firebase konsolunda henüz KAPALI — bu yalnız
     // istemcinin App Check token'ı üretmesini sağlar, hiçbir isteği reddetmez.
     // Debug build'de Android/iOS "debug" sağlayıcı (logcat'te bir kerelik
@@ -163,6 +177,14 @@ class _AppBootstrapState extends State<_AppBootstrap> {
           builder: (context, authSnapshot) {
             final user = authSnapshot.data;
             _shareCoordinator.updateAuthUid(user?.uid);
+            if (user != null) {
+              // Anonim kullanıcılar dahil — Crashlytics raporlarını uid'e
+              // bağlar ki saha triyajında hangi kullanıcının etkilendiği
+              // anlaşılabilsin.
+              unawaited(
+                FirebaseCrashlytics.instance.setUserIdentifier(user.uid),
+              );
+            }
             if (user == null) {
               return WelcomeScreen(
                 authService: _authService,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -8,6 +10,7 @@ import '../data/firestore_product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
 import '../screens/product_detail_screen.dart';
+import 'analytics_service.dart';
 
 const _askedPrefKey = 'muhur_notif_permission_asked';
 const _firstProductPrefKey = 'muhur_first_product_saved';
@@ -27,6 +30,7 @@ class NotificationService {
   final Future<bool> Function() _hasSavedFirstProduct;
   final Future<void> Function() _markFirstProductSaved;
   final Stream<String> Function() _onTokenRefresh;
+  final AnalyticsService _analytics;
 
   NotificationService({
     Future<AuthorizationStatus> Function()? requestPermission,
@@ -37,6 +41,7 @@ class NotificationService {
     Future<bool> Function()? hasSavedFirstProduct,
     Future<void> Function()? markFirstProductSaved,
     Stream<String> Function()? onTokenRefresh,
+    AnalyticsService? analyticsService,
   }) : _requestPermission = requestPermission ?? _defaultRequestPermission,
        _getToken = getToken ?? FirebaseMessaging.instance.getToken,
        _registerToken = registerToken ?? _defaultRegisterToken,
@@ -47,7 +52,8 @@ class NotificationService {
        _markFirstProductSaved =
            markFirstProductSaved ?? (() => _writeFlag(_firstProductPrefKey)),
        _onTokenRefresh =
-           onTokenRefresh ?? (() => FirebaseMessaging.instance.onTokenRefresh);
+           onTokenRefresh ?? (() => FirebaseMessaging.instance.onTokenRefresh),
+       _analytics = analyticsService ?? AnalyticsService();
 
   static Future<AuthorizationStatus> _defaultRequestPermission() async {
     final settings = await FirebaseMessaging.instance.requestPermission();
@@ -120,6 +126,10 @@ class NotificationService {
   /// `users/{uid}.fcmTokens`'a ekler. Token yenilenirse de güncel tutar.
   Future<void> requestPermissionAndRegister({required String uid}) async {
     final status = await _requestPermission();
+    final granted =
+        status == AuthorizationStatus.authorized ||
+        status == AuthorizationStatus.provisional;
+    unawaited(_analytics.notificationPermission(granted: granted));
     if (status == AuthorizationStatus.denied ||
         status == AuthorizationStatus.notDetermined) {
       return;
