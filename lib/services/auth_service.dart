@@ -86,7 +86,10 @@ Future<AuthUserInfo> _realLinkOrSignIn(AuthCredential credential) async {
     return _toInfo(result.user)!;
   } on FirebaseAuthException catch (e) {
     if (e.code == 'credential-already-in-use') {
-      throw GoogleAccountInUseException(credential);
+      // ÖNEMLİ: link denemesi eldeki tek seferlik idToken'ı tüketmiş
+      // olabilir. Firebase bu hatayla birlikte giriş için geçerli GÜNCEL
+      // credential'ı döndürür (e.credential) — geçiş onun üzerinden yapılmalı.
+      throw GoogleAccountInUseException(e.credential ?? credential);
     }
     rethrow;
   }
@@ -161,8 +164,21 @@ class AuthService {
 
   /// [GoogleAccountInUseException] sonrası kullanıcı "mevcut hesaba geç"
   /// derse çağrılır. Anonim kullanıcının o ana kadarki verileri kaybolur.
-  Future<AuthUserInfo> signInWithGoogleCredential(AuthCredential credential) {
-    return _signInWithCredential(credential);
+  ///
+  /// Eldeki credential geçersiz/tüketilmiş çıkarsa (tek seferlik idToken),
+  /// hesap seçiciyi yeniden açıp taze bir credential ile bir kez daha dener —
+  /// kullanıcı "kasama geç" dedikten sonra boş kasada bırakılmaz.
+  Future<AuthUserInfo> signInWithGoogleCredential(
+    AuthCredential credential,
+  ) async {
+    try {
+      return await _signInWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      const retryable = {'invalid-credential', 'user-mismatch'};
+      if (!retryable.contains(e.code)) rethrow;
+      final fresh = await _obtainGoogleCredential();
+      return _signInWithCredential(fresh);
+    }
   }
 
   /// "Şimdilik atla" — anonim oturumla devam eder.

@@ -137,7 +137,13 @@ class _AppBootstrapState extends State<_AppBootstrap> {
             final user = authSnapshot.data;
             _shareCoordinator.updateAuthUid(user?.uid);
             if (user == null) {
-              return WelcomeScreen(authService: _authService);
+              return WelcomeScreen(
+                authService: _authService,
+                countProductsForUid: (uid) async =>
+                    (await FirestoreProductRepository(
+                      uid: uid,
+                    ).watchProducts().first).length,
+              );
             }
             return HomeScreen(
               repository: FirestoreProductRepository(uid: user.uid),
