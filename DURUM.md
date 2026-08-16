@@ -24,3 +24,14 @@
 - Pazar raporu: https://claude.ai/code/artifact/a645d101-b1e6-46fb-81aa-a719ab18509c
 - Kararlar (isim, fiyat, konumlama) ana oturum hafızasında: `muhur-uygulamasi.md`
 - Storage'da test artıkları var (anon kullanıcılar altında 3 adet test.jpg) — önemsiz, ilk temizlikte silinebilir
+
+## 16 Ağustos — "ağır mimari gün" özeti
+Tamamlanan: GitHub push (origin/main) · Bildirimler 60/30/7 (FCM + günlük 09:00 zamanlayıcı, deploy'da) · Google Sign-In + anonim hesap bağlama + karşılama ekranı · Android paylaşım akışı (PDF/görsel → AI tarama) · Pro paywall (konsept 04) + 15 ürün limiti · Marka garanti tablosu (8 marka, kaynaklı, JSON asset) · App Check (yaptırımsız) · E-posta içe aktarma iskeleti (uyku modunda deploy'lu).
+
+### Bekleyen kararlar / sonraki adımlar
+- Domain (muhur.app?) + Mailgun hesabı → e-posta aktifleştirme (4 adım: functions/APP_CHECK_DEBUG_TOKEN.md yanındaki inbound listesine bak; MAILGUN_SIGNING_KEY secret + INGEST_DOMAIN + MX/route + uçtan uca test)
+- RevenueCat/Play faturalandırma → Pro satın alma gerçek olacak (ekran hazır)
+- App Check debug token'ı konsola ekle + yayın öncesi enforcement aç (functions/APP_CHECK_DEBUG_TOKEN.md)
+- Kompresör/motor parça garantileri (7-20 yıl): yalnız bilgi notu olarak gösterilecek, warrantyMonths'a ASLA yazılmayacak (mimar kararı)
+- iOS günü: APNs, share extension, Apple Sign-In, App Attest
+- Telefonda gerçek Gmail paylaşımıyla content:// akışı teyidi
