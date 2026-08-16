@@ -3,3 +3,5 @@ import { initializeApp } from "firebase-admin/app";
 initializeApp();
 
 export { parseReceipt } from "./parseReceipt";
+export { onProductWritten } from "./productNotifications";
+export { sendDueNotifications } from "./sendDueNotifications";
