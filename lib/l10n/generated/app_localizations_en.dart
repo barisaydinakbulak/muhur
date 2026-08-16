@@ -203,6 +203,35 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String failedInboxCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count emails couldn\'t be read',
+      one: '$count email couldn\'t be read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get failedInboxDialogTitle => 'Unreadable emails';
+
+  @override
+  String get inboxFailedReasonNoAttachment => 'No receipt in the attachment';
+
+  @override
+  String get inboxFailedReasonParseFailed => 'Couldn\'t read the document';
+
+  @override
+  String get clearAction => 'Clear';
+
+  @override
+  String get closeAction => 'Close';
+
+  @override
+  String get failedInboxCleared => 'Records cleared';
+
+  @override
   String warrantyEndingSoon(int count, int days) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -330,6 +359,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emailIngestTitle => 'Add by email';
+
+  @override
+  String get connectGoogleForEmailSubtitle =>
+      'Connect with Google first for a permanent email address';
+
+  @override
+  String get emailAddressPermanentNote =>
+      'This address is tied to your account — it won\'t change';
 
   @override
   String get copiedSnackbar => 'Copied';
@@ -511,7 +548,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'This document doesn\'t seem to have a product to track for warranty — you can still fill in the fields manually if you\'d like to save it';
 
   @override
-  String get addDocumentComingSoon => 'Coming soon: add a document later';
+  String get addDocumentButton => 'Add document';
+
+  @override
+  String get documentAttachedSnackbar => 'Document added';
+
+  @override
+  String documentAttachFailed(String error) {
+    return 'Couldn\'t add document: $error';
+  }
 
   @override
   String get scanCamera => 'Scan receipt (camera)';

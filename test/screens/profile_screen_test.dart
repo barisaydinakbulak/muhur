@@ -14,11 +14,13 @@ import 'package:muhur/l10n/generated/app_localizations.dart';
 /// gerçek [CloudFunctionsIngestAliasService] Firebase gerektirir, testte YOK.
 class _FakeIngestAliasService implements IngestAliasService {
   final bool active;
+  int callCount = 0;
 
-  const _FakeIngestAliasService({this.active = false});
+  _FakeIngestAliasService({this.active = false});
 
   @override
   Future<IngestAliasResult> getAlias() async {
+    callCount++;
     return IngestAliasResult(
       alias: 'kasa-abc123XYZ9@beklemede.muhur.example',
       active: active,
@@ -45,6 +47,13 @@ class _FakeRepository implements ProductRepository {
     String id,
     NotificationPrefs prefs,
   ) async {}
+
+  @override
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  }) async {}
 }
 
 class _CredentialFake extends AuthCredential {
@@ -91,6 +100,7 @@ void main() {
       watchAuthState: () =>
           Stream.value(const AuthUserInfo(uid: 'anon-1', isAnonymous: true)),
     );
+    final ingestService = _FakeIngestAliasService();
 
     await tester.pumpWidget(
       MaterialApp(
@@ -100,7 +110,7 @@ void main() {
         theme: AppTheme.light,
         home: ProfileScreen(
           authService: service,
-          ingestAliasService: const _FakeIngestAliasService(),
+          ingestAliasService: ingestService,
           repository: _FakeRepository([]),
         ),
       ),
@@ -112,6 +122,44 @@ void main() {
     expect(find.text('Çıkış yap'), findsOneWidget);
     expect(find.text('Mühür Pro'), findsOneWidget);
   });
+
+  testWidgets(
+    'anonim kullanıcı: "E-posta ile ekle" yerine bağlanma yönlendirmesi '
+    'gösterilir, getIngestAlias hiç çağrılmaz',
+    (tester) async {
+      final service = AuthService(
+        getCurrentUser: () =>
+            const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+        watchAuthState: () => Stream.value(
+          const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+        ),
+      );
+      final ingestService = _FakeIngestAliasService();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProfileScreen(
+            authService: service,
+            ingestAliasService: ingestService,
+            repository: _FakeRepository([]),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('E-posta ile ekle'), findsOneWidget);
+      expect(
+        find.text('Kalıcı e-posta adresin için önce Google ile bağlan'),
+        findsOneWidget,
+      );
+      expect(ingestService.callCount, 0);
+    },
+  );
 
   testWidgets(
     '"Mühür Pro" satırı her zaman görünür (anonim ve bağlı kullanıcıda) ve '
@@ -136,7 +184,7 @@ void main() {
           theme: AppTheme.light,
           home: ProfileScreen(
             authService: service,
-            ingestAliasService: const _FakeIngestAliasService(),
+            ingestAliasService: _FakeIngestAliasService(),
             repository: _FakeRepository([]),
           ),
         ),
@@ -177,7 +225,7 @@ void main() {
         theme: AppTheme.light,
         home: ProfileScreen(
           authService: service,
-          ingestAliasService: const _FakeIngestAliasService(),
+          ingestAliasService: _FakeIngestAliasService(),
           repository: _FakeRepository([]),
         ),
       ),
@@ -217,7 +265,7 @@ void main() {
           theme: AppTheme.light,
           home: ProfileScreen(
             authService: service,
-            ingestAliasService: const _FakeIngestAliasService(),
+            ingestAliasService: _FakeIngestAliasService(),
             repository: _FakeRepository([_product('p1'), _product('p2')]),
           ),
         ),
@@ -266,7 +314,7 @@ void main() {
         theme: AppTheme.light,
         home: ProfileScreen(
           authService: service,
-          ingestAliasService: const _FakeIngestAliasService(),
+          ingestAliasService: _FakeIngestAliasService(),
           repository: _FakeRepository([_product('p1')]),
         ),
       ),
@@ -316,7 +364,7 @@ void main() {
             theme: AppTheme.dark,
             home: ProfileScreen(
               authService: service,
-              ingestAliasService: const _FakeIngestAliasService(),
+              ingestAliasService: _FakeIngestAliasService(),
               repository: _FakeRepository([]),
             ),
           ),
@@ -346,7 +394,7 @@ void main() {
           theme: AppTheme.light,
           home: ProfileScreen(
             authService: service,
-            ingestAliasService: const _FakeIngestAliasService(active: true),
+            ingestAliasService: _FakeIngestAliasService(active: true),
             repository: _FakeRepository([]),
           ),
         ),
@@ -359,6 +407,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Çok yakında'), findsNothing);
+      expect(
+        find.text('Bu adres hesabına bağlıdır — değişmez'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.byIcon(Icons.copy_outlined));
       await tester.pump();
@@ -386,7 +438,7 @@ void main() {
           theme: AppTheme.light,
           home: ProfileScreen(
             authService: service,
-            ingestAliasService: const _FakeIngestAliasService(active: false),
+            ingestAliasService: _FakeIngestAliasService(active: false),
             repository: _FakeRepository([]),
           ),
         ),

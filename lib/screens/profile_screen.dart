@@ -172,7 +172,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (user != null) ...[
-                  _EmailIngestRow(colors: colors, service: _ingestAliasService),
+                  // Anonim kullanıcıda alias GÖSTERİLMEZ/ÜRETİLMEZ — geçici
+                  // adres hesap geçişinde sahipsiz kalıyordu. Yalnız istemci
+                  // tarafında gating: getIngestAlias sunucu tarafında hâlâ
+                  // anonim kullanıcı için de çalışır (bilinçli, sunucu
+                  // değişikliği yok), burada çağrısı hiç TETİKLENMİYOR.
+                  if (isAnonymous)
+                    _EmailConnectGate(colors: colors, onTap: _connectGoogle)
+                  else
+                    _EmailIngestRow(colors: colors, service: _ingestAliasService),
                   const SizedBox(height: 16),
                 ],
                 if (isAnonymous) ...[
@@ -419,6 +427,80 @@ class _FeedbackEntryRow extends StatelessWidget {
   }
 }
 
+/// "E-posta ile ekle" satırının anonim kullanıcıdaki karşılığı — alias
+/// göstermek/üretmek yerine kalıcı bir adres için önce Google'a bağlanmaya
+/// yönlendirir. `getIngestAlias` bu dalda hiç ÇAĞRILMAZ.
+class _EmailConnectGate extends StatelessWidget {
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _EmailConnectGate({required this.colors, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.iconBoxBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.alternate_email,
+                size: 18,
+                color: AppPalette.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.emailIngestTitle,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    l10n.connectGoogleForEmailSubtitle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: colors.sectionLabel,
+                    ),
+                    maxLines: 2,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: colors.sectionLabel),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// "E-posta ile ekle" satırı — alias'ı gösterir + kopyala butonu. Sunucudaki
 /// `INGEST_DOMAIN` hâlâ yer tutucuysa (`getIngestAlias` -> `active: false`)
 /// "Çok yakında" rozeti gösterilir ve kopyalama devre dışı kalır.
@@ -520,6 +602,22 @@ class _EmailIngestRowState extends State<_EmailIngestRow> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    // Bu satır yalnız Google'a bağlı kullanıcıda gösterilir
+                    // (bkz. ProfileScreen.build — isAnonymous dalında bunun
+                    // yerine _EmailConnectGate render edilir) — adresin
+                    // kalıcı olduğunu, misafir alias'ı gibi hesap
+                    // geçişinde kaybolmayacağını hatırlatır.
+                    if (!loading && !failed) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.emailAddressPermanentNote,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: colors.sectionLabel,
+                        ),
+                        maxLines: 2,
+                      ),
+                    ],
                   ],
                 ),
               ),

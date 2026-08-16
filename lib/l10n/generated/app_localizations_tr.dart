@@ -203,6 +203,35 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String failedInboxCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count e-posta okunamadı',
+      one: '$count e-posta okunamadı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get failedInboxDialogTitle => 'Okunamayan e-postalar';
+
+  @override
+  String get inboxFailedReasonNoAttachment => 'Ekinde fatura yoktu';
+
+  @override
+  String get inboxFailedReasonParseFailed => 'Belge okunamadı';
+
+  @override
+  String get clearAction => 'Temizle';
+
+  @override
+  String get closeAction => 'Kapat';
+
+  @override
+  String get failedInboxCleared => 'Kayıtlar temizlendi';
+
+  @override
   String warrantyEndingSoon(int count, int days) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -330,6 +359,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get emailIngestTitle => 'E-posta ile ekle';
+
+  @override
+  String get connectGoogleForEmailSubtitle =>
+      'Kalıcı e-posta adresin için önce Google ile bağlan';
+
+  @override
+  String get emailAddressPermanentNote =>
+      'Bu adres hesabına bağlıdır — değişmez';
 
   @override
   String get copiedSnackbar => 'Kopyalandı';
@@ -511,7 +548,15 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu belgede garanti takibi gereken bir ürün görünmüyor — yine de kaydetmek istersen alanları elle doldurabilirsin';
 
   @override
-  String get addDocumentComingSoon => 'Yakında: sonradan belge ekleme';
+  String get addDocumentButton => 'Belge ekle';
+
+  @override
+  String get documentAttachedSnackbar => 'Belge eklendi';
+
+  @override
+  String documentAttachFailed(String error) {
+    return 'Belge eklenemedi: $error';
+  }
 
   @override
   String get scanCamera => 'Fatura tara (kamera)';

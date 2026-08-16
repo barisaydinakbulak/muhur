@@ -380,6 +380,48 @@ abstract class AppLocalizations {
   /// **'{count, plural, one {{count} e-posta faturası onay bekliyor} other {{count} e-posta faturası onay bekliyor}}'**
   String inboxPendingCount(int count);
 
+  /// No description provided for @failedInboxCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, one {{count} e-posta okunamadı} other {{count} e-posta okunamadı}}'**
+  String failedInboxCount(int count);
+
+  /// No description provided for @failedInboxDialogTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okunamayan e-postalar'**
+  String get failedInboxDialogTitle;
+
+  /// No description provided for @inboxFailedReasonNoAttachment.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekinde fatura yoktu'**
+  String get inboxFailedReasonNoAttachment;
+
+  /// No description provided for @inboxFailedReasonParseFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belge okunamadı'**
+  String get inboxFailedReasonParseFailed;
+
+  /// No description provided for @clearAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Temizle'**
+  String get clearAction;
+
+  /// No description provided for @closeAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapat'**
+  String get closeAction;
+
+  /// No description provided for @failedInboxCleared.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıtlar temizlendi'**
+  String get failedInboxCleared;
+
   /// No description provided for @warrantyEndingSoon.
   ///
   /// In tr, this message translates to:
@@ -541,6 +583,18 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'E-posta ile ekle'**
   String get emailIngestTitle;
+
+  /// No description provided for @connectGoogleForEmailSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kalıcı e-posta adresin için önce Google ile bağlan'**
+  String get connectGoogleForEmailSubtitle;
+
+  /// No description provided for @emailAddressPermanentNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu adres hesabına bağlıdır — değişmez'**
+  String get emailAddressPermanentNote;
 
   /// No description provided for @copiedSnackbar.
   ///
@@ -854,11 +908,23 @@ abstract class AppLocalizations {
   /// **'Bu belgede garanti takibi gereken bir ürün görünmüyor — yine de kaydetmek istersen alanları elle doldurabilirsin'**
   String get noWarrantyProductBanner;
 
-  /// No description provided for @addDocumentComingSoon.
+  /// No description provided for @addDocumentButton.
   ///
   /// In tr, this message translates to:
-  /// **'Yakında: sonradan belge ekleme'**
-  String get addDocumentComingSoon;
+  /// **'Belge ekle'**
+  String get addDocumentButton;
+
+  /// No description provided for @documentAttachedSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belge eklendi'**
+  String get documentAttachedSnackbar;
+
+  /// No description provided for @documentAttachFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belge eklenemedi: {error}'**
+  String documentAttachFailed(String error);
 
   /// No description provided for @scanCamera.
   ///
