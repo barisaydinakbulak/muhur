@@ -29,9 +29,16 @@ class _OnboardingGateState extends State<OnboardingGate> {
   @override
   void initState() {
     super.initState();
-    widget.onboardingService.hasSeenOnboarding().then((seen) {
-      if (mounted) setState(() => _hasSeenOnboarding = seen);
-    });
+    widget.onboardingService
+        .hasSeenOnboarding()
+        .then((seen) {
+          if (mounted) setState(() => _hasSeenOnboarding = seen);
+        })
+        .catchError((Object _) {
+          // Bayrak okunamazsa kullanıcıyı yükleme çemberinde bırakma —
+          // onboarding'i atla, uygulama her koşulda açılsın.
+          if (mounted) setState(() => _hasSeenOnboarding = true);
+        });
   }
 
   Future<void> _finishOnboarding() async {
