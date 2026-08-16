@@ -8,6 +8,7 @@ import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/add_product_screen.dart';
 import 'package:muhur/screens/home_screen.dart';
 import 'package:muhur/theme/app_theme.dart';
+import 'package:muhur/l10n/generated/app_localizations.dart';
 
 import 'support/fake_auth_service.dart';
 
@@ -46,6 +47,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MuhurApp(
+        locale: const Locale('tr'),
         home: HomeScreen(
           repository: const SampleProductRepository(),
           authService: fakeAuthService(),
@@ -64,6 +66,7 @@ void main() {
     final repository = _FakeRepository([]);
     await tester.pumpWidget(
       MuhurApp(
+        locale: const Locale('tr'),
         home: HomeScreen(
           repository: repository,
           authService: fakeAuthService(),
@@ -87,6 +90,7 @@ void main() {
       final repository = _FakeRepository([]);
       await tester.pumpWidget(
         MuhurApp(
+          locale: const Locale('tr'),
           home: HomeScreen(
             repository: repository,
             authService: fakeAuthService(),
@@ -115,6 +119,7 @@ void main() {
       final repository = _FakeRepository([]);
       await tester.pumpWidget(
         MuhurApp(
+          locale: const Locale('tr'),
           home: HomeScreen(
             repository: repository,
             authService: fakeAuthService(),
@@ -135,6 +140,7 @@ void main() {
   testWidgets('Profil sekmesine geçilebiliyor', (WidgetTester tester) async {
     await tester.pumpWidget(
       MuhurApp(
+        locale: const Locale('tr'),
         home: HomeScreen(
           repository: const SampleProductRepository(),
           authService: fakeAuthService(),
@@ -155,6 +161,9 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.dark,
         home: HomeScreen(authService: fakeAuthService()),
       ),
@@ -171,6 +180,7 @@ void main() {
       MediaQuery(
         data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
         child: MuhurApp(
+          locale: const Locale('tr'),
           home: HomeScreen(
             repository: const SampleProductRepository(),
             authService: fakeAuthService(),

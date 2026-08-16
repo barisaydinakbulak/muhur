@@ -8,10 +8,13 @@ import 'package:flutter/material.dart';
 import 'data/firestore_product_repository.dart';
 import 'data/inbox_repository.dart';
 import 'firebase_options.dart';
+import 'l10n/generated/app_localizations.dart';
 import 'screens/home_screen.dart';
+import 'screens/onboarding_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
+import 'services/onboarding_service.dart';
 import 'services/share_intake_coordinator.dart';
 import 'services/share_intent_service.dart';
 import 'services/warranty_defaults_service.dart';
@@ -31,7 +34,13 @@ class MuhurApp extends StatelessWidget {
   /// açılışında ([home] null iken) kullanılır.
   final GlobalKey<NavigatorState>? navigatorKey;
 
-  const MuhurApp({super.key, this.home, this.navigatorKey});
+  /// Testler için: cihaz diline bakılmaksızın locale'i sabitler (Flutter test
+  /// ortamının varsayılan dili genelde `en`, TR metin bekleyen testler bunu
+  /// verir). Üretimde `null` bırakılır — [localeListResolutionCallback]
+  /// devreye girer.
+  final Locale? locale;
+
+  const MuhurApp({super.key, this.home, this.navigatorKey, this.locale});
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +51,26 @@ class MuhurApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      home: home ?? _AppBootstrap(navigatorKey: navigatorKey),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: locale,
+      // Sistem dili İngilizce ise EN, aksi halde (varsayılan) TR. Flutter'ın
+      // öntanımlı çözümleyicisi eşleşme yoksa `supportedLocales`'teki İLK
+      // locale'e düşer (alfabetik: en) — bu yüzden burada elle karar
+      // veriyoruz, listedeki sıraya bağlı kalmıyoruz. [locale] set edilmişse
+      // (testlerde) bu geri çağırım hiç çağrılmaz.
+      localeListResolutionCallback: (deviceLocales, supported) {
+        final wantsEnglish = deviceLocales?.any(
+          (locale) => locale.languageCode == 'en',
+        );
+        return wantsEnglish == true ? const Locale('en') : const Locale('tr');
+      },
+      home:
+          home ??
+          OnboardingGate(
+            onboardingService: OnboardingService(),
+            builder: (context) => _AppBootstrap(navigatorKey: navigatorKey),
+          ),
     );
   }
 }
@@ -117,13 +145,12 @@ class _AppBootstrapState extends State<_AppBootstrap> {
           );
         }
         if (initSnapshot.hasError) {
-          return const Scaffold(
+          return Scaffold(
             body: Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Oturum açılamadı. Lütfen internet bağlantınızı kontrol edip '
-                  'uygulamayı yeniden başlatın.',
+                  AppLocalizations.of(context).bootstrapAuthError,
                   textAlign: TextAlign.center,
                 ),
               ),

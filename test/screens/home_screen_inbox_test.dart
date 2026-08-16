@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:muhur/data/inbox_repository.dart';
@@ -81,6 +82,7 @@ void main() {
 
     await tester.pumpWidget(
       MuhurApp(
+        locale: const Locale('tr'),
         home: HomeScreen(
           repository: _FakeRepository(),
           uid: 'u1',
@@ -104,6 +106,7 @@ void main() {
 
       await tester.pumpWidget(
         MuhurApp(
+          locale: const Locale('tr'),
           home: HomeScreen(
             repository: _FakeRepository(),
             uid: 'u1',
@@ -141,6 +144,7 @@ void main() {
     // "bildirim dialoğu" testleri).
     await tester.pumpWidget(
       MuhurApp(
+        locale: const Locale('tr'),
         home: HomeScreen(
           repository: repository,
           authService: fakeAuthService(),
