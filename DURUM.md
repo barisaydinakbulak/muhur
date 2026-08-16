@@ -1,6 +1,37 @@
 # Mühür — Durum (17 Ağustos 2026 — KAPALI TEST HAZIRLIĞI devri)
 
-## ⚡ ŞU ANKİ İŞ: Kapalı teste çıkış (görev #16) — kalanlar sırayla
+## 🚨 SABAH İLK İŞ (unutulursa Google girişi mağazada KIRILIR)
+**Play App Signing SHA-1'ini Firebase'e ekle.** Play Console → Test edin ve yayınlayın → Kurulum →
+Uygulama bütünlüğü → Uygulama imzalama → "Uygulama imzalama anahtarı sertifikası" SHA-1'i kopyala, sonra:
+`firebase apps:android:sha:create 1:819096797194:android:d79dcc8918aa5d7acb9ff3 <SHA1> --project muhur-kasa`
+Sebep: Play, yüklediğimiz AAB'yi kendi anahtarıyla yeniden imzalıyor; testçilerin telefonundaki imza bizim
+release anahtarımız DEĞİL. O SHA Firebase'de yoksa mağazadan inen sürümde "Google ile devam" başarısız olur.
+(Bizim kendi release SHA'mız zaten ekli — yan yükleme/adb kurulumu çalışıyor.)
+
+## ✅ KAPALI TEST İNCELEMEYE GÖNDERİLDİ (17 Ağu 02:35)
+Play Console'da tamamlananlar: oturum açma bilgileri (kısıtlama yok) · içerik derecelendirme
+(dijital ürün satışı EVET) · hedef kitle 18+ · veri güvenliği formu (toplama EVET, paylaşım YOK,
+şifreli aktarım EVET, silme EVET) · reklam kimliği beyanı (EVET — yalnız Analiz amaçlı, Firebase
+Analytics'ten geliyor) · kategori **Verimlilik** (Finans DEĞİL — ek politika incelemesi çekmesin)
+· mağaza girişi TR (başlık "Mühür: Fatura & Garanti Kasası") + görseller · AAB **sürüm kodu 3**.
+Sürüm koduları 1 ve 2 Play arşivinde yandı (1: eski izinli paket, 2: silinen taslakta kaldı) —
+bir sonraki yükleme **4** olacak.
+
+Yol boyu çözülen iki tuzak (tekrarlarsa):
+- `open_filex` eklentisi READ_MEDIA_IMAGES/VIDEO/AUDIO izinlerini sızdırıyordu → AndroidManifest'te
+  `tools:node="remove"` ile kaldırıldı (Play Fotoğraf/Video İzinleri Politikası hatası veriyordu)
+- `com.google.android.gms.permission.AD_ID` Analytics'ten geliyor → forma "Evet, yalnız Analiz" beyanı
+
+## ⚡ GECE PROGRAMI (17 Ağu, kullanıcı uyurken — sırayla, ajanlarla)
+1. **Uygulama içi hesap silme** (ACİL: bu gece Google'a "var" diye beyan edildi, kodda yoktu)
+2. **İkinci el Doğrulama Kartı** (fatura + kalan garanti → paylaşılabilir PDF; viral aday)
+3. **Yetkili servis rehberi + aksiyonlu bildirimler** (marka tablosuna servis linki; 60/30 gün
+   bildirimine eylem önerisi)
+4. **THH dilekçe taslağı** (AI ile Tüketici Hakem Heyeti başvuru metni)
+5. Sonunda testci (bağımsız doğrulama) + denetci (özellikle hesap silme yetki incelemesi)
+Kural: hiçbiri deploy EDİLMEZ, push EDİLMEZ — sabah kullanıcıyla birlikte.
+
+## Kapalı test artıkları (görev #16) — kalanlar
 Karar: kullanıcı "kapalı teste çıkalım direkt" dedi; abonelik de test edilecek (görev #17), mağaza görselleri görev #18.
 
 TAMAMLANAN (17 Ağu gecesi):

@@ -1,0 +1,121 @@
+[
+  {
+    "brand": "LG",
+    "brandNormalized": "lg",
+    "serviceUrl": "https://www.lg.com/tr/destek/garanti/",
+    "phone": "",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Samsung",
+    "brandNormalized": "samsung",
+    "serviceUrl": "https://www.samsung.com/tr/support/warranty/",
+    "phone": "",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Apple",
+    "brandNormalized": "apple",
+    "serviceUrl": "https://www.apple.com/tr/legal/warranty/products/turkey-warranty.html",
+    "phone": "",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Dyson",
+    "brandNormalized": "dyson",
+    "serviceUrl": "https://www.dyson.com.tr/destek/sikca-sorulan-sorular",
+    "phone": "",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Vestel",
+    "brandNormalized": "vestel",
+    "serviceUrl": "https://www.vestel.com.tr/content/garanti-montaj-bilgileri",
+    "phone": "",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Bosch",
+    "brandNormalized": "bosch",
+    "serviceUrl": "https://www.bosch-homecomfort.com/tr/tr/residential/servis-hizmetleri/yetkili-servislerimiz/",
+    "phone": "444 2474",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Siemens",
+    "brandNormalized": "siemens",
+    "serviceUrl": "https://yetkiliservis.siemens-home.bsh-group.com/",
+    "phone": "444 66 88",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Casper",
+    "brandNormalized": "casper",
+    "serviceUrl": "https://www.casper.com.tr/servis-noktalari",
+    "phone": "",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Regal",
+    "brandNormalized": "regal",
+    "serviceUrl": "https://www.regal-tr.com/content/servisler",
+    "phone": "444 4863",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Arzum",
+    "brandNormalized": "arzum",
+    "serviceUrl": "https://destek.arzum.com.tr/yetkili-servisler",
+    "phone": "444 18 00",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Tefal",
+    "brandNormalized": "tefal",
+    "serviceUrl": "https://www.tefal.com.tr/yetkili-servisler",
+    "phone": "444 40 50",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Karaca",
+    "brandNormalized": "karaca",
+    "serviceUrl": "https://www.karaca.com/servis-noktalari",
+    "phone": "0 212 412 44 00",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Asus",
+    "brandNormalized": "asus",
+    "serviceUrl": "https://www.asus.com/tr/support/service-center/türkiye/",
+    "phone": "0232 450 02 02",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Dell",
+    "brandNormalized": "dell",
+    "serviceUrl": "https://www.dell.com/support/diagnose/tr-tr/servicecenter",
+    "phone": "",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Huawei",
+    "brandNormalized": "huawei",
+    "serviceUrl": "https://consumer.huawei.com/tr/support/service-center/",
+    "phone": "444 79 88",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Oppo",
+    "brandNormalized": "oppo",
+    "serviceUrl": "https://support.oppo.com/tr/service-center/",
+    "phone": "0850 433 6776",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Realme",
+    "brandNormalized": "realme",
+    "serviceUrl": "https://www.realme.com/global/support",
+    "phone": "0850 390 19 86",
+    "verifiedAt": "2026-08-17"
+  }
+]
