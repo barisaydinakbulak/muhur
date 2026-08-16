@@ -84,7 +84,12 @@ function parseMultipart(req: Request): Promise<ParsedMultipart> {
 }
 
 export const inboundEmail = onRequest(
-  { region: REGION, secrets: [anthropicApiKey], memory: "512MiB", timeoutSeconds: 120 },
+  {
+    region: REGION,
+    secrets: [anthropicApiKey, mailgunSigningKeySecret],
+    memory: "512MiB",
+    timeoutSeconds: 120,
+  },
   async (req, res) => {
     const signingKey = process.env[MAILGUN_SIGNING_KEY_ENV];
     if (!signingKey) {
