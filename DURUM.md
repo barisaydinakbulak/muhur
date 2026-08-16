@@ -35,3 +35,4 @@ Tamamlanan: GitHub push (origin/main) · Bildirimler 60/30/7 (FCM + günlük 09:
 - Kompresör/motor parça garantileri (7-20 yıl): yalnız bilgi notu olarak gösterilecek, warrantyMonths'a ASLA yazılmayacak (mimar kararı)
 - iOS günü: APNs, share extension, Apple Sign-In, App Attest
 - Telefonda gerçek Gmail paylaşımıyla content:// akışı teyidi
+- 16 Ağu akşam: hesap-geçiş hatası düzeltildi (güncel credential + taze bilet yeniden deneme + karşılama çakışma akışı); telefonda doğrulandı. Cila fikri: çıkış sonrası boş kasada "Misafir moddasın — kasan Google hesabında" bilgi şeridi.
