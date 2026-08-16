@@ -168,5 +168,25 @@
   "onboardingTitle2": "We'll remind you before your warranty ends",
   "onboardingBody2": "We notify you 60, 30, and 7 days ahead — no warranty ever slips by.",
   "onboardingTitle3": "Your documents, always at hand",
-  "onboardingBody3": "Every receipt in your vault opens, downloads, or shares in one tap."
+  "onboardingBody3": "Every receipt in your vault opens, downloads, or shares in one tap.",
+
+  "feedbackMenuTitle": "Send feedback",
+  "feedbackScreenTitle": "Feedback",
+  "feedbackCategoryLabel": "CATEGORY",
+  "feedbackCategoryBug": "Bug",
+  "feedbackCategorySuggestion": "Suggestion",
+  "feedbackCategoryOther": "Other",
+  "feedbackMessageLabel": "Your message",
+  "feedbackMessageHint": "Tell us what went wrong or what you'd like...",
+  "feedbackMessageRequired": "Please write a message",
+  "feedbackContactMeLabel": "You may contact me by email",
+  "feedbackEmailHint": "you@example.com",
+  "feedbackEmailRequired": "Email address is required",
+  "feedbackSendButton": "Send",
+  "feedbackSendFailed": "Couldn't send: {error}",
+  "@feedbackSendFailed": {"placeholders": {"error": {"type": "String"}}},
+  "feedbackSentSnackbar": "Thanks for your feedback",
+  "aiResultWrongLink": "Was this result wrong?",
+  "aiFeedbackContextMessage": "The AI result was wrong on the Confirm Receipt screen. Model: {model}\n\nDetails:\n",
+  "@aiFeedbackContextMessage": {"placeholders": {"model": {"type": "String"}}}
 }

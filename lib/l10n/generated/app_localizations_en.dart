@@ -478,4 +478,60 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingBody3 =>
       'Every receipt in your vault opens, downloads, or shares in one tap.';
+
+  @override
+  String get feedbackMenuTitle => 'Send feedback';
+
+  @override
+  String get feedbackScreenTitle => 'Feedback';
+
+  @override
+  String get feedbackCategoryLabel => 'CATEGORY';
+
+  @override
+  String get feedbackCategoryBug => 'Bug';
+
+  @override
+  String get feedbackCategorySuggestion => 'Suggestion';
+
+  @override
+  String get feedbackCategoryOther => 'Other';
+
+  @override
+  String get feedbackMessageLabel => 'Your message';
+
+  @override
+  String get feedbackMessageHint =>
+      'Tell us what went wrong or what you\'d like...';
+
+  @override
+  String get feedbackMessageRequired => 'Please write a message';
+
+  @override
+  String get feedbackContactMeLabel => 'You may contact me by email';
+
+  @override
+  String get feedbackEmailHint => 'you@example.com';
+
+  @override
+  String get feedbackEmailRequired => 'Email address is required';
+
+  @override
+  String get feedbackSendButton => 'Send';
+
+  @override
+  String feedbackSendFailed(String error) {
+    return 'Couldn\'t send: $error';
+  }
+
+  @override
+  String get feedbackSentSnackbar => 'Thanks for your feedback';
+
+  @override
+  String get aiResultWrongLink => 'Was this result wrong?';
+
+  @override
+  String aiFeedbackContextMessage(String model) {
+    return 'The AI result was wrong on the Confirm Receipt screen. Model: $model\n\nDetails:\n';
+  }
 }

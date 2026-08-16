@@ -871,6 +871,108 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kasandaki her fatura tek dokunuşla açılır, indirilir ya da paylaşılır.'**
   String get onboardingBody3;
+
+  /// No description provided for @feedbackMenuTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri bildirim gönder'**
+  String get feedbackMenuTitle;
+
+  /// No description provided for @feedbackScreenTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri Bildirim'**
+  String get feedbackScreenTitle;
+
+  /// No description provided for @feedbackCategoryLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'KATEGORİ'**
+  String get feedbackCategoryLabel;
+
+  /// No description provided for @feedbackCategoryBug.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hata'**
+  String get feedbackCategoryBug;
+
+  /// No description provided for @feedbackCategorySuggestion.
+  ///
+  /// In tr, this message translates to:
+  /// **'Öneri'**
+  String get feedbackCategorySuggestion;
+
+  /// No description provided for @feedbackCategoryOther.
+  ///
+  /// In tr, this message translates to:
+  /// **'Diğer'**
+  String get feedbackCategoryOther;
+
+  /// No description provided for @feedbackMessageLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mesajın'**
+  String get feedbackMessageLabel;
+
+  /// No description provided for @feedbackMessageHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Neyin yanlış gittiğini ya da ne istediğini anlat...'**
+  String get feedbackMessageHint;
+
+  /// No description provided for @feedbackMessageRequired.
+  ///
+  /// In tr, this message translates to:
+  /// **'Lütfen bir mesaj yaz'**
+  String get feedbackMessageRequired;
+
+  /// No description provided for @feedbackContactMeLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-postamla iletişime geçilebilir'**
+  String get feedbackContactMeLabel;
+
+  /// No description provided for @feedbackEmailHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'ornek@eposta.com'**
+  String get feedbackEmailHint;
+
+  /// No description provided for @feedbackEmailRequired.
+  ///
+  /// In tr, this message translates to:
+  /// **'E-posta adresi gerekli'**
+  String get feedbackEmailRequired;
+
+  /// No description provided for @feedbackSendButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gönder'**
+  String get feedbackSendButton;
+
+  /// No description provided for @feedbackSendFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gönderilemedi: {error}'**
+  String feedbackSendFailed(String error);
+
+  /// No description provided for @feedbackSentSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri bildirimin için teşekkürler'**
+  String get feedbackSentSnackbar;
+
+  /// No description provided for @aiResultWrongLink.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç hatalı mıydı?'**
+  String get aiResultWrongLink;
+
+  /// No description provided for @aiFeedbackContextMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fatura Onayı ekranında AI sonucu hatalıydı. Model: {model}\n\nDetay:\n'**
+  String aiFeedbackContextMessage(String model);
 }
 
 class _AppLocalizationsDelegate

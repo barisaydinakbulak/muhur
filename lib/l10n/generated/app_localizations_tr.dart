@@ -476,4 +476,60 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get onboardingBody3 =>
       'Kasandaki her fatura tek dokunuşla açılır, indirilir ya da paylaşılır.';
+
+  @override
+  String get feedbackMenuTitle => 'Geri bildirim gönder';
+
+  @override
+  String get feedbackScreenTitle => 'Geri Bildirim';
+
+  @override
+  String get feedbackCategoryLabel => 'KATEGORİ';
+
+  @override
+  String get feedbackCategoryBug => 'Hata';
+
+  @override
+  String get feedbackCategorySuggestion => 'Öneri';
+
+  @override
+  String get feedbackCategoryOther => 'Diğer';
+
+  @override
+  String get feedbackMessageLabel => 'Mesajın';
+
+  @override
+  String get feedbackMessageHint =>
+      'Neyin yanlış gittiğini ya da ne istediğini anlat...';
+
+  @override
+  String get feedbackMessageRequired => 'Lütfen bir mesaj yaz';
+
+  @override
+  String get feedbackContactMeLabel => 'E-postamla iletişime geçilebilir';
+
+  @override
+  String get feedbackEmailHint => 'ornek@eposta.com';
+
+  @override
+  String get feedbackEmailRequired => 'E-posta adresi gerekli';
+
+  @override
+  String get feedbackSendButton => 'Gönder';
+
+  @override
+  String feedbackSendFailed(String error) {
+    return 'Gönderilemedi: $error';
+  }
+
+  @override
+  String get feedbackSentSnackbar => 'Geri bildirimin için teşekkürler';
+
+  @override
+  String get aiResultWrongLink => 'Sonuç hatalı mıydı?';
+
+  @override
+  String aiFeedbackContextMessage(String model) {
+    return 'Fatura Onayı ekranında AI sonucu hatalıydı. Model: $model\n\nDetay:\n';
+  }
 }

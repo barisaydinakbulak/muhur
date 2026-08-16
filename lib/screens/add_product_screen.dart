@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -7,10 +9,13 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/category.dart';
 import '../models/parsed_receipt.dart';
 import '../models/product.dart';
+import '../services/analytics_service.dart';
+import '../services/feedback_service.dart';
 import '../services/notification_service.dart';
 import '../services/warranty_defaults_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_icon.dart';
+import 'feedback_screen.dart';
 
 /// FAB'dan açılan "Ürün Ekle" ekranı. Kendi [Scaffold]'u vardır — push
 /// edilen ekranlarda Material atası eksikse tema/stil gelmez.
@@ -35,6 +40,10 @@ class AddProductScreen extends StatefulWidget {
   /// üzerinden çalışan uygulama tembel oluşturulur.
   final NotificationService? notificationService;
 
+  /// Testler için enjekte edilebilir; verilmezse gerçek Firebase Analytics
+  /// üzerinden çalışan uygulama tembel oluşturulur.
+  final AnalyticsService? analyticsService;
+
   const AddProductScreen({
     super.key,
     required this.repository,
@@ -44,6 +53,7 @@ class AddProductScreen extends StatefulWidget {
     this.previewImageBytes,
     this.uid,
     this.notificationService,
+    this.analyticsService,
   });
 
   @override
@@ -73,6 +83,9 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
   late final NotificationService _notificationService =
       widget.notificationService ?? NotificationService();
+
+  late final AnalyticsService _analytics =
+      widget.analyticsService ?? AnalyticsService();
 
   bool get _nameLowConfidence =>
       (widget.aiResult?.confidence.productName ?? 1) < 0.7;
@@ -239,6 +252,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
     try {
       await widget.repository.addProduct(product);
+      unawaited(
+        _analytics.productSaved(
+          source: widget.aiResult != null ? 'ai' : 'manual',
+        ),
+      );
       if (!mounted) return;
       final uid = widget.uid;
       if (uid != null) {
@@ -255,6 +273,24 @@ class _AddProductScreenState extends State<AddProductScreen> {
         ),
       );
     }
+  }
+
+  /// "Sonuç hatalı mıydı?" bağlantısı — geri bildirim ekranını kategori
+  /// "Hata" ön seçili ve mesaja model adı + ekran bağlamı eklenmiş olarak
+  /// açar.
+  Future<void> _openAiFeedback(
+    BuildContext context,
+    ParsedReceipt aiResult,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => FeedbackScreen(
+          initialCategory: FeedbackCategory.bug,
+          initialMessage: l10n.aiFeedbackContextMessage(aiResult.model),
+        ),
+      ),
+    );
   }
 
   @override
@@ -282,7 +318,28 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 ),
                 const SizedBox(height: 10),
                 _AiModelBanner(model: aiResult.model),
-                const SizedBox(height: 16),
+                const SizedBox(height: 6),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => _openAiFeedback(context, aiResult),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: Text(
+                      l10n.aiResultWrongLink,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: colors.sectionLabel,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
               ],
               if (aiResult?.documentType ==
                   ReceiptDocumentType.notAReceipt) ...[

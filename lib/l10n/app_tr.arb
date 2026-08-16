@@ -168,5 +168,25 @@
   "onboardingTitle2": "Garantin bitmeden haber veririz",
   "onboardingBody2": "Süre dolmadan 60, 30 ve 7 gün kala hatırlatırız — hiçbir garanti gözden kaçmaz.",
   "onboardingTitle3": "Belgen hep yanında",
-  "onboardingBody3": "Kasandaki her fatura tek dokunuşla açılır, indirilir ya da paylaşılır."
+  "onboardingBody3": "Kasandaki her fatura tek dokunuşla açılır, indirilir ya da paylaşılır.",
+
+  "feedbackMenuTitle": "Geri bildirim gönder",
+  "feedbackScreenTitle": "Geri Bildirim",
+  "feedbackCategoryLabel": "KATEGORİ",
+  "feedbackCategoryBug": "Hata",
+  "feedbackCategorySuggestion": "Öneri",
+  "feedbackCategoryOther": "Diğer",
+  "feedbackMessageLabel": "Mesajın",
+  "feedbackMessageHint": "Neyin yanlış gittiğini ya da ne istediğini anlat...",
+  "feedbackMessageRequired": "Lütfen bir mesaj yaz",
+  "feedbackContactMeLabel": "E-postamla iletişime geçilebilir",
+  "feedbackEmailHint": "ornek@eposta.com",
+  "feedbackEmailRequired": "E-posta adresi gerekli",
+  "feedbackSendButton": "Gönder",
+  "feedbackSendFailed": "Gönderilemedi: {error}",
+  "@feedbackSendFailed": {"placeholders": {"error": {"type": "String"}}},
+  "feedbackSentSnackbar": "Geri bildirimin için teşekkürler",
+  "aiResultWrongLink": "Sonuç hatalı mıydı?",
+  "aiFeedbackContextMessage": "Fatura Onayı ekranında AI sonucu hatalıydı. Model: {model}\n\nDetay:\n",
+  "@aiFeedbackContextMessage": {"placeholders": {"model": {"type": "String"}}}
 }

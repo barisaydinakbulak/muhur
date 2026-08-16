@@ -27,5 +27,16 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Uygulama içi geri bildirim — KÖK koleksiyon (users altında değil,
+    // saha triyajını kolaylaştırmak için). Yalnız kimlikli kullanıcı kendi
+    // uid'siyle CREATE edebilir; okuma/güncelleme/silme istemciye tamamen
+    // kapalı — triyaj yalnız Admin SDK/konsol üzerinden yapılır, bir
+    // kullanıcı başkasının geri bildirimini görmemeli/değiştirmemeli.
+    match /feedback/{feedbackId} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid;
+      allow read, update, delete: if false;
+    }
   }
 }
