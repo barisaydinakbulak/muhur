@@ -188,31 +188,35 @@ class _ProScreenState extends State<ProScreen> {
                       const SizedBox(height: 28),
                       const _FeatureList(),
                       const SizedBox(height: 28),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: _PlanCard(
-                              title: AppLocalizations.of(context).planMonthly,
-                              price: '₺39,99',
-                              selected: _selected == _ProPlan.monthly,
-                              onTap: () =>
-                                  setState(() => _selected = _ProPlan.monthly),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: _PlanCard(
+                                title: AppLocalizations.of(context).planMonthly,
+                                price: '₺39,99',
+                                subNote: '₺479,88/yıl',
+                                selected: _selected == _ProPlan.monthly,
+                                onTap: () => setState(
+                                  () => _selected = _ProPlan.monthly,
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _PlanCard(
-                              title: AppLocalizations.of(context).planYearly,
-                              price: '₺299',
-                              subNote: '₺24,9/ay',
-                              badgeText: '%38 avantaj',
-                              selected: _selected == _ProPlan.yearly,
-                              onTap: () =>
-                                  setState(() => _selected = _ProPlan.yearly),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _PlanCard(
+                                title: AppLocalizations.of(context).planYearly,
+                                price: '₺299',
+                                subNote: '₺24,9/ay',
+                                badgeText: '%38 avantaj',
+                                selected: _selected == _ProPlan.yearly,
+                                onTap: () =>
+                                    setState(() => _selected = _ProPlan.yearly),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -333,7 +337,7 @@ class _PlanCard extends StatelessWidget {
       // Seçim değişimi animasyonlu: kenarlık/zemin yumuşak geçer, seçilen
       // kart hafifçe büyür — "hangisi seçili" gözle takip edilir.
       child: AnimatedScale(
-        scale: selected ? 1.0 : 0.965,
+        scale: selected ? 1.0 : 0.94,
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
         child: AnimatedContainer(
