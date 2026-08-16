@@ -195,7 +195,6 @@ class _ProScreenState extends State<ProScreen> {
                             child: _PlanCard(
                               title: AppLocalizations.of(context).planMonthly,
                               price: '₺39,99',
-                              solid: false,
                               selected: _selected == _ProPlan.monthly,
                               onTap: () =>
                                   setState(() => _selected = _ProPlan.monthly),
@@ -208,7 +207,6 @@ class _ProScreenState extends State<ProScreen> {
                               price: '₺299',
                               subNote: '₺24,9/ay',
                               badgeText: '%38 avantaj',
-                              solid: true,
                               selected: _selected == _ProPlan.yearly,
                               onTap: () =>
                                   setState(() => _selected = _ProPlan.yearly),
@@ -306,7 +304,6 @@ class _PlanCard extends StatelessWidget {
   final String price;
   final String? subNote;
   final String? badgeText;
-  final bool solid;
   final bool selected;
   final VoidCallback onTap;
 
@@ -315,13 +312,15 @@ class _PlanCard extends StatelessWidget {
     required this.price,
     this.subNote,
     this.badgeText,
-    required this.solid,
     required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Beyaz (dolu) zemin SEÇİLİ kartı takip eder — hangi plan seçilirse o
+    // öne çıkar; animasyonlu Container geçişi yumuşatır.
+    final solid = selected;
     final titleColor = solid ? AppPalette.ink : AppPalette.proInk;
     final priceColor = solid ? AppPalette.ink : AppPalette.proInk;
     final subNoteColor = solid
