@@ -1,0 +1,232 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:muhur/data/product_repository.dart';
+import 'package:muhur/models/product.dart';
+import 'package:muhur/screens/profile_screen.dart';
+import 'package:muhur/services/auth_service.dart';
+import 'package:muhur/theme/app_theme.dart';
+
+class _FakeRepository implements ProductRepository {
+  final List<Product> products;
+
+  _FakeRepository(this.products);
+
+  @override
+  Stream<List<Product>> watchProducts() => Stream.value(products);
+
+  @override
+  Future<void> addProduct(Product product) async {}
+
+  @override
+  Future<void> deleteProduct(String id) async {}
+
+  @override
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {}
+}
+
+class _CredentialFake extends AuthCredential {
+  const _CredentialFake()
+    : super(providerId: 'google.com', signInMethod: 'google.com');
+}
+
+Product _product(String id) => Product(
+  id: id,
+  name: 'Ürün $id',
+  store: 'Mağaza',
+  categoryId: 'electronics',
+  purchaseDate: DateTime(2026, 1, 1),
+  amountValue: 100,
+  warrantyMonths: 12,
+  createdAt: DateTime(2026, 1, 1),
+  updatedAt: DateTime(2026, 1, 1),
+);
+
+void main() {
+  testWidgets('anonim kullanıcı: misafir metni + bağlan kartı + çıkış yap', (
+    tester,
+  ) async {
+    final service = AuthService(
+      getCurrentUser: () =>
+          const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+      watchAuthState: () =>
+          Stream.value(const AuthUserInfo(uid: 'anon-1', isAnonymous: true)),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ProfileScreen(
+          authService: service,
+          repository: _FakeRepository([]),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Misafir kullanıcı'), findsOneWidget);
+    expect(find.text('Google ile bağlan'), findsOneWidget);
+    expect(find.text('Çıkış yap'), findsOneWidget);
+  });
+
+  testWidgets('bağlı kullanıcı: ad/e-posta gösterir, bağlan kartı yok', (
+    tester,
+  ) async {
+    const user = AuthUserInfo(
+      uid: 'u1',
+      isAnonymous: false,
+      displayName: 'Barış Aydın',
+      email: 'baris@example.com',
+    );
+    final service = AuthService(
+      getCurrentUser: () => user,
+      watchAuthState: () => Stream.value(user),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ProfileScreen(
+          authService: service,
+          repository: _FakeRepository([]),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Barış Aydın'), findsOneWidget);
+    expect(find.text('baris@example.com'), findsOneWidget);
+    expect(find.text('Google ile bağlan'), findsNothing);
+    expect(find.text('Çıkış yap'), findsOneWidget);
+  });
+
+  testWidgets(
+    'Google hesabı kullanımdaysa uyarı ürün sayısını gösterir; vazgeçilirse '
+    'hesap geçişi çağrılmaz',
+    (tester) async {
+      const credential = _CredentialFake();
+      var switchCalled = false;
+      final service = AuthService(
+        getCurrentUser: () =>
+            const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+        watchAuthState: () =>
+            Stream.value(const AuthUserInfo(uid: 'anon-1', isAnonymous: true)),
+        obtainGoogleCredential: () async => credential,
+        linkOrSignIn: (c) async => throw GoogleAccountInUseException(c),
+        signInWithCredential: (c) async {
+          switchCalled = true;
+          return const AuthUserInfo(uid: 'other-uid', isAnonymous: false);
+        },
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: ProfileScreen(
+            authService: service,
+            repository: _FakeRepository([_product('p1'), _product('p2')]),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // pumpAndSettle kullanılmıyor: buton meşgulken gösterilen
+      // CircularProgressIndicator süresiz döner, pumpAndSettle'ı asla
+      // bitirmez. Diyalog geçiş animasyonu için sabit süre pump'lıyoruz.
+      await tester.tap(find.text('Google ile bağlan'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.textContaining('2 ürünlük'), findsOneWidget);
+
+      await tester.tap(find.text('Vazgeç'));
+      await tester.pumpAndSettle();
+
+      expect(switchCalled, isFalse);
+    },
+  );
+
+  testWidgets('"Mevcut hesabımdaki kasaya geç" onaylanırsa hesap değişir', (
+    tester,
+  ) async {
+    const credential = _CredentialFake();
+    var switchCalled = false;
+    final service = AuthService(
+      getCurrentUser: () =>
+          const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+      watchAuthState: () =>
+          Stream.value(const AuthUserInfo(uid: 'anon-1', isAnonymous: true)),
+      obtainGoogleCredential: () async => credential,
+      linkOrSignIn: (c) async => throw GoogleAccountInUseException(c),
+      signInWithCredential: (c) async {
+        switchCalled = true;
+        return const AuthUserInfo(uid: 'other-uid', isAnonymous: false);
+      },
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ProfileScreen(
+          authService: service,
+          repository: _FakeRepository([_product('p1')]),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Google ile bağlan'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Mevcut hesabımdaki kasaya geç'));
+    await tester.pumpAndSettle();
+
+    expect(switchCalled, isTrue);
+  });
+
+  testWidgets(
+    '360dp genişlikte, 1.3x textScaler, koyu tema ve uzun ad/e-posta ile '
+    'taşma olmadan render edilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const user = AuthUserInfo(
+        uid: 'u1',
+        isAnonymous: false,
+        displayName: 'Çok Uzun Bir Ad Soyad Örneği Burada Devam Ediyor',
+        email: 'cok.uzun.bir.eposta.adresi.ornegi@example.com',
+      );
+      final service = AuthService(
+        getCurrentUser: () => user,
+        watchAuthState: () => Stream.value(user),
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 800),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: ProfileScreen(
+              authService: service,
+              repository: _FakeRepository([]),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Çıkış yap'), findsOneWidget);
+    },
+  );
+}

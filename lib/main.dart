@@ -1,10 +1,11 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'data/firestore_product_repository.dart';
 import 'firebase_options.dart';
 import 'screens/home_screen.dart';
+import 'screens/welcome_screen.dart';
+import 'services/auth_service.dart';
 import 'services/notification_service.dart';
 import 'theme/app_theme.dart';
 
@@ -38,8 +39,12 @@ class MuhurApp extends StatelessWidget {
   }
 }
 
-/// Açılışta Firebase'i başlatır ve anonim oturum açar. Auth başarısız olursa
-/// uygulama çökmez; kısa bir hata ekranı gösterilir.
+/// Açılışta Firebase'i başlatır. Oturum durumuna göre yönlendirir:
+/// hiç oturum yoksa (gerçek ilk açılış) [WelcomeScreen], varsa (anonim veya
+/// Google) doğrudan [HomeScreen]. Auth akışındaki her değişikliği
+/// ([WelcomeScreen]'deki "Google ile devam et"/"Şimdilik atla" dahil) dinler
+/// ve otomatik geçiş yapar. Firebase başlatma başarısız olursa uygulama
+/// çökmez; kısa bir hata ekranı gösterilir.
 class _AppBootstrap extends StatefulWidget {
   final GlobalKey<NavigatorState>? navigatorKey;
 
@@ -50,33 +55,30 @@ class _AppBootstrap extends StatefulWidget {
 }
 
 class _AppBootstrapState extends State<_AppBootstrap> {
-  late final Future<User?> _future = _initialize();
+  late final Future<void> _future = _initialize();
+  final AuthService _authService = AuthService();
 
-  Future<User?> _initialize() async {
+  Future<void> _initialize() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    final auth = FirebaseAuth.instance;
-    // Zaten oturum açıksa tekrar açma.
-    final user = auth.currentUser ?? (await auth.signInAnonymously()).user;
     final navigatorKey = widget.navigatorKey;
     if (navigatorKey != null) {
       NotificationService.configureTapHandling(navigatorKey);
     }
-    return user;
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<User?>(
+    return FutureBuilder<void>(
       future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
+      builder: (context, initSnapshot) {
+        if (initSnapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        if (snapshot.hasError || snapshot.data == null) {
+        if (initSnapshot.hasError) {
           return const Scaffold(
             body: Center(
               child: Padding(
@@ -90,9 +92,20 @@ class _AppBootstrapState extends State<_AppBootstrap> {
             ),
           );
         }
-        return HomeScreen(
-          repository: FirestoreProductRepository(uid: snapshot.data!.uid),
-          uid: snapshot.data!.uid,
+        return StreamBuilder<AuthUserInfo?>(
+          stream: _authService.authStateChanges(),
+          initialData: _authService.currentUser,
+          builder: (context, authSnapshot) {
+            final user = authSnapshot.data;
+            if (user == null) {
+              return WelcomeScreen(authService: _authService);
+            }
+            return HomeScreen(
+              repository: FirestoreProductRepository(uid: user.uid),
+              uid: user.uid,
+              authService: _authService,
+            );
+          },
         );
       },
     );

@@ -10,10 +10,12 @@ import 'package:intl/intl.dart';
 import '../data/product_repository.dart';
 import '../data/sample_products.dart';
 import '../models/product.dart';
+import '../services/auth_service.dart';
 import '../services/receipt_intake_controller.dart';
 import '../services/receipt_parser.dart';
 import '../services/receipt_uploader.dart';
 import '../theme/app_theme.dart';
+import '../utils/avatar_initial.dart';
 import '../utils/category_icon.dart';
 import '../widgets/warranty_ring.dart';
 import 'add_product_screen.dart';
@@ -40,11 +42,17 @@ class HomeScreen extends StatefulWidget {
   /// üzerinden çalışan gerçek uygulama ilk kullanımda tembel oluşturulur.
   final ReceiptIntakeController? receiptIntakeController;
 
+  /// Profil sekmesine iletilir (Google ile bağlama/çıkış). Testler için
+  /// enjekte edilebilir; verilmezse gerçek Firebase/Google ile çalışan
+  /// [AuthService] tembel oluşturulur.
+  final AuthService? authService;
+
   const HomeScreen({
     super.key,
     this.repository = const SampleProductRepository(),
     this.uid,
     this.receiptIntakeController,
+    this.authService,
   });
 
   @override
@@ -60,6 +68,8 @@ class _HomeScreenState extends State<HomeScreen> {
         uploader: FirebaseReceiptUploader(),
         parser: CloudFunctionsReceiptParser(),
       );
+
+  late final AuthService _authService = widget.authService ?? AuthService();
 
   Future<void> _onAddPressed() async {
     final choice = await showReceiptScanSheet(context);
@@ -192,8 +202,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final body = _selectedIndex == 0
-        ? _VaultBody(repository: widget.repository)
-        : const ProfileScreen();
+        ? _VaultBody(repository: widget.repository, authService: _authService)
+        : ProfileScreen(
+            authService: _authService,
+            repository: widget.repository,
+          );
 
     return Scaffold(
       body: SafeArea(child: body),
@@ -274,8 +287,9 @@ class _UploadProgressDialog extends StatelessWidget {
 
 class _VaultBody extends StatefulWidget {
   final ProductRepository repository;
+  final AuthService authService;
 
-  const _VaultBody({required this.repository});
+  const _VaultBody({required this.repository, required this.authService});
 
   @override
   State<_VaultBody> createState() => _VaultBodyState();
@@ -290,7 +304,11 @@ class _VaultBodyState extends State<_VaultBody> {
       stream: _stream,
       builder: (context, snapshot) {
         final products = snapshot.data ?? const <Product>[];
-        return _VaultContent(products: products, repository: widget.repository);
+        return _VaultContent(
+          products: products,
+          repository: widget.repository,
+          authService: widget.authService,
+        );
       },
     );
   }
@@ -299,8 +317,13 @@ class _VaultBodyState extends State<_VaultBody> {
 class _VaultContent extends StatelessWidget {
   final List<Product> products;
   final ProductRepository repository;
+  final AuthService authService;
 
-  const _VaultContent({required this.products, required this.repository});
+  const _VaultContent({
+    required this.products,
+    required this.repository,
+    required this.authService,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -322,7 +345,7 @@ class _VaultContent extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        const _TopBar(),
+        _TopBar(authService: authService),
         const SizedBox(height: 16),
         if (upcoming.isNotEmpty) ...[
           _WarningBanner(count: upcoming.length, colors: colors),
@@ -404,7 +427,9 @@ class _EmptyState extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  final AuthService authService;
+
+  const _TopBar({required this.authService});
 
   @override
   Widget build(BuildContext context) {
@@ -424,41 +449,50 @@ class _TopBar extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        const _Avatar(),
+        _Avatar(authService: authService),
       ],
     );
   }
 }
 
 class _Avatar extends StatelessWidget {
-  const _Avatar();
+  final AuthService authService;
+
+  const _Avatar({required this.authService});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 28,
-      height: 28,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppPalette.primary,
-          shape: BoxShape.circle,
-        ),
-        child: Center(
-          // Baş harf her zaman aynı boyutta kalsın — büyük textScaler'da
-          // halkayı taşırmasın.
-          child: MediaQuery.withNoTextScaling(
-            child: const Text(
-              'B',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
+    return StreamBuilder<AuthUserInfo?>(
+      stream: authService.authStateChanges(),
+      initialData: authService.currentUser,
+      builder: (context, snapshot) {
+        final user = snapshot.data;
+        return SizedBox(
+          width: 28,
+          height: 28,
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              color: AppPalette.primary,
+              shape: BoxShape.circle,
+            ),
+            child: Center(
+              // Baş harf her zaman aynı boyutta kalsın — büyük textScaler'da
+              // halkayı taşırmasın.
+              child: MediaQuery.withNoTextScaling(
+                child: Text(
+                  avatarInitialFor(user),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 1,
+                ),
               ),
-              maxLines: 1,
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

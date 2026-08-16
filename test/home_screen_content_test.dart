@@ -8,6 +8,8 @@ import 'package:muhur/screens/home_screen.dart';
 import 'package:muhur/screens/product_detail_screen.dart';
 import 'package:muhur/theme/app_theme.dart';
 
+import 'support/fake_auth_service.dart';
+
 class _FakeRepository implements ProductRepository {
   final List<Product> products;
   final List<Product> added = [];
@@ -84,7 +86,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: HomeScreen(repository: _FakeRepository(products)),
+        home: HomeScreen(
+          repository: _FakeRepository(products),
+          authService: fakeAuthService(),
+        ),
       ),
     );
     await tester.pump();
@@ -109,7 +114,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: HomeScreen(repository: _FakeRepository(products)),
+        home: HomeScreen(
+          repository: _FakeRepository(products),
+          authService: fakeAuthService(),
+        ),
       ),
     );
     await tester.pump();
@@ -132,7 +140,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: HomeScreen(repository: _FakeRepository(products)),
+        home: HomeScreen(
+          repository: _FakeRepository(products),
+          authService: fakeAuthService(),
+        ),
       ),
     );
     await tester.pump();
@@ -144,7 +155,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: HomeScreen(repository: _FakeRepository(const [])),
+        home: HomeScreen(
+          repository: _FakeRepository(const []),
+          authService: fakeAuthService(),
+        ),
       ),
     );
     await tester.pump();
@@ -168,7 +182,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
-          home: HomeScreen(repository: _FakeRepository(products)),
+          home: HomeScreen(
+            repository: _FakeRepository(products),
+            authService: fakeAuthService(),
+          ),
         ),
       );
       await tester.pump();
@@ -196,7 +213,10 @@ void main() {
         ),
         child: MaterialApp(
           theme: AppTheme.dark,
-          home: const HomeScreen(repository: SampleProductRepository()),
+          home: HomeScreen(
+            repository: const SampleProductRepository(),
+            authService: fakeAuthService(),
+          ),
         ),
       ),
     );

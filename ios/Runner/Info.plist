@@ -70,5 +70,16 @@
 	<string>Fatura/fiş fotoğrafı çekebilmek için kameranıza erişim gerekiyor.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Galeriden fatura/fiş görseli seçebilmek için fotoğraflarınıza erişim gerekiyor.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.819096797194-g39ea4qkplbcolr2dtc31q4c89ec8msj</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

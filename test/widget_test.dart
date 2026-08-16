@@ -9,6 +9,8 @@ import 'package:muhur/screens/add_product_screen.dart';
 import 'package:muhur/screens/home_screen.dart';
 import 'package:muhur/theme/app_theme.dart';
 
+import 'support/fake_auth_service.dart';
+
 class _FakeRepository implements ProductRepository {
   final List<Product> products;
   final List<Product> added = [];
@@ -43,7 +45,12 @@ void main() {
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      MuhurApp(home: const HomeScreen(repository: SampleProductRepository())),
+      MuhurApp(
+        home: HomeScreen(
+          repository: const SampleProductRepository(),
+          authService: fakeAuthService(),
+        ),
+      ),
     );
     await tester.pump();
 
@@ -55,7 +62,14 @@ void main() {
 
   testWidgets('FAB, kaynak seçim sayfasını açar', (WidgetTester tester) async {
     final repository = _FakeRepository([]);
-    await tester.pumpWidget(MuhurApp(home: HomeScreen(repository: repository)));
+    await tester.pumpWidget(
+      MuhurApp(
+        home: HomeScreen(
+          repository: repository,
+          authService: fakeAuthService(),
+        ),
+      ),
+    );
     await tester.pump();
 
     await tester.tap(find.byIcon(Icons.add).first);
@@ -72,7 +86,12 @@ void main() {
     (WidgetTester tester) async {
       final repository = _FakeRepository([]);
       await tester.pumpWidget(
-        MuhurApp(home: HomeScreen(repository: repository)),
+        MuhurApp(
+          home: HomeScreen(
+            repository: repository,
+            authService: fakeAuthService(),
+          ),
+        ),
       );
       await tester.pump();
 
@@ -95,7 +114,12 @@ void main() {
     (WidgetTester tester) async {
       final repository = _FakeRepository([]);
       await tester.pumpWidget(
-        MuhurApp(home: HomeScreen(repository: repository)), // uid: null
+        MuhurApp(
+          home: HomeScreen(
+            repository: repository,
+            authService: fakeAuthService(),
+          ), // uid: null
+        ),
       );
       await tester.pump();
 
@@ -110,20 +134,30 @@ void main() {
 
   testWidgets('Profil sekmesine geçilebiliyor', (WidgetTester tester) async {
     await tester.pumpWidget(
-      MuhurApp(home: const HomeScreen(repository: SampleProductRepository())),
+      MuhurApp(
+        home: HomeScreen(
+          repository: const SampleProductRepository(),
+          authService: fakeAuthService(),
+        ),
+      ),
     );
 
     await tester.tap(find.text('Profil'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Profil ayarları yakında burada olacak.'), findsOneWidget);
+    expect(find.text('Misafir kullanıcı'), findsOneWidget);
+    expect(find.text('Google ile bağlan'), findsOneWidget);
+    expect(find.text('Çıkış yap'), findsOneWidget);
   });
 
   testWidgets('Koyu temada taşma olmadan render edilir', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.dark, home: const HomeScreen()),
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: HomeScreen(authService: fakeAuthService()),
+      ),
     );
 
     expect(tester.takeException(), isNull);
@@ -137,7 +171,10 @@ void main() {
       MediaQuery(
         data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
         child: MuhurApp(
-          home: const HomeScreen(repository: SampleProductRepository()),
+          home: HomeScreen(
+            repository: const SampleProductRepository(),
+            authService: fakeAuthService(),
+          ),
         ),
       ),
     );

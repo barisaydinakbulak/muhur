@@ -12,7 +12,20 @@
           "package_name": "com.kirpictures.muhur"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "819096797194-pecs69fk5r0pfm6c71ptt2r3tmulkddu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kirpictures.muhur",
+            "certificate_hash": "f604faa8785b20bf36ddb726fdc2a8adf7d77c54"
+          }
+        },
+        {
+          "client_id": "819096797194-i7oj28v4uca3o09hj32v01f4bukkmtgs.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB34b4_fdIuw_pzz98lgCJWvczfM9Em9Sk"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "819096797194-i7oj28v4uca3o09hj32v01f4bukkmtgs.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "819096797194-g39ea4qkplbcolr2dtc31q4c89ec8msj.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.kirpictures.muhur"
+              }
+            }
+          ]
         }
       }
     }
