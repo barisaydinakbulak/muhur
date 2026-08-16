@@ -15,6 +15,7 @@ import '../services/notification_service.dart';
 import '../services/warranty_defaults_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/category_icon.dart';
+import '../widgets/seal_stamp_overlay.dart';
 import 'feedback_screen.dart';
 
 /// FAB'dan açılan "Ürün Ekle" ekranı. Kendi [Scaffold]'u vardır — push
@@ -280,6 +281,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
       final uid = widget.uid;
       if (uid != null) {
         await _notificationService.onProductSaved(context, uid: uid);
+      }
+      if (!mounted) return;
+      // Toplu tarama akışında (bkz. widget dokümanı) her belgede DEĞİL,
+      // yalnız kuyruğun tamamı bittiğinde bir kez gösterilir — o çağrı
+      // home_screen.dart'ta yapılır. Burada yalnız tekil (manuel/AI) kayıt.
+      if (!widget.showSkipButton) {
+        await showSealStampOverlay(context);
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);

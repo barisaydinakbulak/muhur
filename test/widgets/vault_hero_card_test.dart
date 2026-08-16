@@ -124,7 +124,7 @@ void main() {
       _product(id: 'p1', remainingDays: 200, amountValue: 15000),
       _product(id: 'p2', remainingDays: 100, amountValue: 17499),
     ]);
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.textContaining('₺32.499'), findsOneWidget);
   });
@@ -218,6 +218,34 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
 
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'disableAnimations açıkken toplam değer sayaç animasyonu olmadan '
+    'ilk karede son değerini gösterir',
+    (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: Scaffold(
+              body: VaultHeroCard(
+                products: [_product(id: 'p1', remainingDays: 200, amountValue: 5000)],
+                onBadgeTap: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      // Tek pump — animasyon devre dışıyken ilk karede hedef değer hazır.
+      await tester.pump();
+
+      expect(find.textContaining('₺5.000'), findsOneWidget);
     },
   );
 }

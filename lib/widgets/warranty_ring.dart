@@ -33,30 +33,86 @@ class WarrantyRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fraction = totalWarrantyDays <= 0
+    final targetFraction = totalWarrantyDays <= 0
         ? 0.0
         : (remainingDays / totalWarrantyDays).clamp(0.0, 1.0);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final disableAnimations = MediaQuery.of(context).disableAnimations;
 
-    return SizedBox(
-      width: size,
-      height: size,
-      child: CustomPaint(
-        painter: _RingPainter(
-          fraction: fraction,
-          ringColor: ringColor,
-          trackColor: trackColor,
-          strokeWidth: strokeWidth,
-        ),
-        child: Center(
-          // Halka etiketi her zaman aynı boyutta kalsın — büyük textScaler'da
-          // halkayı taşırmasın.
-          child: MediaQuery.withNoTextScaling(
-            child: large
-                ? _buildLargeLabel(context)
-                : _buildCompactLabel(context),
+    Widget buildRing(double fraction) => Stack(
+      alignment: Alignment.center,
+      children: [
+        // Halkanın DIŞINDA yumuşak hale — halka rengiyle aynı ton, koyu
+        // temada belirgin, açıkta hafif.
+        IgnorePointer(
+          child: Container(
+            width: size + strokeWidth,
+            height: size + strokeWidth,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: ringColor.withValues(alpha: isDark ? 0.32 : 0.13),
+                  blurRadius: size * 0.26,
+                  spreadRadius: size * 0.015,
+                ),
+              ],
+            ),
           ),
         ),
-      ),
+        // Halka merkezi hafif koyulaştırılmış zemin — iç gölge hissi.
+        IgnorePointer(
+          child: Container(
+            width: (size - strokeWidth * 1.8).clamp(0, size),
+            height: (size - strokeWidth * 1.8).clamp(0, size),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(
+                radius: 0.85,
+                colors: [
+                  isDark
+                      ? Colors.black.withValues(alpha: 0.22)
+                      : Colors.black.withValues(alpha: 0.035),
+                  Colors.transparent,
+                ],
+              ),
+            ),
+          ),
+        ),
+        SizedBox(
+          width: size,
+          height: size,
+          child: CustomPaint(
+            painter: _RingPainter(
+              fraction: fraction,
+              ringColor: ringColor,
+              trackColor: trackColor,
+              strokeWidth: strokeWidth,
+            ),
+            child: Center(
+              // Halka etiketi her zaman aynı boyutta kalsın — büyük
+              // textScaler'da halkayı taşırmasın.
+              child: MediaQuery.withNoTextScaling(
+                child: large
+                    ? _buildLargeLabel(context)
+                    : _buildCompactLabel(context),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    if (disableAnimations) return buildRing(targetFraction);
+
+    // Açılışta 0 -> hedef orana dolar (bkz. sınıf dokümanı: hero + detay +
+    // yaklaşan kartları).
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('$remainingDays-$totalWarrantyDays'),
+      tween: Tween(begin: 0, end: targetFraction),
+      duration: const Duration(milliseconds: 800),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, _) => buildRing(value),
     );
   }
 
@@ -74,34 +130,66 @@ class WarrantyRing extends StatelessWidget {
 
   Widget _buildLargeLabel(BuildContext context) {
     // İç çapa güvenle sığan tek öge: büyük rakam + küçük gün soneki.
-    // Uzun "GÜN KALDI" başlığı halka çizgisine taşıyordu — anlam artık
-    // halkanın yanındaki özet satırında anlatılıyor.
+    // Uzun "GÜN KALDI" başlığı 80px'lik hero halkasının çizgisine taşıyordu —
+    // orada anlam halkanın yanındaki özet satırında anlatılıyor. 120px+
+    // (yalnız ürün detayının büyük halkası) altına sığdığı için orada geri
+    // gösteriliyor.
     final innerWidth = size - strokeWidth * 2 - 10;
+    // Rakam boyutu halka boyutuyla ölçeklenir — büyük detay halkasında
+    // (136px) 34sp hedefine oturur; FittedBox zaten sığmazsa küçültür, bu
+    // yalnız orantıyı belirler.
+    final numberFontSize = (size * 0.25).clamp(16.0, 40.0);
+    final numberLine = Text.rich(
+      TextSpan(
+        text: '$remainingDays',
+        style: TextStyle(
+          fontSize: numberFontSize,
+          fontWeight: FontWeight.w900,
+          color: ringColor,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+        children: [
+          TextSpan(
+            text: AppLocalizations.of(context).warrantyRingDaySuffix,
+            style: TextStyle(
+              fontSize: numberFontSize * 0.48,
+              fontWeight: FontWeight.w700,
+              color: ringColor,
+            ),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      textAlign: TextAlign.center,
+    );
+
+    if (size < 120) {
+      return SizedBox(
+        width: innerWidth,
+        child: FittedBox(fit: BoxFit.scaleDown, child: numberLine),
+      );
+    }
+
     return SizedBox(
       width: innerWidth,
       child: FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text.rich(
-          TextSpan(
-            text: '$remainingDays',
-            style: TextStyle(
-              fontSize: 27,
-              fontWeight: FontWeight.w900,
-              color: ringColor,
-            ),
-            children: [
-              TextSpan(
-                text: AppLocalizations.of(context).warrantyRingDaySuffix,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: ringColor,
-                ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            numberLine,
+            const SizedBox(height: 2),
+            Text(
+              AppLocalizations.of(context).warrantyRingDaysLeftCaption,
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 2.2,
+                color: ringColor.withValues(alpha: 0.85),
               ),
-            ],
-          ),
-          maxLines: 1,
-          textAlign: TextAlign.center,
+              maxLines: 1,
+            ),
+          ],
         ),
       ),
     );

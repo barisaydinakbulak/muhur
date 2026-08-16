@@ -30,6 +30,7 @@ import '../utils/category_icon.dart';
 import '../utils/store_display.dart';
 import '../widgets/batch_scan_progress_dialog.dart';
 import '../widgets/guest_banner.dart';
+import '../widgets/seal_stamp_overlay.dart';
 import '../widgets/vault_hero_card.dart';
 import '../widgets/warranty_ring.dart';
 import 'add_product_screen.dart';
@@ -43,6 +44,11 @@ const int upcomingWarrantyThresholdDays = 30;
 
 /// Geri sayım halkasında kırmızı gösterilecek eşik.
 const int ringDangerThresholdDays = 15;
+
+/// Kademeli giriş animasyonu (fade + yukarı kayma) yalnız listenin ilk bu
+/// kadar satırında oynar — sonrakiler animasyonsuz belirir (uzun kasalarda
+/// gecikme birikmesin diye).
+const int staggeredListEntranceLimit = 10;
 
 /// "Kasa" ekranı — alt gezinme ve ortada ekle butonu.
 class HomeScreen extends StatefulWidget {
@@ -439,6 +445,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     final savedCount = await _reviewBatchItems(controller.successfulItems);
 
+    // Toplu akışta her üründe DEĞİL, yalnız kuyruğun tamamı bittiğinde bir
+    // kez gösterilir — tekil kayıtlardaki damga [AddProductScreen] içinde.
+    if (savedCount > 0 && mounted) {
+      await showSealStampOverlay(context);
+    }
+
     if (!mounted) return;
     final errorCount = controller.errorCount;
     if (savedCount == 0 && errorCount == 0) return;
@@ -526,10 +538,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       body: SafeArea(child: body),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _onAddPressed,
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: _SealFab(onPressed: _onAddPressed),
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       bottomNavigationBar: BottomAppBar(
         shape: const CircularNotchedRectangle(),
@@ -784,20 +793,32 @@ class _VaultContent extends StatelessWidget {
           ],
         ],
         _SectionLabel(
-          text: l10n.allProductsLabel(products.length),
+          text: l10n.allProductsLabelBase,
+          badgeCount: products.length,
           colors: colors,
         ),
         const SizedBox(height: 10),
         if (products.isEmpty)
           _EmptyState(colors: colors, l10n: l10n)
         else
-          for (final product in products) ...[
-            _ProductRow(
-              product: product,
-              colors: colors,
-              repository: repository,
-              uid: uid,
-            ),
+          for (var i = 0; i < products.length; i++) ...[
+            if (i < staggeredListEntranceLimit)
+              _StaggeredListItem(
+                index: i,
+                child: _ProductRow(
+                  product: products[i],
+                  colors: colors,
+                  repository: repository,
+                  uid: uid,
+                ),
+              )
+            else
+              _ProductRow(
+                product: products[i],
+                colors: colors,
+                repository: repository,
+                uid: uid,
+              ),
             const SizedBox(height: 8),
           ],
       ],
@@ -813,34 +834,75 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
       decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(14),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: colors.cardBorder),
+        boxShadow: colors.cardShadow,
       ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.inventory_2_outlined,
-            size: 36,
-            color: colors.sectionLabel,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            l10n.emptyVaultTitle,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.emptyVaultSubtitle,
-            style: TextStyle(color: colors.sectionLabel, fontSize: 12.5),
-            textAlign: TextAlign.center,
-          ),
-        ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            // Kasa boşken arka planda silik dev mühür filigranı.
+            Positioned(
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: 0.07,
+                  child: SvgPicture.asset(
+                    key: const Key('emptyVaultWatermark'),
+                    isDark
+                        ? 'assets/brand/seal_cream.svg'
+                        : 'assets/brand/seal_petrol.svg',
+                    width: 180,
+                    height: 180,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 32,
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.inventory_2_outlined,
+                    size: 36,
+                    color: colors.sectionLabel,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.emptyVaultTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.emptyVaultSubtitle,
+                    style: TextStyle(
+                      color: colors.sectionLabel,
+                      fontSize: 12.5,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -859,6 +921,7 @@ class _TopBar extends StatelessWidget {
         // Marka: K1 "Mum Mühür" — koyu temada krem varyant (petrol mühür
         // koyu zeminde kayboluyordu), açık temada petrol varyant.
         SvgPicture.asset(
+          key: const Key('brandSeal'),
           Theme.of(context).brightness == Brightness.dark
               ? 'assets/brand/seal_cream.svg'
               : 'assets/brand/seal_petrol.svg',
@@ -1156,9 +1219,14 @@ class _TrustCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: colors.chipBg(DayBucket.green),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.chipBg(DayBucket.green)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.ringGreen.withValues(alpha: 0.4)),
+        boxShadow: colors.cardShadow,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1209,11 +1277,19 @@ class _SectionLabel extends StatelessWidget {
   final String text;
   final MuhurColors colors;
 
-  const _SectionLabel({required this.text, required this.colors});
+  /// Verilirse başlığın yanına küçük bir sayı rozeti eklenir (ör.
+  /// "TÜM ÜRÜNLER [2]") — `null` ise rozet gösterilmez.
+  final int? badgeCount;
+
+  const _SectionLabel({
+    required this.text,
+    required this.colors,
+    this.badgeCount,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Text(
+    final label = Text(
       text,
       style: TextStyle(
         color: colors.sectionLabel,
@@ -1221,6 +1297,31 @@ class _SectionLabel extends StatelessWidget {
         fontWeight: FontWeight.bold,
         letterSpacing: 0.8,
       ),
+    );
+    final badgeCount = this.badgeCount;
+    if (badgeCount == null) return label;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        label,
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+          decoration: BoxDecoration(
+            color: colors.iconBoxBg,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(
+            '$badgeCount',
+            style: TextStyle(
+              color: colors.sectionLabel,
+              fontSize: 10.5,
+              fontWeight: FontWeight.bold,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1317,9 +1418,14 @@ class _ProductRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: BorderRadius.circular(12),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: colors.cardGradient,
+          ),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: colors.cardBorder),
+          boxShadow: colors.cardShadow,
         ),
         child: Row(
           children: [
@@ -1328,7 +1434,11 @@ class _ProductRow extends StatelessWidget {
               height: 34,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: colors.categoryBg(product.categoryId),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: colors.categoryGradient(product.categoryId),
+                ),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
@@ -1353,11 +1463,21 @@ class _ProductRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    '${displayStoreName(product.store)} · $priceText',
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      color: colors.sectionLabel,
+                  Text.rich(
+                    TextSpan(
+                      text: '${displayStoreName(product.store)} · ',
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        color: colors.sectionLabel,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: priceText,
+                          style: const TextStyle(
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1432,6 +1552,144 @@ class _NavButton extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Kasa'nın ekle butonu — amber degrade (üstte açık, altta koyu), üst iç
+/// parlaklık ve renkli gölge ile. Standart [FloatingActionButton] yalnız düz
+/// zemin renginin desteklediği için gölgeyi kendisi çizmez — dış [Container]
+/// glow'u, iç dairesel gradyan da üstte açık/altta koyu geçişi sağlar.
+class _SealFab extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _SealFab({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final iconColor = isDark ? AppPalette.inkDark : AppPalette.ink;
+
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: AppPalette.accent.withValues(alpha: isDark ? 0.5 : 0.38),
+            blurRadius: 18,
+            spreadRadius: 1,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Material(
+        shape: const CircleBorder(),
+        color: Colors.transparent,
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: ClipOval(
+            child: DecoratedBox(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFFFAC878), AppPalette.accent],
+                ),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Üst iç parlaklık.
+                  Positioned(
+                    top: 6,
+                    child: Container(
+                      width: 26,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(6),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.4),
+                            Colors.white.withValues(alpha: 0),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.add, color: iconColor),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Liste satırını [index] * 40ms gecikmeyle fade + 8px yukarı kayma ile
+/// açığa çıkarır — yalnız ilk [staggeredListEntranceLimit] satırda kullanılır
+/// (bkz. çağıran taraf). `disableAnimations` açıkken gecikme/animasyon hiç
+/// çalışmaz, satır anında son karesinde belirir.
+class _StaggeredListItem extends StatefulWidget {
+  final int index;
+  final Widget child;
+
+  const _StaggeredListItem({required this.index, required this.child});
+
+  @override
+  State<_StaggeredListItem> createState() => _StaggeredListItemState();
+}
+
+class _StaggeredListItemState extends State<_StaggeredListItem>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  );
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeOut,
+  );
+  bool _scheduled = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_scheduled) return;
+    _scheduled = true;
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.value = 1;
+      return;
+    }
+    Future.delayed(Duration(milliseconds: 40 * widget.index), () {
+      if (mounted) _controller.forward();
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _fade,
+      builder: (context, child) => Opacity(
+        opacity: _fade.value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - _fade.value) * 8),
+          child: child,
+        ),
+      ),
+      child: widget.child,
     );
   }
 }

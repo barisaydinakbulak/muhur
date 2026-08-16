@@ -129,7 +129,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.textContaining('sınırsız için Pro'), findsNothing);
       expect(find.text('12/15'), findsOneWidget);

@@ -16,7 +16,7 @@ import 'support/fake_auth_service.dart';
 /// asset ile render edildiğini doğrular: açık temada petrol, koyu temada
 /// krem varyant (petrol mühür koyu zeminde görünmüyordu).
 void _expectSealMark(WidgetTester tester, {bool dark = false}) {
-  final svgFinder = find.byType(SvgPicture);
+  final svgFinder = find.byKey(const Key('brandSeal'));
   expect(svgFinder, findsOneWidget);
   final svg = tester.widget<SvgPicture>(svgFinder);
   final loader = svg.bytesLoader;
@@ -129,13 +129,14 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(
       find.text('2 ürünün garantisi 30 gün içinde bitiyor'),
       findsOneWidget,
     );
-    expect(find.text('TÜM ÜRÜNLER · 3'), findsOneWidget);
+    expect(find.text('TÜM ÜRÜNLER'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
     expect(find.text('10 gün'), findsOneWidget);
     expect(find.text('25 gün'), findsOneWidget);
     expect(find.text('200 gün'), findsOneWidget);
@@ -162,7 +163,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
+      await tester.pumpAndSettle();
 
       expect(find.textContaining('bitiyor'), findsNothing);
       expect(find.text('YAKLAŞAN GARANTİLER'), findsNothing);
@@ -212,7 +213,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     // ₺32.499 hem ürün satırında hem de hero kartın toplam değerinde
     // (tek ürün olduğu için ikisi eşit) görünür — ikisi de TR formatlı.
@@ -237,7 +238,8 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('TÜM ÜRÜNLER · 0'), findsOneWidget);
+    expect(find.text('TÜM ÜRÜNLER'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
     expect(find.text('Kasanız henüz boş'), findsOneWidget);
     _expectSealMark(tester);
   });
@@ -302,11 +304,50 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
     expect(find.text('Mühür'), findsOneWidget);
-    expect(find.textContaining('TÜM ÜRÜNLER ·'), findsOneWidget);
+    expect(find.textContaining('TÜM ÜRÜNLER'), findsOneWidget);
     _expectSealMark(tester, dark: true);
   });
+
+  testWidgets(
+    'disableAnimations açıkken kademeli liste girişi atlanır — ürün satırı '
+    'ilk karede tam opak görünür (gecikme/animasyon yok)',
+    (tester) async {
+      final products = [
+        _product(id: 'p1', name: 'Test Ürün', remainingDays: 200, warrantyMonths: 12),
+      ];
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: HomeScreen(
+              repository: _FakeRepository(products),
+              authService: fakeAuthService(),
+            ),
+          ),
+        ),
+      );
+      // Tek pump — disableAnimations açıkken gecikme/animasyon olmadığı için
+      // satır ilk karede tam görünür olmalı.
+      await tester.pump();
+
+      final opacity = tester.widget<Opacity>(
+        find
+            .ancestor(
+              of: find.text('Test Ürün'),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(opacity.opacity, 1.0);
+    },
+  );
 }

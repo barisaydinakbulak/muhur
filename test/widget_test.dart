@@ -61,10 +61,10 @@ void main() {
         ),
       ),
     );
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     expect(find.text('Mühür'), findsOneWidget);
-    expect(find.textContaining('TÜM ÜRÜNLER ·'), findsOneWidget);
+    expect(find.textContaining('TÜM ÜRÜNLER'), findsOneWidget);
     expect(find.text('Kasa'), findsOneWidget);
     expect(find.text('Profil'), findsOneWidget);
   });

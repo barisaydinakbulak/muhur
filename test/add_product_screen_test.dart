@@ -106,6 +106,76 @@ void main() {
     expect(repository.added.single.warrantyMonths, 24);
   });
 
+  testWidgets(
+    'Kaydedince mühür damgası overlay\'i kısaca görünür sonra kaybolur, '
+    'ekran ondan SONRA kapanır',
+    (tester) async {
+      final repository = _FakeRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: Navigator(
+            onGenerateRoute: (settings) => MaterialPageRoute(
+              builder: (_) => AddProductScreen(repository: repository),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'Ürün');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Mağaza');
+      await tester.enterText(find.byType(TextFormField).at(2), '100');
+
+      await tester.tap(find.text('Kasaya ekle'));
+      await tester.pump(); // repository.addProduct tamamlanır.
+      await tester.pump(); // overlay eklenir.
+
+      expect(find.byKey(const Key('sealStampOverlaySvg')), findsOneWidget);
+      // Ekran overlay bitmeden kapanmamış olmalı.
+      expect(find.byType(AddProductScreen), findsOneWidget);
+
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('sealStampOverlaySvg')), findsNothing);
+      expect(repository.added, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'Toplu akış içindeyken (showSkipButton) kaydetme kendi damgasını '
+    'göstermez — akış sonunda tek seferlik gösterim home_screen\'de',
+    (tester) async {
+      final repository = _FakeRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: AddProductScreen(
+            repository: repository,
+            showSkipButton: true,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextFormField).at(0), 'Ürün');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Mağaza');
+      await tester.enterText(find.byType(TextFormField).at(2), '100');
+
+      await tester.tap(find.text('Kasaya ekle'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byKey(const Key('sealStampOverlaySvg')), findsNothing);
+    },
+  );
+
   testWidgets('Repository hata atarsa form açık kalır ve hata gösterilir', (
     tester,
   ) async {

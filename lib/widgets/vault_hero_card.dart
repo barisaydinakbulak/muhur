@@ -43,31 +43,120 @@ class VaultHeroCard extends StatelessWidget {
       0,
       (sum, p) => sum + p.amountValue,
     );
-    final priceText = NumberFormat.currency(
-      locale: 'tr_TR',
-      symbol: '₺',
-      decimalDigits: 0,
-    ).format(totalValue);
     final isNearLimit =
         products.length >= PlanService.nearLimitWarningThreshold;
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppPalette.heroBackgroundTop,
-            AppPalette.heroBackgroundBottom,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: colors.isDark ? 0.32 : 0.14),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Stack(
+          children: [
+            // Petrol degrade zemin.
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      AppPalette.heroBackgroundTop,
+                      AppPalette.heroBackgroundBottom,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Sağ-üst köşeden radyal ışıma.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment.topRight,
+                      radius: 1.1,
+                      colors: [colors.heroGlow, Colors.transparent],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Üst kenara ince iç ışık çizgisi.
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: SizedBox(
+                  height: 1,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Color(0x33FFFFFF),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: _HeroContent(
+                colors: colors,
+                l10n: l10n,
+                nearest: nearest,
+                products: products,
+                totalValue: totalValue,
+                isNearLimit: isNearLimit,
+                onBadgeTap: onBadgeTap,
+              ),
+            ),
           ],
         ),
-        borderRadius: BorderRadius.circular(18),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
+    );
+  }
+}
+
+class _HeroContent extends StatelessWidget {
+  final MuhurColors colors;
+  final AppLocalizations l10n;
+  final Product? nearest;
+  final List<Product> products;
+  final double totalValue;
+  final bool isNearLimit;
+  final VoidCallback onBadgeTap;
+
+  const _HeroContent({
+    required this.colors,
+    required this.l10n,
+    required this.nearest,
+    required this.products,
+    required this.totalValue,
+    required this.isNearLimit,
+    required this.onBadgeTap,
+  });
+
+  static String _formatValue(double value) => NumberFormat.currency(
+    locale: 'tr_TR',
+    symbol: '₺',
+    decimalDigits: 0,
+  ).format(value);
+
+  @override
+  Widget build(BuildContext context) {
+    final nearest = this.nearest;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
           if (nearest != null)
             WarrantyRing(
               remainingDays: nearest.remainingWarrantyDays,
@@ -100,17 +189,7 @@ class VaultHeroCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  priceText,
-                  style: const TextStyle(
-                    color: AppPalette.heroInk,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    height: 1.1,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                _HeroValueCounter(value: totalValue),
                 if (nearest != null) ...[
                   const SizedBox(height: 4),
                   Text(
@@ -159,6 +238,47 @@ class VaultHeroCard extends StatelessWidget {
             ),
           ),
         ],
+      );
+  }
+}
+
+/// Hero kartındaki toplam değer — açılışta 0'dan hedef değere 700ms'de
+/// zıplamasız (tabular rakam) sayar. `disableAnimations` açıkken anında son
+/// kare gösterilir.
+class _HeroValueCounter extends StatelessWidget {
+  final double value;
+
+  const _HeroValueCounter({required this.value});
+
+  static const _style = TextStyle(
+    color: AppPalette.heroInk,
+    fontSize: 23,
+    fontWeight: FontWeight.w800,
+    height: 1.1,
+    letterSpacing: -0.4,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.of(context).disableAnimations) {
+      return Text(
+        _HeroContent._formatValue(value),
+        style: _style,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(value),
+      tween: Tween(begin: 0, end: value),
+      duration: const Duration(milliseconds: 700),
+      curve: Curves.easeOutCubic,
+      builder: (context, animatedValue, _) => Text(
+        _HeroContent._formatValue(animatedValue),
+        style: _style,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }
