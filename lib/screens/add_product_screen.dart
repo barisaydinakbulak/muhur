@@ -37,6 +37,16 @@ class AddProductScreen extends StatefulWidget {
   /// e-posta akıllı işleme).
   final bool documentMissing;
 
+  /// `true` ise (toplu tarama art arda onay akışında) kaydet butonunun
+  /// üstünde bir "Atla" bağlantısı gösterilir — bu belge kaydedilmeden
+  /// geçilir. [onSkip] varsa (Storage'daki dosyayı silmek gibi) çağrılır,
+  /// sonra ekran `pop(false)` ile kapanır.
+  final bool showSkipButton;
+
+  /// "Atla" seçildiğinde çağrılır — çağıran taraf yüklenen belgeyi Storage'dan
+  /// siler. `null` ise atlama yalnız ekranı kapatır.
+  final VoidCallback? onSkip;
+
   /// Mevcut kullanıcının uid'i — ürün kaydedildikten sonra bildirim izni
   /// akışını tetiklemek için kullanılır. `null` ise (oturum yoksa) akış
   /// atlanır.
@@ -58,6 +68,8 @@ class AddProductScreen extends StatefulWidget {
     this.receiptMimeType,
     this.previewImageBytes,
     this.documentMissing = false,
+    this.showSkipButton = false,
+    this.onSkip,
     this.uid,
     this.notificationService,
     this.analyticsService,
@@ -280,6 +292,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
         ),
       );
     }
+  }
+
+  void _skip() {
+    widget.onSkip?.call();
+    Navigator.of(context).pop(false);
   }
 
   /// "Sonuç hatalı mıydı?" bağlantısı — geri bildirim ekranını kategori
@@ -533,32 +550,50 @@ class _AddProductScreenState extends State<AddProductScreen> {
       ),
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton(
-            onPressed: _saving ? null : _submit,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppPalette.primary,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.showSkipButton) ...[
+              TextButton(
+                onPressed: _saving ? null : _skip,
+                child: Text(
+                  l10n.batchSkipButton,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: colors.sectionLabel,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                onPressed: _saving ? null : _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppPalette.primary,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: _saving
+                    ? const SizedBox(
+                        width: 22,
+                        height: 22,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.4,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        l10n.addToVaultButton,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
               ),
             ),
-            child: _saving
-                ? const SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.4,
-                      color: Colors.white,
-                    ),
-                  )
-                : Text(
-                    l10n.addToVaultButton,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-          ),
+          ],
         ),
       ),
     );

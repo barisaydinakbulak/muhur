@@ -13,15 +13,21 @@ import '../theme/app_theme.dart';
 ///
 /// [trigger]: ekranın nereden açıldığı — analytics `pro_screen_shown`
 /// olayına gider (ör. "limit"/"profile").
+///
+/// [infoMessage] verilirse (ör. toplu tarama akışında "3 belge işlendi, 4
+/// tanesi için limit doldu") üstte, kapatma butonunun altında bir bilgi
+/// şeridi olarak gösterilir.
 Future<void> showProScreen(
   BuildContext context, {
   String? uid,
   String trigger = 'unknown',
+  String? infoMessage,
 }) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) => ProScreen(uid: uid, trigger: trigger),
+      builder: (_) =>
+          ProScreen(uid: uid, trigger: trigger, infoMessage: infoMessage),
     ),
   );
 }
@@ -42,6 +48,10 @@ class ProScreen extends StatefulWidget {
   /// Ekranın açılış nedeni — `pro_screen_shown` analytics olayına gider.
   final String trigger;
 
+  /// Verilirse üstte bir bilgi şeridi olarak gösterilir (ör. toplu tarama
+  /// akışındaki limit dolma bilgisi).
+  final String? infoMessage;
+
   /// Testler için enjekte edilebilir; verilmezse [PlanService.recordProInterest]
   /// üzerinden gerçek Firestore'a yazar.
   final Future<void> Function(String uid)? recordInterest;
@@ -54,6 +64,7 @@ class ProScreen extends StatefulWidget {
     super.key,
     this.uid,
     this.trigger = 'unknown',
+    this.infoMessage,
     this.recordInterest,
     this.analyticsService,
   });
@@ -116,6 +127,35 @@ class _ProScreenState extends State<ProScreen> {
                   icon: const Icon(Icons.close, color: AppPalette.proInk),
                 ),
               ),
+              if (widget.infoMessage != null) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                  child: Container(
+                    key: const Key('proInfoMessage'),
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.24),
+                      ),
+                    ),
+                    child: Text(
+                      widget.infoMessage!,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppPalette.proInk,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ),
+              ],
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),

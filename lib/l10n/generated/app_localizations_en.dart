@@ -99,10 +99,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'I can\'t read this file type. Try sharing a PDF or an image.';
 
   @override
-  String get shareMultipleFilesWarning =>
-      'I can only process one document at a time — took the first one.';
-
-  @override
   String get addedToVault => 'Added to your vault';
 
   @override
@@ -114,11 +110,78 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get receiptScanningInProgress => 'Reading your receipt...';
-
-  @override
   String receiptScanFailed(String error) {
     return 'Couldn\'t read the receipt: $error';
+  }
+
+  @override
+  String batchScanProgressTitle(int done, int total) {
+    return '$done/$total processing';
+  }
+
+  @override
+  String get batchScanCancelButton => 'Cancel';
+
+  @override
+  String get batchScanCancellingLabel => 'Cancelling…';
+
+  @override
+  String get batchStatusQueued => 'Queued';
+
+  @override
+  String get batchStatusProcessing => 'Processing…';
+
+  @override
+  String get batchStatusSuccess => 'Read';
+
+  @override
+  String batchStatusSuccessWithStore(String store) {
+    return '$store receipt read';
+  }
+
+  @override
+  String get batchStatusError => 'Couldn\'t be read';
+
+  @override
+  String get batchStatusLimitSkipped => 'Limit reached, not processed';
+
+  @override
+  String get batchStatusCancelled => 'Cancelled';
+
+  @override
+  String get batchSkipButton => 'Skip';
+
+  @override
+  String batchLimitInfoMessage(int processed, int skipped) {
+    return '$processed documents processed, $skipped hit the limit';
+  }
+
+  @override
+  String batchSummarySnackbar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items added to your vault',
+      one: '$count item added to your vault',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String batchSummaryWithErrorsSnackbar(int count, int failed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items added to your vault',
+      one: '$count item added to your vault',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed documents couldn\'t be read',
+      one: '$failed document couldn\'t be read',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override

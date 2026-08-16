@@ -99,10 +99,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu dosya türünü okuyamıyorum. PDF ya da görsel paylaşabilirsiniz.';
 
   @override
-  String get shareMultipleFilesWarning =>
-      'Şimdilik tek belge işleyebiliyorum — ilkini aldım.';
-
-  @override
   String get addedToVault => 'Kasaya eklendi';
 
   @override
@@ -114,11 +110,78 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get receiptScanningInProgress => 'Fatura okunuyor...';
-
-  @override
   String receiptScanFailed(String error) {
     return 'Fatura okunamadı: $error';
+  }
+
+  @override
+  String batchScanProgressTitle(int done, int total) {
+    return '$done/$total işleniyor';
+  }
+
+  @override
+  String get batchScanCancelButton => 'İptal';
+
+  @override
+  String get batchScanCancellingLabel => 'İptal ediliyor…';
+
+  @override
+  String get batchStatusQueued => 'Sırada';
+
+  @override
+  String get batchStatusProcessing => 'İşleniyor…';
+
+  @override
+  String get batchStatusSuccess => 'Okundu';
+
+  @override
+  String batchStatusSuccessWithStore(String store) {
+    return '$store faturası okundu';
+  }
+
+  @override
+  String get batchStatusError => 'Okunamadı';
+
+  @override
+  String get batchStatusLimitSkipped => 'Limit doldu, işlenmedi';
+
+  @override
+  String get batchStatusCancelled => 'İptal edildi';
+
+  @override
+  String get batchSkipButton => 'Atla';
+
+  @override
+  String batchLimitInfoMessage(int processed, int skipped) {
+    return '$processed belge işlendi, $skipped tanesi için limit doldu';
+  }
+
+  @override
+  String batchSummarySnackbar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ürün kasana eklendi',
+      one: '$count ürün kasana eklendi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String batchSummaryWithErrorsSnackbar(int count, int failed) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ürün kasana eklendi',
+      one: '$count ürün kasana eklendi',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      failed,
+      locale: localeName,
+      other: '$failed belge okunamadı',
+      one: '$failed belge okunamadı',
+    );
+    return '$_temp0, $_temp1';
   }
 
   @override

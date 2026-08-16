@@ -254,12 +254,6 @@ abstract class AppLocalizations {
   /// **'Bu dosya türünü okuyamıyorum. PDF ya da görsel paylaşabilirsiniz.'**
   String get shareUnsupportedFile;
 
-  /// No description provided for @shareMultipleFilesWarning.
-  ///
-  /// In tr, this message translates to:
-  /// **'Şimdilik tek belge işleyebiliyorum — ilkini aldım.'**
-  String get shareMultipleFilesWarning;
-
   /// No description provided for @addedToVault.
   ///
   /// In tr, this message translates to:
@@ -278,17 +272,95 @@ abstract class AppLocalizations {
   /// **'Dosya seçilemedi: {error}'**
   String fileSelectFailed(String error);
 
-  /// No description provided for @receiptScanningInProgress.
-  ///
-  /// In tr, this message translates to:
-  /// **'Fatura okunuyor...'**
-  String get receiptScanningInProgress;
-
   /// No description provided for @receiptScanFailed.
   ///
   /// In tr, this message translates to:
   /// **'Fatura okunamadı: {error}'**
   String receiptScanFailed(String error);
+
+  /// No description provided for @batchScanProgressTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'{done}/{total} işleniyor'**
+  String batchScanProgressTitle(int done, int total);
+
+  /// No description provided for @batchScanCancelButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'İptal'**
+  String get batchScanCancelButton;
+
+  /// No description provided for @batchScanCancellingLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'İptal ediliyor…'**
+  String get batchScanCancellingLabel;
+
+  /// No description provided for @batchStatusQueued.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırada'**
+  String get batchStatusQueued;
+
+  /// No description provided for @batchStatusProcessing.
+  ///
+  /// In tr, this message translates to:
+  /// **'İşleniyor…'**
+  String get batchStatusProcessing;
+
+  /// No description provided for @batchStatusSuccess.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okundu'**
+  String get batchStatusSuccess;
+
+  /// No description provided for @batchStatusSuccessWithStore.
+  ///
+  /// In tr, this message translates to:
+  /// **'{store} faturası okundu'**
+  String batchStatusSuccessWithStore(String store);
+
+  /// No description provided for @batchStatusError.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okunamadı'**
+  String get batchStatusError;
+
+  /// No description provided for @batchStatusLimitSkipped.
+  ///
+  /// In tr, this message translates to:
+  /// **'Limit doldu, işlenmedi'**
+  String get batchStatusLimitSkipped;
+
+  /// No description provided for @batchStatusCancelled.
+  ///
+  /// In tr, this message translates to:
+  /// **'İptal edildi'**
+  String get batchStatusCancelled;
+
+  /// No description provided for @batchSkipButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Atla'**
+  String get batchSkipButton;
+
+  /// No description provided for @batchLimitInfoMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'{processed} belge işlendi, {skipped} tanesi için limit doldu'**
+  String batchLimitInfoMessage(int processed, int skipped);
+
+  /// No description provided for @batchSummarySnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, one {{count} ürün kasana eklendi} other {{count} ürün kasana eklendi}}'**
+  String batchSummarySnackbar(int count);
+
+  /// No description provided for @batchSummaryWithErrorsSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, one {{count} ürün kasana eklendi} other {{count} ürün kasana eklendi}}, {failed, plural, one {{failed} belge okunamadı} other {{failed} belge okunamadı}}'**
+  String batchSummaryWithErrorsSnackbar(int count, int failed);
 
   /// No description provided for @emptyVaultTitle.
   ///

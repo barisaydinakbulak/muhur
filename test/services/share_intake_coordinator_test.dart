@@ -18,7 +18,7 @@ class _FakeShareIntentService implements ShareIntentService {
 }
 
 const _pdf = ShareIntentResult(
-  file: SharedFile(path: '/tmp/fatura.pdf', mimeType: 'application/pdf'),
+  files: [SharedFile(path: '/tmp/fatura.pdf', mimeType: 'application/pdf')],
 );
 
 void main() {
@@ -89,7 +89,7 @@ void main() {
       fake.emit(_pdf);
       await Future<void>.delayed(Duration.zero);
       const second = ShareIntentResult(
-        file: SharedFile(path: '/tmp/ikinci.jpg', mimeType: 'image/jpeg'),
+        files: [SharedFile(path: '/tmp/ikinci.jpg', mimeType: 'image/jpeg')],
       );
       fake.emit(second);
       await Future<void>.delayed(Duration.zero);

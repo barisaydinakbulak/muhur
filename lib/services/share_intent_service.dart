@@ -23,20 +23,20 @@ class SharedFile {
 /// Bir paylaşım olayının (uygulama kapalıyken gelen "initial" ya da açıkken
 /// gelen "stream") yorumlanmış hali.
 class ShareIntentResult {
-  /// Desteklenen türde (PDF/görsel) bir dosya geldiyse dolu.
-  final SharedFile? file;
+  /// Desteklenen türdeki (PDF/görsel) dosyalar — sırayla, hepsi kuyruğa
+  /// alınmak üzere. Paylaşımda desteklenmeyen türde dosyalar da varsa
+  /// sessizce elenir; hiç desteklenen dosya yoksa boş kalır ([unsupported]
+  /// `true` olur).
+  final List<SharedFile> files;
 
-  /// Paylaşımda birden fazla dosya vardı, yalnız ilki [file] olarak alındı.
-  final bool wasMultiple;
-
-  /// Paylaşım geldi ama MIME türü desteklenmiyor (PDF/görsel değil).
+  /// Paylaşım geldi ama MIME türü desteklenmiyor (PDF/görsel değil) — hiç
+  /// desteklenen dosya bulunamadı.
   final bool unsupported;
 
-  const ShareIntentResult({
-    this.file,
-    this.wasMultiple = false,
-    this.unsupported = false,
-  });
+  const ShareIntentResult({this.files = const [], this.unsupported = false});
+
+  /// Geriye dönük kolaylık: ilk dosya (varsa).
+  SharedFile? get file => files.isEmpty ? null : files.first;
 }
 
 /// `application/pdf` ya da `image/*` dışındaki türler desteklenmez.
@@ -83,14 +83,12 @@ class _PluginShareIntentService implements ShareIntentService {
 
   ShareIntentResult? _toResult(List<SharedMediaFile> media) {
     if (media.isEmpty) return null;
-    final first = media.first;
-    final mimeType = first.mimeType;
-    if (!isSupportedShareMimeType(mimeType)) {
-      return const ShareIntentResult(unsupported: true);
-    }
-    return ShareIntentResult(
-      file: SharedFile(path: first.path, mimeType: mimeType!),
-      wasMultiple: media.length > 1,
-    );
+    final supported = [
+      for (final m in media)
+        if (isSupportedShareMimeType(m.mimeType))
+          SharedFile(path: m.path, mimeType: m.mimeType!),
+    ];
+    if (supported.isEmpty) return const ShareIntentResult(unsupported: true);
+    return ShareIntentResult(files: supported);
   }
 }

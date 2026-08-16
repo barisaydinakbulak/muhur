@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,6 +11,7 @@ import 'package:muhur/models/parsed_receipt.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/add_product_screen.dart';
 import 'package:muhur/screens/home_screen.dart';
+import 'package:muhur/services/notification_service.dart';
 import 'package:muhur/services/receipt_intake_controller.dart';
 import 'package:muhur/services/receipt_parser.dart';
 import 'package:muhur/services/receipt_uploader.dart';
@@ -18,11 +20,15 @@ import 'package:muhur/services/share_intent_service.dart';
 import '../support/fake_auth_service.dart';
 
 class _FakeRepository implements ProductRepository {
+  final List<Product> added = [];
+
   @override
   Stream<List<Product>> watchProducts() => Stream.value(const []);
 
   @override
-  Future<void> addProduct(Product product) async {}
+  Future<void> addProduct(Product product) async {
+    added.add(product);
+  }
 
   @override
   Future<void> deleteProduct(String id) async {}
@@ -35,6 +41,9 @@ class _FakeRepository implements ProductRepository {
 }
 
 class _FakeUploader implements ReceiptUploader {
+  int uploadCount = 0;
+  final List<String> deletedPaths = [];
+
   @override
   Future<String> uploadReceipt({
     required String uid,
@@ -43,8 +52,14 @@ class _FakeUploader implements ReceiptUploader {
     required String mimeType,
     void Function(double progress)? onProgress,
   }) async {
+    uploadCount++;
     onProgress?.call(1.0);
-    return 'users/u1/receipts/paylasim.$extension';
+    return 'users/u1/receipts/paylasim$uploadCount.$extension';
+  }
+
+  @override
+  Future<void> deleteReceipt(String storagePath) async {
+    deletedPaths.add(storagePath);
   }
 }
 
@@ -54,13 +69,15 @@ class _FakeParser implements ReceiptParser {
     required String storagePath,
     required String mimeType,
   }) async {
-    return const ParsedReceipt(
+    return ParsedReceipt(
       documentType: ReceiptDocumentType.receipt,
       store: 'E-posta mağazası',
-      product: ParsedReceiptProduct(name: 'Paylaşılan Fatura Ürünü'),
+      product: const ParsedReceiptProduct(name: 'Paylaşılan Fatura Ürünü'),
+      purchaseDate: DateTime(2026, 1, 15),
+      totalAmount: 499.9,
       category: 'electronics',
-      otherItems: [],
-      confidence: ParsedReceiptConfidence(
+      otherItems: const [],
+      confidence: const ParsedReceiptConfidence(
         store: 0.9,
         productName: 0.9,
         purchaseDate: 0.9,
@@ -71,11 +88,12 @@ class _FakeParser implements ReceiptParser {
   }
 }
 
-ReceiptIntakeController _fakeController() => ReceiptIntakeController(
-  uploader: _FakeUploader(),
-  parser: _FakeParser(),
-  compressImage: (file) async => file,
-);
+ReceiptIntakeController _fakeController({_FakeUploader? uploader}) =>
+    ReceiptIntakeController(
+      uploader: uploader ?? _FakeUploader(),
+      parser: _FakeParser(),
+      compressImage: (file) async => file,
+    );
 
 void main() {
   late Directory tempDir;
@@ -83,6 +101,20 @@ void main() {
   setUp(() {
     tempDir = Directory.systemTemp.createTempSync('home_screen_share_test');
   });
+
+  // AddProductScreen kaydedince uid varsa gerçek NotificationService'in ilk
+  // ürün bildirim izni diyaloğunu tetiklemesini önler (o akış ayrıca
+  // notification_service_test.dart / add_product_screen_test.dart'ta
+  // doğrulanıyor) — burada AI onay/atlama akışına odaklanıyoruz.
+  NotificationService fakeNotificationService() => NotificationService(
+    hasSavedFirstProduct: () async => true,
+    markFirstProductSaved: () async {},
+    hasAskedBefore: () async => true,
+    markAsked: () async {},
+    requestPermission: () async => AuthorizationStatus.authorized,
+    getToken: () async => 'token',
+    registerToken: (uid, token) async {},
+  );
 
   tearDown(() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
@@ -104,7 +136,7 @@ void main() {
             authService: fakeAuthService(),
             receiptIntakeController: _fakeController(),
             pendingShare: ShareIntentResult(
-              file: SharedFile(path: pdfPath, mimeType: 'application/pdf'),
+              files: [SharedFile(path: pdfPath, mimeType: 'application/pdf')],
             ),
           ),
         ),
@@ -140,7 +172,7 @@ void main() {
 
       controller.add(
         ShareIntentResult(
-          file: SharedFile(path: pdfPath, mimeType: 'application/pdf'),
+          files: [SharedFile(path: pdfPath, mimeType: 'application/pdf')],
         ),
       );
       await tester.pumpAndSettle();
@@ -181,12 +213,15 @@ void main() {
   });
 
   testWidgets(
-    'birden fazla dosya paylaşılırsa bilgi SnackBar\'ı gösterir ve yine de '
-    'ilk dosyayı işler',
+    'birden fazla dosya paylaşılırsa hepsi kuyruğa alınır ve art arda onay '
+    'ekranından geçirilir — kaydedilen sayı özet SnackBar\'ında görünür',
     (tester) async {
-      final pdfPath = '${tempDir.path}/fatura3.pdf';
-      File(pdfPath).writeAsBytesSync([1, 2, 3]);
+      final pdfPath1 = '${tempDir.path}/fatura3.pdf';
+      final pdfPath2 = '${tempDir.path}/fatura4.pdf';
+      File(pdfPath1).writeAsBytesSync([1, 2, 3]);
+      File(pdfPath2).writeAsBytesSync([4, 5, 6]);
       final controller = StreamController<ShareIntentResult>();
+      final uploader = _FakeUploader();
 
       await tester.pumpWidget(
         MuhurApp(
@@ -195,8 +230,9 @@ void main() {
             repository: _FakeRepository(),
             uid: 'u1',
             authService: fakeAuthService(),
-            receiptIntakeController: _fakeController(),
+            receiptIntakeController: _fakeController(uploader: uploader),
             shareEvents: controller.stream,
+            notificationService: fakeNotificationService(),
           ),
         ),
       );
@@ -204,19 +240,34 @@ void main() {
 
       controller.add(
         ShareIntentResult(
-          file: SharedFile(path: pdfPath, mimeType: 'application/pdf'),
-          wasMultiple: true,
+          files: [
+            SharedFile(path: pdfPath1, mimeType: 'application/pdf'),
+            SharedFile(path: pdfPath2, mimeType: 'application/pdf'),
+          ],
         ),
       );
-      await tester.pump();
-
-      expect(
-        find.textContaining('Şimdilik tek belge işleyebiliyorum'),
-        findsOneWidget,
-      );
-
       await tester.pumpAndSettle();
+
+      // Kuyruk bitti, ikisi de yüklendi — ilk belgenin onay ekranı açık.
+      expect(uploader.uploadCount, 2);
       expect(find.byType(AddProductScreen), findsOneWidget);
+      expect(find.text('Kasaya ekle'), findsOneWidget);
+      expect(find.text('Atla'), findsOneWidget);
+
+      // İlkini kaydet.
+      await tester.tap(find.text('Kasaya ekle'));
+      await tester.pumpAndSettle();
+
+      // Otomatik olarak ikinci belgenin onay ekranı açılır.
+      expect(find.byType(AddProductScreen), findsOneWidget);
+
+      // İkincisini atla — Storage'daki dosyası silinmeli.
+      await tester.tap(find.text('Atla'));
+      await tester.pumpAndSettle();
+
+      expect(uploader.deletedPaths, hasLength(1));
+      expect(find.byType(AddProductScreen), findsNothing);
+      expect(find.textContaining('1 ürün kasana eklendi'), findsOneWidget);
 
       await controller.close();
     },

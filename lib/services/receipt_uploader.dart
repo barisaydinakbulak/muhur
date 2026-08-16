@@ -16,6 +16,12 @@ abstract class ReceiptUploader {
     required String mimeType,
     void Function(double progress)? onProgress,
   });
+
+  /// Daha önce [uploadReceipt] ile yüklenmiş bir belgeyi siler — toplu
+  /// taramada kullanıcı bir belgeyi "Atla" ile geçtiğinde, kaydedilmeyecek
+  /// dosyanın Storage'da öksüz kalmaması için çağrılır. Silme başarısız
+  /// olursa (ör. zaten silinmiş) akışı bozmaz, hatayı yutar.
+  Future<void> deleteReceipt(String storagePath);
 }
 
 /// [mimeType]'a göre dosya uzantısı döner; bilinmeyen tiplerde `bin` kullanır.
@@ -73,5 +79,15 @@ class FirebaseReceiptUploader implements ReceiptUploader {
 
     await task;
     return path;
+  }
+
+  @override
+  Future<void> deleteReceipt(String storagePath) async {
+    try {
+      await _storage.ref(storagePath).delete();
+    } catch (_) {
+      // Silme başarısız olsa da (zaten silinmiş, ağ hatası vb.) akışı
+      // bozmaya değmez — dosya en kötü ihtimalle Storage'da öksüz kalır.
+    }
   }
 }

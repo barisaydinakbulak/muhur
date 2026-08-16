@@ -28,6 +28,13 @@ class _FakeUploader implements ReceiptUploader {
     onProgress?.call(1.0);
     return returnPath;
   }
+
+  String? deletedPath;
+
+  @override
+  Future<void> deleteReceipt(String storagePath) async {
+    deletedPath = storagePath;
+  }
 }
 
 class _FakeParser implements ReceiptParser {

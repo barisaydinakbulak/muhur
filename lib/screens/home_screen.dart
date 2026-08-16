@@ -17,6 +17,8 @@ import '../models/parsed_receipt.dart';
 import '../models/product.dart';
 import '../services/analytics_service.dart';
 import '../services/auth_service.dart';
+import '../services/batch_scan_queue_controller.dart';
+import '../services/notification_service.dart';
 import '../services/plan_service.dart';
 import '../services/receipt_intake_controller.dart';
 import '../services/receipt_parser.dart';
@@ -26,6 +28,7 @@ import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
 import '../utils/category_icon.dart';
 import '../utils/store_display.dart';
+import '../widgets/batch_scan_progress_dialog.dart';
 import '../widgets/guest_banner.dart';
 import '../widgets/vault_hero_card.dart';
 import '../widgets/warranty_ring.dart';
@@ -81,6 +84,12 @@ class HomeScreen extends StatefulWidget {
   /// üzerinden çalışan uygulama tembel oluşturulur.
   final AnalyticsService? analyticsService;
 
+  /// AI Onay ekranına ([AddProductScreen]) iletilir — kaydedince ilk ürün
+  /// bildirim izni akışını tetikler. Testler için enjekte edilebilir;
+  /// verilmezse gerçek Firebase Messaging/SharedPreferences üzerinden
+  /// çalışan uygulama tembel oluşturulur.
+  final NotificationService? notificationService;
+
   const HomeScreen({
     super.key,
     this.repository = const SampleProductRepository(),
@@ -91,6 +100,7 @@ class HomeScreen extends StatefulWidget {
     this.pendingShare,
     this.shareEvents,
     this.analyticsService,
+    this.notificationService,
   });
 
   @override
@@ -155,9 +165,10 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  /// Android/iOS "Paylaş" ile gelen bir dosyayı (varsa) mevcut AI tarama
-  /// hattına ([_scanAndReviewFile]) verir. Desteklenmeyen tür ve "birden
-  /// fazla dosyanın yalnız ilki alındı" bilgisi burada nazikçe bildirilir.
+  /// Android/iOS "Paylaş" ile gelen dosyaları (varsa, hepsini — birden fazla
+  /// desteklenen dosya paylaşıldıysa tümü kuyruğa alınır) mevcut toplu tarama
+  /// hattına ([_startBatchScan]) verir. Desteklenmeyen tür burada nazikçe
+  /// bildirilir.
   void _handleShareResult(ShareIntentResult result) async {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
@@ -167,17 +178,17 @@ class _HomeScreenState extends State<HomeScreen> {
       ).showSnackBar(SnackBar(content: Text(l10n.shareUnsupportedFile)));
       return;
     }
-    final file = result.file;
-    if (file == null) return;
-    if (result.wasMultiple) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.shareMultipleFilesWarning)));
-    }
+    if (result.files.isEmpty) return;
     if (!await _ensureCanAddProduct()) return;
     if (!mounted) return;
     unawaited(
-      _scanAndReviewFile(File(file.path), file.mimeType, source: 'share'),
+      _startBatchScan(
+        [
+          for (final shared in result.files)
+            BatchScanInput(file: File(shared.path), mimeType: shared.mimeType),
+        ],
+        source: 'share',
+      ),
     );
   }
 
@@ -249,6 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
           receiptStoragePath: item.receiptStoragePath,
           receiptMimeType: item.mimeType,
           documentMissing: item.documentMissing,
+          notificationService: widget.notificationService,
         ),
       ),
     );
@@ -261,9 +273,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// FAB'dan "kamera/galeri/PDF" seçimi — galeri ve PDF çoklu seçime izin
+  /// verir; kamera doğası gereği tek karedir. Sonuç, kaynağı ne olursa olsun
+  /// (1 ya da N dosya) tek bir kuyruğa ([_startBatchScan]) verilir —
+  /// KOPYALANMAZ.
   Future<void> _scanAndReview(ReceiptScanChoice choice) async {
     if (widget.uid == null) {
-      // Kamera/galeriyi hiç açmadan erken çık — [_scanAndReviewFile] da aynı
+      // Kamera/galeriyi hiç açmadan erken çık — [_startBatchScan] da aynı
       // kontrolü yapar, ama burada picker'ı gereksiz tetiklememek için önce
       // biz bakıyoruz.
       ScaffoldMessenger.of(context).showSnackBar(
@@ -272,34 +288,34 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    File file;
-    String mimeType;
-    Uint8List? previewBytes;
+    List<BatchScanInput> inputs;
 
     try {
       switch (choice) {
         case ReceiptScanChoice.camera:
-        case ReceiptScanChoice.gallery:
           final xfile = await ImagePicker().pickImage(
-            source: choice == ReceiptScanChoice.camera
-                ? ImageSource.camera
-                : ImageSource.gallery,
+            source: ImageSource.camera,
             imageQuality: 90,
           );
           if (xfile == null || !mounted) return;
-          file = File(xfile.path);
-          mimeType = _imageMimeTypeForPath(xfile.path);
-          previewBytes = await file.readAsBytes();
+          inputs = [await _imageInput(xfile)];
+          break;
+        case ReceiptScanChoice.gallery:
+          final xfiles = await ImagePicker().pickMultiImage(imageQuality: 90);
+          if (xfiles.isEmpty || !mounted) return;
+          inputs = [for (final xfile in xfiles) await _imageInput(xfile)];
           break;
         case ReceiptScanChoice.pdf:
-          final picked = await FilePicker.pickFile(
+          final picked = await FilePicker.pickFiles(
             type: FileType.custom,
             allowedExtensions: ['pdf'],
           );
-          final path = picked?.path;
-          if (path == null || !mounted) return;
-          file = File(path);
-          mimeType = 'application/pdf';
+          final paths = picked.map((f) => f.path).whereType<String>().toList();
+          if (paths.isEmpty || !mounted) return;
+          inputs = [
+            for (final path in paths)
+              BatchScanInput(file: File(path), mimeType: 'application/pdf'),
+          ];
           break;
         case ReceiptScanChoice.manual:
           return; // showReceiptScanSheet zaten manual'ı burada ayırıyor.
@@ -321,24 +337,33 @@ class _HomeScreenState extends State<HomeScreen> {
       ReceiptScanChoice.pdf => 'pdf',
       ReceiptScanChoice.manual => 'manual',
     };
-    await _scanAndReviewFile(
-      file,
-      mimeType,
-      previewBytes: previewBytes,
-      source: source,
+    await _startBatchScan(inputs, source: source);
+  }
+
+  Future<BatchScanInput> _imageInput(XFile xfile) async {
+    Uint8List? preview;
+    try {
+      preview = await File(xfile.path).readAsBytes();
+    } catch (_) {
+      // Önizleme okunamazsa akışı durdurmaya gerek yok.
+    }
+    return BatchScanInput(
+      file: File(xfile.path),
+      mimeType: _imageMimeTypeForPath(xfile.path),
+      previewBytes: preview,
     );
   }
 
-  /// Elde zaten bir dosya+MIME türü varken (kamera/galeri/PDF seçicisinden
-  /// ya da bir "Paylaş" olayından) AI tarama akışını yürütür: yükle →
-  /// parseReceipt → onay ekranı. FAB akışıyla ([_scanAndReview]) ve paylaşım
-  /// akışıyla ([_handleShareResult]) ortak — KOPYALANMAZ.
-  Future<void> _scanAndReviewFile(
-    File file,
-    String mimeType, {
-    Uint8List? previewBytes,
+  /// Seçilen (1 ya da N) belgeyi tek bir kuyrukta SIRAYLA (paralel DEĞİL)
+  /// yükler+ayrıştırır ([BatchScanQueueController]), ilerlemeyi tam ekran
+  /// olmayan bir panelde gösterir, sonra her başarılı belgeyi art arda AI
+  /// Onay ekranından geçirir. Kamera/galeri/PDF FAB akışıyla ([_scanAndReview])
+  /// ve paylaşım akışıyla ([_handleShareResult]) ortak — KOPYALANMAZ.
+  Future<void> _startBatchScan(
+    List<BatchScanInput> inputs, {
     required String source,
   }) async {
+    if (inputs.isEmpty || !mounted) return;
     final uid = widget.uid;
     if (uid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -347,70 +372,119 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    var preview = previewBytes;
-    if (preview == null && mimeType.startsWith('image/')) {
-      try {
-        preview = await file.readAsBytes();
-      } catch (_) {
-        // Önizleme okunamazsa akışı durdurmaya gerek yok.
-      }
-    }
+    // Kalan hak kuyruk başlarken BİR KEZ hesaplanır — Pro kullanıcı hiç
+    // sınırlanmaz, ücretsizde yalnız kalan kadarı işlenir (API maliyeti
+    // yaratmasın diye kalanlar hiç ağa gönderilmez).
+    final status = await _planService.watchStatus().first;
     if (!mounted) return;
+    final allowance = status.isPro
+        ? inputs.length
+        : (PlanService.freeProductLimit - status.activeProductCount).clamp(
+            0,
+            inputs.length,
+          );
 
     unawaited(_analytics.scanStarted(source: source));
 
-    final progress = ValueNotifier<double>(0);
+    final controller = BatchScanQueueController(
+      inputs: inputs,
+      intakeController: _intakeController,
+      uid: uid,
+      allowance: allowance,
+    );
+
     unawaited(
       showDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (_) => _UploadProgressDialog(progress: progress),
+        builder: (_) => BatchScanProgressDialog(controller: controller),
       ),
     );
 
-    try {
-      final intake = await _intakeController.processAndUpload(
+    await controller.run();
+
+    for (final item in controller.items) {
+      if (item.status == BatchScanItemStatus.success) {
+        final result = item.result!;
+        unawaited(
+          _analytics.scanSucceeded(
+            model: result.model,
+            lowConfidence: _isLowConfidence(result),
+          ),
+        );
+      } else if (item.status == BatchScanItemStatus.error) {
+        unawaited(
+          _analytics.scanFailed(reason: item.error.runtimeType.toString()),
+        );
+      }
+    }
+
+    if (!mounted) return;
+    Navigator.of(context).pop(); // İlerleme panelini kapat.
+
+    if (controller.limitSkippedCount > 0) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      await showProScreen(
+        context,
         uid: uid,
-        file: file,
-        mimeType: mimeType,
-        onUploadProgress: (p) => progress.value = p,
-      );
-      unawaited(
-        _analytics.scanSucceeded(
-          model: intake.result.model,
-          lowConfidence: _isLowConfidence(intake.result),
+        trigger: 'batch_limit',
+        infoMessage: l10n.batchLimitInfoMessage(
+          controller.successCount + controller.errorCount,
+          controller.limitSkippedCount,
         ),
       );
-      if (!mounted) return;
-      Navigator.of(context).pop(); // İlerleme diyaloğunu kapat.
+    }
 
+    if (!mounted) return;
+    final savedCount = await _reviewBatchItems(controller.successfulItems);
+
+    if (!mounted) return;
+    final errorCount = controller.errorCount;
+    if (savedCount == 0 && errorCount == 0) return;
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          errorCount > 0
+              ? l10n.batchSummaryWithErrorsSnackbar(savedCount, errorCount)
+              : l10n.batchSummarySnackbar(savedCount),
+        ),
+      ),
+    );
+  }
+
+  /// Başarıyla işlenmiş her belgeyi TEK TEK, mevcut AI Onay ekranından
+  /// ([AddProductScreen]) geçirir — biri kapanınca otomatik sıradaki açılır.
+  /// "Atla" seçilirse belge kaydedilmez ve yüklenen Storage dosyası silinir.
+  /// Döndürdüğü sayı: kullanıcının fiilen kaydettiği (atlamadığı) belge adedi.
+  Future<int> _reviewBatchItems(List<BatchScanItem> items) async {
+    var savedCount = 0;
+    for (final item in items) {
+      if (!mounted) break;
       final added = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
           builder: (_) => AddProductScreen(
             repository: widget.repository,
             uid: widget.uid,
-            aiResult: intake.result,
-            receiptStoragePath: intake.storagePath,
-            receiptMimeType: mimeType,
-            previewImageBytes: preview,
+            aiResult: item.result,
+            receiptStoragePath: item.storagePath,
+            receiptMimeType: item.input.mimeType,
+            previewImageBytes: item.input.previewBytes,
+            notificationService: widget.notificationService,
+            showSkipButton: true,
+            onSkip: () {
+              final path = item.storagePath;
+              if (path != null) {
+                unawaited(_intakeController.uploader.deleteReceipt(path));
+              }
+            },
           ),
         ),
       );
-      if (added == true && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context).addedToVault)),
-        );
-      }
-    } catch (e) {
-      unawaited(_analytics.scanFailed(reason: e.runtimeType.toString()));
-      if (!mounted) return;
-      Navigator.of(context).pop(); // İlerleme diyaloğunu kapat.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).receiptScanFailed('$e')),
-        ),
-      );
+      if (added == true) savedCount++;
     }
+    return savedCount;
   }
 
   /// Herhangi bir alan < 0.7 güvenle okunduysa `true` — `scan_succeeded`
@@ -495,36 +569,6 @@ String _imageMimeTypeForPath(String path) {
   if (lower.endsWith('.webp')) return 'image/webp';
   if (lower.endsWith('.gif')) return 'image/gif';
   return 'image/jpeg';
-}
-
-class _UploadProgressDialog extends StatelessWidget {
-  final ValueNotifier<double> progress;
-
-  const _UploadProgressDialog({required this.progress});
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ValueListenableBuilder<double>(
-              valueListenable: progress,
-              builder: (context, value, _) {
-                return CircularProgressIndicator(
-                  value: value > 0 ? value : null,
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            Text(AppLocalizations.of(context).receiptScanningInProgress),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _VaultBody extends StatefulWidget {
