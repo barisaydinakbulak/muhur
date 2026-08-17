@@ -41,11 +41,28 @@ Yol boyu çözülen iki tuzak (tekrarlarsa):
    okunur; kimlik verisi (ad/TCKN/adres/telefon) sunucuya ve AI'a ASLA gitmez, metinde yer tutucu kalır.
    Günlük 5 taslak kotası (her çağrı Sonnet). **DEPLOY EDİLDİ**, üretimde denendi — çıktı kalitesi iyi,
    tarih GG.AA.YYYY ve tutar TL biçimine düzeltildi (ham ISO/TRY basıyordu).
-6. 🔄 **Arayüz**: yetkili servis satırı + dilekçe ekranı (çalışıyor)
-7. Kalan: testci + denetci geçişi · AAB sürüm 4 · **periyodik bakım hatırlatıcıları ERTELENDİ**
-   (gece bitmedi; yarım/test edilmemiş özellik göndermemek için bilinçli karar — sabah yapılır)
-Kural: Play'e yükleme YOK, push YOK — sabah kullanıcıyla. (Fonksiyon deploy'ları yapıldı: additive,
-mevcut davranışı değiştirmiyor, henüz hiçbir istemci çağırmıyor.)
+6. ✅ **Arayüz**: yetkili servis satırı (eşleşmeyen markada web aramasına düşer) + dilekçe ekranı
+   (kimlik alanları cihazda kalır, hiç kaydedilmez; testte payload'ın yalnız
+   `{productId, faultDescription, remedy}` olduğu sabitlendi)
+7. ✅ **Periyodik bakım hatırlatıcıları**: ürüne opsiyonel bakım aralığı (6/12/24 ay) + "bakımı
+   bugün yaptırdım"; sunucu 7 gün kala ve gününde bildirir. Garanti akışına TEK SATIR dokunulmadı
+   (diff'te `computeScheduledNotifications`/`notificationContentFor` gövdeleri 0 satır değişik;
+   bakım kapalıyken hiçbir kayıt üretilmiyor; eski ürün kayıtları alan olmadan sorunsuz okunuyor).
+8. ✅ **Denetçi**: kritik/önemli bulgu YOK. Tek notu maliyet açığıydı → kota sayaçlarına istemci
+   yazması `firestore.rules`'ta kapatıldı (üretimde doğrulandı: ürün/bildirim/inbox 200, sayaçlar 403).
+   NOT: Firestore kuralları BİRLEŞİM mantığıyla çalışır — "deny" kuralı eklemek işe yaramaz,
+   geniş kuralın kendisi daraltılmalı.
+9. ✅ **Testçi**: 355 Flutter + 196 functions testi yeşil, release APK derleniyor. Bir gerçek hata
+   buldu: Doğrulama Kartı garantisi DOLMUŞ üründe "-365g" gösteriyordu (ikinci elin en tipik
+   senaryosu) → "Garanti sona erdi" yapıldı. **Cihaz duman testi YAPILAMADI** (telefon USB'de yoktu)
+   — sabah `adb install -r` ile tekrarlanmalı.
+
+## 📦 SABAH: hazır duran paket
+- **AAB sürüm kodu 4**: `~/Downloads/muhur-surum4.aab` (ve build/app/outputs/bundle/release/)
+- Sürüm notları: `store/play/tr/surum-notlari.txt` (485/500) · `store/play/en/release-notes.txt` (474/500)
+- Deploy EDİLDİ (üretimde): `deleteAccount`, `thhPetition`, `sendDueNotifications`, `onProductWritten`,
+  firestore kuralları, gizlilik politikası. E-posta ve tarama fonksiyonlarına dokunulmadı.
+- 19 commit push edildi (main).
 
 ## Kapalı test artıkları (görev #16) — kalanlar
 Karar: kullanıcı "kapalı teste çıkalım direkt" dedi; abonelik de test edilecek (görev #17), mağaza görselleri görev #18.
