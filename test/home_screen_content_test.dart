@@ -69,6 +69,9 @@ class _FakeRepository implements ProductRepository {
     required int? maintenanceIntervalMonths,
     required DateTime? lastMaintenanceAt,
   }) async {}
+
+  @override
+  Future<void> updateProduct(Product product) async {}
 }
 
 /// [remainingWarrantyDays] tam olarak [remainingDays] gün çıkacak şekilde bir

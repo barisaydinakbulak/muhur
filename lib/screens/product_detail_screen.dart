@@ -24,6 +24,7 @@ import '../utils/store_display.dart';
 import '../widgets/document_viewer_screen.dart';
 import '../widgets/verification_card.dart';
 import '../widgets/warranty_ring.dart';
+import 'edit_product_screen.dart';
 import 'service_directory_screen.dart';
 import 'thh_petition_screen.dart';
 
@@ -398,6 +399,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
+  /// AppBar'daki kalem ikonu — [EditProductScreen]'i push eder. Ekran
+  /// kaydedince güncellenmiş [Product] ile `pop` eder; burada [_product]
+  /// yerel kopyasına yazılır (belge ekleme/`_attachDocument` ile aynı desen)
+  /// — böylece bu ekran yeniden açılmadan güncel veriyi gösterir. İptal
+  /// (geri tuşu) `null` döner, hiçbir şey değişmez.
+  Future<void> _openEditScreen() async {
+    final result = await Navigator.of(context).push<Product>(
+      MaterialPageRoute(
+        builder: (_) =>
+            EditProductScreen(product: _product, repository: widget.repository),
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() => _product = result);
+  }
+
   /// "Doğrulama Kartı oluştur" — gizlilik seçenekleri + canlı önizleme
   /// içeren bottom sheet'i açar (bkz. [_VerificationCardSheet]).
   Future<void> _openVerificationCardSheet() {
@@ -436,7 +453,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final metaSuffix = ' · ${l10n.monthsSuffix(product.warrantyMonths)}';
 
     return Scaffold(
-      appBar: AppBar(title: Text(product.name)),
+      appBar: AppBar(
+        title: Text(product.name),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: l10n.editProductTooltip,
+            onPressed: _openEditScreen,
+          ),
+        ],
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),

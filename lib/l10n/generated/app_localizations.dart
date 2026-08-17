@@ -1058,6 +1058,48 @@ abstract class AppLocalizations {
   /// **'Belge eklenemedi: {error}'**
   String documentAttachFailed(String error);
 
+  /// No description provided for @editProductTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürün Düzenle'**
+  String get editProductTitle;
+
+  /// No description provided for @editProductTooltip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzenle'**
+  String get editProductTooltip;
+
+  /// No description provided for @editProductSaveButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydet'**
+  String get editProductSaveButton;
+
+  /// No description provided for @editProductFieldAmount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tutar *'**
+  String get editProductFieldAmount;
+
+  /// No description provided for @editProductFieldCurrency.
+  ///
+  /// In tr, this message translates to:
+  /// **'Para birimi'**
+  String get editProductFieldCurrency;
+
+  /// No description provided for @editProductValidationWarrantyInvalid.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geçerli bir garanti süresi girin (1-600 ay)'**
+  String get editProductValidationWarrantyInvalid;
+
+  /// No description provided for @editProductSavedSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürün güncellendi'**
+  String get editProductSavedSnackbar;
+
   /// No description provided for @scanCamera.
   ///
   /// In tr, this message translates to:

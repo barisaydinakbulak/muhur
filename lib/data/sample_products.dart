@@ -141,4 +141,7 @@ class SampleProductRepository implements ProductRepository {
     required int? maintenanceIntervalMonths,
     required DateTime? lastMaintenanceAt,
   }) async {}
+
+  @override
+  Future<void> updateProduct(Product product) async {}
 }

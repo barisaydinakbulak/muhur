@@ -215,6 +215,14 @@
   "documentAttachFailed": "Couldn't add document: {error}",
   "@documentAttachFailed": {"placeholders": {"error": {"type": "String"}}},
 
+  "editProductTitle": "Edit Product",
+  "editProductTooltip": "Edit",
+  "editProductSaveButton": "Save",
+  "editProductFieldAmount": "Amount *",
+  "editProductFieldCurrency": "Currency",
+  "editProductValidationWarrantyInvalid": "Enter a valid warranty length (1-600 months)",
+  "editProductSavedSnackbar": "Product updated",
+
   "scanCamera": "Scan receipt (camera)",
   "scanGallery": "Choose from gallery",
   "scanPdf": "Choose PDF",

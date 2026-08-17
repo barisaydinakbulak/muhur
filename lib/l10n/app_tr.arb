@@ -215,6 +215,14 @@
   "documentAttachFailed": "Belge eklenemedi: {error}",
   "@documentAttachFailed": {"placeholders": {"error": {"type": "String"}}},
 
+  "editProductTitle": "Ürün Düzenle",
+  "editProductTooltip": "Düzenle",
+  "editProductSaveButton": "Kaydet",
+  "editProductFieldAmount": "Tutar *",
+  "editProductFieldCurrency": "Para birimi",
+  "editProductValidationWarrantyInvalid": "Geçerli bir garanti süresi girin (1-600 ay)",
+  "editProductSavedSnackbar": "Ürün güncellendi",
+
   "scanCamera": "Fatura tara (kamera)",
   "scanGallery": "Galeriden seç",
   "scanPdf": "PDF seç",

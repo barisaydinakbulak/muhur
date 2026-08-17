@@ -638,6 +638,28 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get editProductTitle => 'Edit Product';
+
+  @override
+  String get editProductTooltip => 'Edit';
+
+  @override
+  String get editProductSaveButton => 'Save';
+
+  @override
+  String get editProductFieldAmount => 'Amount *';
+
+  @override
+  String get editProductFieldCurrency => 'Currency';
+
+  @override
+  String get editProductValidationWarrantyInvalid =>
+      'Enter a valid warranty length (1-600 months)';
+
+  @override
+  String get editProductSavedSnackbar => 'Product updated';
+
+  @override
   String get scanCamera => 'Scan receipt (camera)';
 
   @override

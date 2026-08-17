@@ -97,6 +97,15 @@ class _FakeRepository implements ProductRepository {
       ),
     );
   }
+
+  final List<Product> updatedProducts = [];
+  Object? updateErrorToThrow;
+
+  @override
+  Future<void> updateProduct(Product product) async {
+    if (updateErrorToThrow != null) throw updateErrorToThrow!;
+    updatedProducts.add(product);
+  }
 }
 
 class _FakeDocumentService implements ReceiptDocumentService {

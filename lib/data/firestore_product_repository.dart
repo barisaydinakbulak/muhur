@@ -69,4 +69,14 @@ class FirestoreProductRepository implements ProductRepository {
       'lastMaintenanceAt': lastMaintenanceAt?.toIso8601String(),
     });
   }
+
+  @override
+  Future<void> updateProduct(Product product) async {
+    // `addProduct` ile aynı desen: `.set()` belgeyi TAMAMEN üzerine yazar —
+    // kullanıcı bir alanı (ör. marka) boşalttıysa `.update()`'in aksine bu
+    // gerçekten silinir. `updatedAt` çağıranın verdiği değerden bağımsız
+    // burada tazelenir (bkz. ProductRepository.updateProduct dokümanı).
+    final refreshed = product.copyWith(updatedAt: DateTime.now());
+    await _collection.doc(product.id).set(refreshed.toMap());
+  }
 }

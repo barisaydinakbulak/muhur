@@ -61,6 +61,9 @@ class _FakeRepository implements ProductRepository {
     required int? maintenanceIntervalMonths,
     required DateTime? lastMaintenanceAt,
   }) async {}
+
+  @override
+  Future<void> updateProduct(Product product) async {}
 }
 
 class _CredentialFake extends AuthCredential {

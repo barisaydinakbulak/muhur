@@ -638,6 +638,28 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get editProductTitle => 'Ürün Düzenle';
+
+  @override
+  String get editProductTooltip => 'Düzenle';
+
+  @override
+  String get editProductSaveButton => 'Kaydet';
+
+  @override
+  String get editProductFieldAmount => 'Tutar *';
+
+  @override
+  String get editProductFieldCurrency => 'Para birimi';
+
+  @override
+  String get editProductValidationWarrantyInvalid =>
+      'Geçerli bir garanti süresi girin (1-600 ay)';
+
+  @override
+  String get editProductSavedSnackbar => 'Ürün güncellendi';
+
+  @override
   String get scanCamera => 'Fatura tara (kamera)';
 
   @override

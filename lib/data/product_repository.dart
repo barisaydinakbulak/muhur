@@ -37,4 +37,21 @@ abstract class ProductRepository {
     required int? maintenanceIntervalMonths,
     required DateTime? lastMaintenanceAt,
   });
+
+  /// Kayıtlı bir ürünün düzenlenebilir tüm alanlarını (ad, marka, model, seri
+  /// no, mağaza, kategori, satın alma tarihi, tutar, para birimi, garanti
+  /// süresi) [EditProductScreen] üzerinden günceller. [product.id] hangi
+  /// belgenin güncelleneceğini belirler; belge tamamen [product.toMap]() ile
+  /// üzerine yazılır (`addProduct` ile aynı desen), bu yüzden çağıran taraf
+  /// DEĞİŞMEYECEK alanları (ör. `receiptStoragePath`, `notificationPrefs`,
+  /// `maintenanceIntervalMonths`, `createdAt`) da eski değerleriyle geçmeli —
+  /// bkz. [Product.copyWith] YERİNE doğrudan `Product(...)` kurulumu
+  /// (nullable alanı temizlemek `copyWith`te mümkün değil, `x ?? this.x`
+  /// `null`ı "değiştirme" sayar). [product.updatedAt] çağıran tarafın verdiği
+  /// değerden bağımsız olarak uygulama tarafından TAZELENİR (bkz.
+  /// `FirestoreProductRepository.updateProduct`). Sunucudaki
+  /// `onProductWritten` trigger'ı (functions/src/productNotifications.ts) bu
+  /// yazmayı da yakalar ve TÜM zamanlanmış bildirimleri (garanti + bakım)
+  /// sıfırdan yeniden hesaplar.
+  Future<void> updateProduct(Product product);
 }
