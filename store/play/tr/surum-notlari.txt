@@ -1,7 +1,7 @@
 Bu sürümde:
 
-• Doğrulama Kartı — ürününü ikinci el satarken faturasını ve kalan garantisini tek görselle paylaş.
-• Yetkili servis kısayolu — markanın servis sayfasına ürün ekranından tek dokunuşla git.
-• Dilekçe taslağı — arızalı ürün için Tüketici Hakem Heyeti başvurunu yapay zeka yazsın; kimlik bilgilerin telefonundan çıkmaz.
+• Doğrulama Kartı — ikinci el satışta faturanı ve kalan garantini tek görselle paylaş.
+• Yetkili servis kısayolu — markanın servis sayfasına tek dokunuşla git.
+• Dilekçe taslağı — arızalı ürün için Tüketici Hakem Heyeti başvurunu yapay zeka yazsın; kimlik bilgilerin telefonda kalır.
 • Bildirimler artık sadece uyarmıyor, ne yapabileceğini de söylüyor.
 • Hesabını ve tüm verilerini uygulama içinden kalıcı silebilirsin.
