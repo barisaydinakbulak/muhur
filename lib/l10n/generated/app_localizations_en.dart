@@ -789,4 +789,113 @@ class AppLocalizationsEn extends AppLocalizations {
   String verificationCardColophon(String date) {
     return 'This card was generated from the invoice in the user\'s Mühür vault. Created: $date';
   }
+
+  @override
+  String get authorizedServiceSectionLabel => 'AUTHORIZED SERVICE';
+
+  @override
+  String authorizedServicePageLabel(String brand) {
+    return '$brand authorized service page';
+  }
+
+  @override
+  String authorizedServiceSearchLabel(String brand) {
+    return 'Search for $brand authorized service';
+  }
+
+  @override
+  String authorizedServiceCallLabel(String phone) {
+    return 'Call: $phone';
+  }
+
+  @override
+  String get authorizedServiceOpenFailed => 'Couldn\'t open that';
+
+  @override
+  String get thhCreatePetitionButton => 'Create THH petition draft';
+
+  @override
+  String get thhScreenTitle => 'THH Petition Draft';
+
+  @override
+  String get thhFaultSectionLabel => 'FAULT / COMPLAINT DESCRIPTION';
+
+  @override
+  String get thhFaultHint => 'Describe the problem you had with the product…';
+
+  @override
+  String get thhFaultRequired => 'Fault description is required';
+
+  @override
+  String get thhRemedySectionLabel => 'REQUESTED REMEDY';
+
+  @override
+  String get thhRemedyOnarim => 'Free repair';
+
+  @override
+  String get thhRemedyDegisim => 'Replacement with a flawless equivalent';
+
+  @override
+  String get thhRemedyIndirim => 'Price reduction';
+
+  @override
+  String get thhRemedyIade => 'Rescission of the contract';
+
+  @override
+  String get thhIdentitySectionLabel => 'APPLICANT INFORMATION';
+
+  @override
+  String get thhPrivacyNotice =>
+      'This information never leaves your phone — it\'s only written into the petition.';
+
+  @override
+  String get thhFieldAdSoyad => 'Full name';
+
+  @override
+  String get thhFieldTckn => 'National ID number';
+
+  @override
+  String get thhFieldAdres => 'Address';
+
+  @override
+  String get thhFieldTelefon => 'Phone';
+
+  @override
+  String get thhIdentityFieldRequired => 'This field is required';
+
+  @override
+  String get thhTcknInvalid => 'National ID number must be 11 digits';
+
+  @override
+  String get thhGenerateButton => 'Create draft';
+
+  @override
+  String get thhQuotaExceeded =>
+      'You can create at most 5 drafts a day. Try again tomorrow.';
+
+  @override
+  String thhProductIncomplete(String detail) {
+    return 'The product record is missing information ($detail). Edit the product and try again.';
+  }
+
+  @override
+  String thhGenerateFailedGeneric(String error) {
+    return 'Couldn\'t create the draft: $error';
+  }
+
+  @override
+  String get thhDisclaimerLabel => 'NOT LEGAL ADVICE';
+
+  @override
+  String get thhCourtWarningLabel => 'CONSUMER COURT WARNING';
+
+  @override
+  String get thhCourtWarningBody =>
+      'Your dispute amount is above the THH monetary limit — your case may need to go to Consumer Court instead.';
+
+  @override
+  String get thhDraftSectionLabel => 'PETITION DRAFT';
+
+  @override
+  String get thhInfoSectionLabel => 'HOW TO APPLY';
 }

@@ -1333,6 +1333,198 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Bu kart, kullanıcının Mühür kasasındaki faturadan üretilmiştir. Oluşturma: {date}'**
   String verificationCardColophon(String date);
+
+  /// No description provided for @authorizedServiceSectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'YETKİLİ SERVİS'**
+  String get authorizedServiceSectionLabel;
+
+  /// No description provided for @authorizedServicePageLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'{brand} yetkili servis sayfası'**
+  String authorizedServicePageLabel(String brand);
+
+  /// No description provided for @authorizedServiceSearchLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'{brand} yetkili servisini ara'**
+  String authorizedServiceSearchLabel(String brand);
+
+  /// No description provided for @authorizedServiceCallLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ara: {phone}'**
+  String authorizedServiceCallLabel(String phone);
+
+  /// No description provided for @authorizedServiceOpenFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açılamadı'**
+  String get authorizedServiceOpenFailed;
+
+  /// No description provided for @thhCreatePetitionButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'THH dilekçe taslağı oluştur'**
+  String get thhCreatePetitionButton;
+
+  /// No description provided for @thhScreenTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'THH Dilekçe Taslağı'**
+  String get thhScreenTitle;
+
+  /// No description provided for @thhFaultSectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'ARIZA / ŞİKAYET AÇIKLAMASI'**
+  String get thhFaultSectionLabel;
+
+  /// No description provided for @thhFaultHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Üründe yaşadığınız sorunu anlatın…'**
+  String get thhFaultHint;
+
+  /// No description provided for @thhFaultRequired.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arıza açıklaması gerekli'**
+  String get thhFaultRequired;
+
+  /// No description provided for @thhRemedySectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'TALEP EDİLEN SEÇİMLİK HAK'**
+  String get thhRemedySectionLabel;
+
+  /// No description provided for @thhRemedyOnarim.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ücretsiz onarım'**
+  String get thhRemedyOnarim;
+
+  /// No description provided for @thhRemedyDegisim.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayıpsız misli ile değiştirme'**
+  String get thhRemedyDegisim;
+
+  /// No description provided for @thhRemedyIndirim.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bedel indirimi'**
+  String get thhRemedyIndirim;
+
+  /// No description provided for @thhRemedyIade.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sözleşmeden dönme'**
+  String get thhRemedyIade;
+
+  /// No description provided for @thhIdentitySectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'BAŞVURU SAHİBİ BİLGİLERİ'**
+  String get thhIdentitySectionLabel;
+
+  /// No description provided for @thhPrivacyNotice.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu bilgiler telefonundan çıkmaz, yalnız dilekçeye yazılır.'**
+  String get thhPrivacyNotice;
+
+  /// No description provided for @thhFieldAdSoyad.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ad Soyad'**
+  String get thhFieldAdSoyad;
+
+  /// No description provided for @thhFieldTckn.
+  ///
+  /// In tr, this message translates to:
+  /// **'T.C. Kimlik No'**
+  String get thhFieldTckn;
+
+  /// No description provided for @thhFieldAdres.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adres'**
+  String get thhFieldAdres;
+
+  /// No description provided for @thhFieldTelefon.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefon'**
+  String get thhFieldTelefon;
+
+  /// No description provided for @thhIdentityFieldRequired.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu alan gerekli'**
+  String get thhIdentityFieldRequired;
+
+  /// No description provided for @thhTcknInvalid.
+  ///
+  /// In tr, this message translates to:
+  /// **'T.C. kimlik numarası 11 haneli olmalı'**
+  String get thhTcknInvalid;
+
+  /// No description provided for @thhGenerateButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Taslağı oluştur'**
+  String get thhGenerateButton;
+
+  /// No description provided for @thhQuotaExceeded.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günde en fazla 5 taslak oluşturabilirsin. Yarın tekrar dene.'**
+  String get thhQuotaExceeded;
+
+  /// No description provided for @thhProductIncomplete.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürün kaydında eksik bilgi var ({detail}). Ürünü düzenleyip tekrar dene.'**
+  String thhProductIncomplete(String detail);
+
+  /// No description provided for @thhGenerateFailedGeneric.
+  ///
+  /// In tr, this message translates to:
+  /// **'Taslak oluşturulamadı: {error}'**
+  String thhGenerateFailedGeneric(String error);
+
+  /// No description provided for @thhDisclaimerLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'HUKUKİ TAVSİYE DEĞİLDİR'**
+  String get thhDisclaimerLabel;
+
+  /// No description provided for @thhCourtWarningLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'TÜKETİCİ MAHKEMESİ UYARISI'**
+  String get thhCourtWarningLabel;
+
+  /// No description provided for @thhCourtWarningBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Uyuşmazlık tutarınız THH parasal sınırının üzerinde — başvurunuz Tüketici Mahkemesi\'ne yönlendirilebilir.'**
+  String get thhCourtWarningBody;
+
+  /// No description provided for @thhDraftSectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'DİLEKÇE TASLAĞI'**
+  String get thhDraftSectionLabel;
+
+  /// No description provided for @thhInfoSectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'BAŞVURU KANALLARI'**
+  String get thhInfoSectionLabel;
 }
 
 class _AppLocalizationsDelegate

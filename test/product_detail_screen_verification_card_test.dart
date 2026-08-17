@@ -272,7 +272,11 @@ void main() {
     '360dp genişlikte, 1.3x textScaler ve koyu temada giriş düğmesi taşma '
     'olmadan render edilir',
     (tester) async {
-      tester.view.physicalSize = const Size(360, 900);
+      // "Yetkili servis" satırı eklendiğinden liste uzadı (bu ürünün
+      // markası "Apple") — bkz. product_detail_screen_test.dart'taki AYNI
+      // gerekçe. Genişlik (360) taşma stresi için dar kalır, yükseklik
+      // cömertleştirilir.
+      tester.view.physicalSize = const Size(360, 1300);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -280,7 +284,7 @@ void main() {
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(
-            size: Size(360, 900),
+            size: Size(360, 1300),
             textScaler: TextScaler.linear(1.3),
           ),
           child: MaterialApp(

@@ -90,6 +90,7 @@ flutter:
   #   - images/a_dot_ham.jpeg
   assets:
     - assets/data/warranty_defaults.json
+    - assets/data/service_links.json
     - assets/brand/seal_petrol.svg
     - assets/brand/seal_cream.svg
 

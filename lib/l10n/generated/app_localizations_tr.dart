@@ -787,4 +787,113 @@ class AppLocalizationsTr extends AppLocalizations {
   String verificationCardColophon(String date) {
     return 'Bu kart, kullanıcının Mühür kasasındaki faturadan üretilmiştir. Oluşturma: $date';
   }
+
+  @override
+  String get authorizedServiceSectionLabel => 'YETKİLİ SERVİS';
+
+  @override
+  String authorizedServicePageLabel(String brand) {
+    return '$brand yetkili servis sayfası';
+  }
+
+  @override
+  String authorizedServiceSearchLabel(String brand) {
+    return '$brand yetkili servisini ara';
+  }
+
+  @override
+  String authorizedServiceCallLabel(String phone) {
+    return 'Ara: $phone';
+  }
+
+  @override
+  String get authorizedServiceOpenFailed => 'Açılamadı';
+
+  @override
+  String get thhCreatePetitionButton => 'THH dilekçe taslağı oluştur';
+
+  @override
+  String get thhScreenTitle => 'THH Dilekçe Taslağı';
+
+  @override
+  String get thhFaultSectionLabel => 'ARIZA / ŞİKAYET AÇIKLAMASI';
+
+  @override
+  String get thhFaultHint => 'Üründe yaşadığınız sorunu anlatın…';
+
+  @override
+  String get thhFaultRequired => 'Arıza açıklaması gerekli';
+
+  @override
+  String get thhRemedySectionLabel => 'TALEP EDİLEN SEÇİMLİK HAK';
+
+  @override
+  String get thhRemedyOnarim => 'Ücretsiz onarım';
+
+  @override
+  String get thhRemedyDegisim => 'Ayıpsız misli ile değiştirme';
+
+  @override
+  String get thhRemedyIndirim => 'Bedel indirimi';
+
+  @override
+  String get thhRemedyIade => 'Sözleşmeden dönme';
+
+  @override
+  String get thhIdentitySectionLabel => 'BAŞVURU SAHİBİ BİLGİLERİ';
+
+  @override
+  String get thhPrivacyNotice =>
+      'Bu bilgiler telefonundan çıkmaz, yalnız dilekçeye yazılır.';
+
+  @override
+  String get thhFieldAdSoyad => 'Ad Soyad';
+
+  @override
+  String get thhFieldTckn => 'T.C. Kimlik No';
+
+  @override
+  String get thhFieldAdres => 'Adres';
+
+  @override
+  String get thhFieldTelefon => 'Telefon';
+
+  @override
+  String get thhIdentityFieldRequired => 'Bu alan gerekli';
+
+  @override
+  String get thhTcknInvalid => 'T.C. kimlik numarası 11 haneli olmalı';
+
+  @override
+  String get thhGenerateButton => 'Taslağı oluştur';
+
+  @override
+  String get thhQuotaExceeded =>
+      'Günde en fazla 5 taslak oluşturabilirsin. Yarın tekrar dene.';
+
+  @override
+  String thhProductIncomplete(String detail) {
+    return 'Ürün kaydında eksik bilgi var ($detail). Ürünü düzenleyip tekrar dene.';
+  }
+
+  @override
+  String thhGenerateFailedGeneric(String error) {
+    return 'Taslak oluşturulamadı: $error';
+  }
+
+  @override
+  String get thhDisclaimerLabel => 'HUKUKİ TAVSİYE DEĞİLDİR';
+
+  @override
+  String get thhCourtWarningLabel => 'TÜKETİCİ MAHKEMESİ UYARISI';
+
+  @override
+  String get thhCourtWarningBody =>
+      'Uyuşmazlık tutarınız THH parasal sınırının üzerinde — başvurunuz Tüketici Mahkemesi\'ne yönlendirilebilir.';
+
+  @override
+  String get thhDraftSectionLabel => 'DİLEKÇE TASLAĞI';
+
+  @override
+  String get thhInfoSectionLabel => 'BAŞVURU KANALLARI';
 }

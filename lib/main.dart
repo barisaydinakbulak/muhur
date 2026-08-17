@@ -19,6 +19,7 @@ import 'services/notification_service.dart';
 import 'services/onboarding_service.dart';
 import 'services/pdf_thumbnail.dart';
 import 'services/receipt_document_service.dart';
+import 'services/service_links_service.dart';
 import 'services/share_intake_coordinator.dart';
 import 'services/share_intent_service.dart';
 import 'services/warranty_defaults_service.dart';
@@ -140,6 +141,9 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     // Marka+kategori garanti tablosunu önceden yükle — Ürün Ekle ekranı
     // senkron lookup yapabilsin diye (asset okuma çevrimdışı, tek seferlik).
     unawaited(WarrantyDefaultsService.instance.ensureLoaded());
+    // Yetkili servis tablosu — ürün detayındaki servis satırı senkron lookup
+    // yapabilsin diye aynı gerekçeyle önceden yüklenir.
+    unawaited(ServiceLinksService.instance.ensureLoaded());
     await _shareCoordinator.start();
   }
 

@@ -214,6 +214,15 @@ void main() {
     'Belge ekle: seçilen belge yüklenir, repository güncellenir, kart '
     'anında yenilenir',
     (tester) async {
+      // "Yetkili servis" satırı eklendiğinden liste uzadı (bkz. bu
+      // dosyadaki "Bildirim toggle'ları" testinin aynı nedenle kullandığı
+      // Size(400, 1400)) — varsayılan (800x600) görüntü alanında "Belge
+      // ekle" düğmesi ekran dışına taşıp tap() hit-test uyarısı veriyordu.
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final tempFile = File(
         '${Directory.systemTemp.path}/muhur-attach-test.pdf',
       )..writeAsBytesSync([1, 2, 3]);
@@ -269,6 +278,13 @@ void main() {
   testWidgets('Belge ekle: yükleme hata verirse SnackBar gösterilir', (
     tester,
   ) async {
+    // "Yetkili servis" satırı eklendiğinden liste uzadı — bkz. bu
+    // dosyadaki diğer "Belge ekle" testindeki aynı gerekçe.
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final tempFile = File(
       '${Directory.systemTemp.path}/muhur-attach-error-test.pdf',
     )..writeAsBytesSync([1, 2, 3]);
@@ -449,6 +465,13 @@ void main() {
   testWidgets('PDF belgesi için Aç butonu belgeyi indirir ve açar', (
     tester,
   ) async {
+    // "Yetkili servis" satırı eklendiğinden liste uzadı — bkz. bu
+    // dosyadaki diğer "Belge ekle" testindeki aynı gerekçe.
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final localFile = File('${Directory.systemTemp.path}/fake-receipt.pdf');
     final service = _FakeDocumentService()..downloadResult = localFile;
     String? openedPath;
@@ -486,6 +509,13 @@ void main() {
   testWidgets(
     'Paylaş butonu belgeyi indirir ve paylaşım callback\'ini çağırır',
     (tester) async {
+      // "Yetkili servis" satırı eklendiğinden liste uzadı — bkz. bu
+      // dosyadaki diğer "Belge ekle" testindeki aynı gerekçe.
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final localFile = File('${Directory.systemTemp.path}/fake-receipt.pdf');
       final service = _FakeDocumentService()..downloadResult = localFile;
       String? sharedPath;
@@ -523,6 +553,13 @@ void main() {
   );
 
   testWidgets('Belge açma hata verirse SnackBar gösterilir', (tester) async {
+    // "Yetkili servis" satırı eklendiğinden liste uzadı — bkz. bu
+    // dosyadaki diğer "Belge ekle" testindeki aynı gerekçe.
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final service = _FakeDocumentService(); // downloadResult null -> hata
     final product = _product().copyWith(
       receiptStoragePath: 'users/u1/receipts/x.pdf',
@@ -685,6 +722,13 @@ void main() {
     'PDF belgesi render edilebilirse ilk sayfa görsel önizleme olarak '
     'gösterilir ve dokununca mevcut "Aç" akışı tetiklenir',
     (tester) async {
+      // "Yetkili servis" satırı eklendiğinden liste uzadı — bkz. bu
+      // dosyadaki diğer "Belge ekle" testindeki aynı gerekçe.
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
       final tinyImage = img.Image(width: 4, height: 4);
       img.fill(tinyImage, color: img.ColorRgb8(40, 90, 200));
       final thumbnailBytes = Uint8List.fromList(img.encodePng(tinyImage));

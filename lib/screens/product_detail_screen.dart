@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart' as url_launcher;
 
 import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -16,6 +17,7 @@ import '../services/pdf_thumbnail.dart';
 import '../services/plan_service.dart';
 import '../services/receipt_document_service.dart';
 import '../services/receipt_uploader.dart';
+import '../services/service_links_service.dart';
 import '../services/verification_card_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/image_compression.dart';
@@ -23,6 +25,7 @@ import '../utils/store_display.dart';
 import '../widgets/document_viewer_screen.dart';
 import '../widgets/verification_card.dart';
 import '../widgets/warranty_ring.dart';
+import 'thh_petition_screen.dart';
 
 /// Ürün satırına dokununca açılan basit detay ekranı. Kendi [Scaffold]'u
 /// vardır — push edilen ekranlarda Material atası eksikse tema gelmez.
@@ -70,6 +73,12 @@ class ProductDetailScreen extends StatefulWidget {
   /// share_plus üzerinden çalışan uygulama tembel oluşturulur.
   final VerificationCardService? verificationCardService;
 
+  /// "Yetkili servis" satırının web sayfası/`tel:` açma davranışı —
+  /// varsayılan `url_launcher`'ın `launchUrl`'ü (harici tarayıcı/uygulama).
+  /// Testte sahte enjekte edilebilir; gerçek platform kanalı widget
+  /// testinde kayıtlı DEĞİLDİR.
+  final Future<bool> Function(Uri uri)? openExternalLink;
+
   const ProductDetailScreen({
     super.key,
     required this.product,
@@ -83,6 +92,7 @@ class ProductDetailScreen extends StatefulWidget {
     this.shareFile,
     this.analyticsService,
     this.verificationCardService,
+    this.openExternalLink,
   });
 
   @override
@@ -125,11 +135,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
+  static Future<bool> _defaultOpenExternalLink(Uri uri) {
+    return url_launcher.launchUrl(
+      uri,
+      mode: url_launcher.LaunchMode.externalApplication,
+    );
+  }
+
   Future<void> Function(String path) get _openFile =>
       widget.openFile ?? _defaultOpenFile;
 
   Future<void> Function(String path, String label) get _shareFile =>
       widget.shareFile ?? _defaultShareFile;
+
+  Future<bool> Function(Uri uri) get _openExternalLink =>
+      widget.openExternalLink ?? _defaultOpenExternalLink;
+
+  @override
+  void initState() {
+    super.initState();
+    // Asset yükleme tamamlandığında (ilk açılışta henüz bitmemiş olabilir)
+    // "Yetkili servis" satırının eşleşme durumunu yeniden değerlendirsin
+    // diye (bkz. add_product_screen.dart'taki WarrantyDefaultsService ile
+    // aynı desen).
+    ServiceLinksService.instance.ensureLoaded().then((_) {
+      if (!mounted) return;
+      setState(() {});
+    });
+  }
 
   Future<void> _confirmDelete() async {
     final l10n = AppLocalizations.of(context);
@@ -419,6 +452,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
               ],
             ),
+            if (product.brand != null && product.brand!.trim().isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Text(
+                l10n.authorizedServiceSectionLabel,
+                style: TextStyle(
+                  color: colors.sectionLabel,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 10),
+              _AuthorizedServiceRow(
+                colors: colors,
+                brand: product.brand!.trim(),
+                match: ServiceLinksService.instance.lookup(product.brand),
+                openUrl: _openExternalLink,
+              ),
+            ],
             const SizedBox(height: 16),
             _DocumentCard(
               product: product,
@@ -444,6 +496,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 onPressed: _openVerificationCardSheet,
                 icon: const Icon(Icons.verified_outlined, size: 16),
                 label: Text(l10n.verificationCardCreateButton),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ThhPetitionScreen(product: product),
+                  ),
+                ),
+                icon: const Icon(Icons.description_outlined, size: 16),
+                label: Text(l10n.thhCreatePetitionButton),
               ),
             ),
             const SizedBox(height: 16),
@@ -723,6 +788,120 @@ class _DocumentCard extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Yetkili servis" satırı — marka [ServiceLinksService] tablosunda
+/// eşleşiyorsa gerçek servis sayfasını (+ varsa telefonu) açar; eşleşmiyorsa
+/// Google aramasına düşer. Marka boşsa ebeveyn (build()) bu widget'ı hiç
+/// kurmaz — satır tamamen kaybolur, "eşleşme yok" durumuyla KARIŞTIRILMAZ.
+class _AuthorizedServiceRow extends StatelessWidget {
+  final MuhurColors colors;
+  final String brand;
+  final ServiceLinkEntry? match;
+  final Future<bool> Function(Uri uri) openUrl;
+
+  const _AuthorizedServiceRow({
+    required this.colors,
+    required this.brand,
+    required this.match,
+    required this.openUrl,
+  });
+
+  /// Eşleşme varsa doğrulanmış servis URL'i; yoksa
+  /// `https://www.google.com/search?q=<marka>+yetkili+servis` — boşluklar
+  /// [Uri.encodeQueryComponent] ile `+`'a çevrilir (form-encode kuralı).
+  Uri get _uri {
+    final entry = match;
+    if (entry != null) return Uri.parse(entry.serviceUrl);
+    final query = Uri.encodeQueryComponent('$brand yetkili servis');
+    return Uri.parse('https://www.google.com/search?q=$query');
+  }
+
+  Future<void> _launch(BuildContext context, Uri uri) async {
+    bool success;
+    try {
+      success = await openUrl(uri);
+    } catch (_) {
+      success = false;
+    }
+    if (success || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).authorizedServiceOpenFailed),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final entry = match;
+    final label = entry != null
+        ? l10n.authorizedServicePageLabel(entry.brand)
+        : l10n.authorizedServiceSearchLabel(brand);
+    final phone = entry?.phone ?? '';
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.cardBorder),
+        boxShadow: colors.cardShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          InkWell(
+            onTap: () => _launch(context, _uri),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Icon(Icons.support_agent_outlined, color: colors.sectionLabel),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Icon(Icons.open_in_new, size: 16, color: colors.sectionLabel),
+                ],
+              ),
+            ),
+          ),
+          if (phone.isNotEmpty) ...[
+            Divider(height: 1, color: colors.cardBorder),
+            InkWell(
+              onTap: () => _launch(context, Uri(scheme: 'tel', path: phone)),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Icon(Icons.call_outlined, color: colors.sectionLabel),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l10n.authorizedServiceCallLabel(phone),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
