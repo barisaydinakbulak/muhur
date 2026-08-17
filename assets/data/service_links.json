@@ -3,35 +3,51 @@
     "brand": "LG",
     "brandNormalized": "lg",
     "serviceUrl": "https://www.lg.com/tr/destek/garanti/",
-    "phone": "",
-    "verifiedAt": "2026-08-17"
+    "phone": "444 6 543",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.lg.com/tr/destek/contact-us/",
+    "whatsapp": "905309186543",
+    "whatsappVerifiedAt": "2026-08-17",
+    "whatsappSource": "kullanici wa.me isletme profilinden dogruladi",
+    "verifiedAt": "2026-08-17",
+    "whatsappVerified": true
   },
   {
     "brand": "Samsung",
     "brandNormalized": "samsung",
     "serviceUrl": "https://www.samsung.com/tr/support/warranty/",
-    "phone": "",
+    "phone": "444 77 11",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.samsung.com/tr/support/contact/",
     "verifiedAt": "2026-08-17"
   },
   {
     "brand": "Apple",
     "brandNormalized": "apple",
     "serviceUrl": "https://www.apple.com/tr/legal/warranty/products/turkey-warranty.html",
-    "phone": "",
+    "phone": "0216 282 15 11",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.apple.com/tr/",
     "verifiedAt": "2026-08-17"
   },
   {
     "brand": "Dyson",
     "brandNormalized": "dyson",
     "serviceUrl": "https://www.dyson.com.tr/destek/sikca-sorulan-sorular",
-    "phone": "",
+    "phone": "0850 532 11 44",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.dyson.com.tr/destek/",
+    "whatsappSource": "https://www.dyson.com.tr/destek/",
     "verifiedAt": "2026-08-17"
   },
   {
     "brand": "Vestel",
     "brandNormalized": "vestel",
     "serviceUrl": "https://www.vestel.com.tr/content/garanti-montaj-bilgileri",
-    "phone": "",
+    "phone": "0850 222 4123",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.vestel.com.tr/iletisim",
+    "whatsappSource": "https://www.vestel.com.tr/",
     "verifiedAt": "2026-08-17"
   },
   {
@@ -52,7 +68,9 @@
     "brand": "Casper",
     "brandNormalized": "casper",
     "serviceUrl": "https://www.casper.com.tr/servis-noktalari",
-    "phone": "",
+    "phone": "0850 250 77 77",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.casper.com.tr/destek",
     "verifiedAt": "2026-08-17"
   },
   {
@@ -94,7 +112,9 @@
     "brand": "Dell",
     "brandNormalized": "dell",
     "serviceUrl": "https://www.dell.com/support/diagnose/tr-tr/servicecenter",
-    "phone": "",
+    "phone": "0850 241 1 213",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.dell.com/tr-tr/lp/contact-us",
     "verifiedAt": "2026-08-17"
   },
   {
@@ -116,6 +136,65 @@
     "brandNormalized": "realme",
     "serviceUrl": "https://www.realme.com/global/support",
     "phone": "0850 390 19 86",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Arçelik",
+    "brandNormalized": "arcelik",
+    "serviceUrl": "https://www.arcelik.com.tr/tr/iletisim",
+    "phone": "0850 210 0888",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.arcelik.com.tr/tr/iletisim",
+    "whatsapp": "905444440888",
+    "whatsappVerifiedAt": "2026-08-17",
+    "whatsappSource": "kullanici wa.me isletme profilinden dogruladi",
+    "verifiedAt": "2026-08-17",
+    "whatsappVerified": true
+  },
+  {
+    "brand": "Beko",
+    "brandNormalized": "beko",
+    "serviceUrl": "https://www.beko.com.tr/beko-hizmet-merkezi",
+    "phone": "0850 210 0888",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.beko.com.tr/tr",
+    "whatsapp": "905444440888",
+    "whatsappVerifiedAt": "2026-08-17",
+    "whatsappSource": "https://www.beko.com.tr/tr",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Grundig",
+    "brandNormalized": "grundig",
+    "serviceUrl": "https://www.grundig.com.tr/iletisim",
+    "phone": "444 0 888",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.grundig.com.tr/iletisim",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Philips",
+    "brandNormalized": "philips",
+    "serviceUrl": "https://www.philips.com.tr/c-s/support",
+    "phone": "0850 222 7 445",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.philips.com.tr/c-w/tuketici-urunleri-destek/support-contact-page.html",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Xiaomi",
+    "brandNormalized": "xiaomi",
+    "serviceUrl": "https://www.mi.com/tr/service/support/",
+    "phone": "0800 621 22 26",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.mi.com/tr/",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Profilo",
+    "brandNormalized": "profilo",
+    "serviceUrl": "https://www.profilo.com.tr/",
+    "phone": "",
     "verifiedAt": "2026-08-17"
   }
 ]
