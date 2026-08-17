@@ -1400,17 +1400,113 @@ abstract class AppLocalizations {
   /// **'{brand} yetkili servisini ara'**
   String authorizedServiceSearchLabel(String brand);
 
-  /// No description provided for @authorizedServiceCallLabel.
-  ///
-  /// In tr, this message translates to:
-  /// **'Ara: {phone}'**
-  String authorizedServiceCallLabel(String phone);
-
   /// No description provided for @authorizedServiceOpenFailed.
   ///
   /// In tr, this message translates to:
   /// **'Açılamadı'**
   String get authorizedServiceOpenFailed;
+
+  /// No description provided for @serviceDirectoryTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'{brand} Yetkili Servis'**
+  String serviceDirectoryTitle(String brand);
+
+  /// No description provided for @serviceDirectoryOfficialSupportLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'MARKA RESMİ DESTEĞİ'**
+  String get serviceDirectoryOfficialSupportLabel;
+
+  /// No description provided for @serviceDirectoryNoSupportLine.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu marka için kayıtlı destek hattı yok.'**
+  String get serviceDirectoryNoSupportLine;
+
+  /// No description provided for @serviceDirectoryCallButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ara'**
+  String get serviceDirectoryCallButton;
+
+  /// No description provided for @serviceDirectoryWhatsappButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'WhatsApp'**
+  String get serviceDirectoryWhatsappButton;
+
+  /// No description provided for @serviceDirectoryNearbyLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'YAKINDAKİ SERVİSLER'**
+  String get serviceDirectoryNearbyLabel;
+
+  /// No description provided for @serviceDirectoryCityFieldPlaceholder.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şehir seçin'**
+  String get serviceDirectoryCityFieldPlaceholder;
+
+  /// No description provided for @serviceDirectoryCityPickerTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şehir seç'**
+  String get serviceDirectoryCityPickerTitle;
+
+  /// No description provided for @serviceDirectorySearchCityHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şehir ara'**
+  String get serviceDirectorySearchCityHint;
+
+  /// No description provided for @serviceDirectoryEmptyCityPrompt.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuçları görmek için bir şehir seçin.'**
+  String get serviceDirectoryEmptyCityPrompt;
+
+  /// No description provided for @serviceDirectoryDisclaimerBanner.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sonuçlar arama motorundan derlenir; Mühür bu işletmelerin yetkili servis olduğunu doğrulamaz. Yetkisiz serviste yaptırılan tamir garantinizi düşürebilir — yetkili olduğunu markanın kendi sayfasından teyit edin.'**
+  String get serviceDirectoryDisclaimerBanner;
+
+  /// No description provided for @serviceDirectoryNoResults.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu şehirde sonuç bulunamadı.'**
+  String get serviceDirectoryNoResults;
+
+  /// No description provided for @serviceDirectoryOpenMapsButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Haritada aç'**
+  String get serviceDirectoryOpenMapsButton;
+
+  /// No description provided for @serviceDirectoryQuotaExceeded.
+  ///
+  /// In tr, this message translates to:
+  /// **'Servis sorgusu kotası bugünlük doldu. Lütfen daha sonra tekrar deneyin.'**
+  String get serviceDirectoryQuotaExceeded;
+
+  /// No description provided for @serviceDirectoryConfigError.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu arama şu anda bir yapılandırma sorunu nedeniyle kullanılamıyor. Lütfen daha sonra tekrar deneyin.'**
+  String get serviceDirectoryConfigError;
+
+  /// No description provided for @serviceDirectoryNetworkError.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yakındaki servisler getirilemedi. Bağlantınızı kontrol edip tekrar deneyin.'**
+  String get serviceDirectoryNetworkError;
+
+  /// No description provided for @serviceDirectoryOfficialLinkSectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'MARKANIN RESMİ LİSTESİ'**
+  String get serviceDirectoryOfficialLinkSectionLabel;
 
   /// No description provided for @thhCreatePetitionButton.
   ///

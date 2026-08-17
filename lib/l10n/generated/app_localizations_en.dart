@@ -832,12 +832,66 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String authorizedServiceCallLabel(String phone) {
-    return 'Call: $phone';
+  String get authorizedServiceOpenFailed => 'Couldn\'t open that';
+
+  @override
+  String serviceDirectoryTitle(String brand) {
+    return '$brand Authorized Service';
   }
 
   @override
-  String get authorizedServiceOpenFailed => 'Couldn\'t open that';
+  String get serviceDirectoryOfficialSupportLabel => 'OFFICIAL BRAND SUPPORT';
+
+  @override
+  String get serviceDirectoryNoSupportLine =>
+      'No registered support line for this brand.';
+
+  @override
+  String get serviceDirectoryCallButton => 'Call';
+
+  @override
+  String get serviceDirectoryWhatsappButton => 'WhatsApp';
+
+  @override
+  String get serviceDirectoryNearbyLabel => 'NEARBY SERVICES';
+
+  @override
+  String get serviceDirectoryCityFieldPlaceholder => 'Select a city';
+
+  @override
+  String get serviceDirectoryCityPickerTitle => 'Select a city';
+
+  @override
+  String get serviceDirectorySearchCityHint => 'Search city';
+
+  @override
+  String get serviceDirectoryEmptyCityPrompt => 'Select a city to see results.';
+
+  @override
+  String get serviceDirectoryDisclaimerBanner =>
+      'These results are compiled from a search engine — Mühür doesn\'t verify that these businesses are authorized services. A repair done at an unauthorized service may void your warranty — confirm authorization on the brand\'s own page.';
+
+  @override
+  String get serviceDirectoryNoResults => 'No results found in this city.';
+
+  @override
+  String get serviceDirectoryOpenMapsButton => 'Open in Maps';
+
+  @override
+  String get serviceDirectoryQuotaExceeded =>
+      'Today\'s service search quota is full. Please try again later.';
+
+  @override
+  String get serviceDirectoryConfigError =>
+      'This search is temporarily unavailable due to a configuration issue. Please try again later.';
+
+  @override
+  String get serviceDirectoryNetworkError =>
+      'Couldn\'t load nearby services. Check your connection and try again.';
+
+  @override
+  String get serviceDirectoryOfficialLinkSectionLabel =>
+      'BRAND\'S OFFICIAL LIST';
 
   @override
   String get thhCreatePetitionButton => 'Create THH petition draft';

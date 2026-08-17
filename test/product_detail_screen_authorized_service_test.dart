@@ -5,13 +5,17 @@ import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/product_detail_screen.dart';
+import 'package:muhur/screens/service_directory_screen.dart';
 import 'package:muhur/services/service_links_service.dart';
 import 'package:muhur/theme/app_theme.dart';
 
 /// "Yetkili servis" satırının ürün detayına kablolanmasını doğrular —
-/// [ServiceLinksService] kendi başına `test/services/service_links_service
-/// _test.dart`da test edilir; burada yalnız "marka -> satır" bağlantısı ve
-/// eşleşen/eşleşmeyen/markasız durumlar doğrulanır.
+/// satır artık siteyi/telefonu DOĞRUDAN AÇMAZ, dokununca [ServiceDirectoryScreen]'i
+/// açar (marka desteği + WhatsApp + yakındaki servisler + resmî sayfa oradan
+/// sunulur). [ServiceDirectoryScreen]'in KENDİ davranışı
+/// `test/screens/service_directory_screen_test.dart`da ayrıca test edilir;
+/// burada yalnız "satır -> doğru markayla ekranı açar" bağlantısı ve
+/// eşleşen/eşleşmeyen/markasız durumlardaki etiket/görünürlük doğrulanır.
 ///
 /// [ServiceLinksService.instance] paylaşılan bir singleton — bu dosya KENDİ
 /// izolesinde çalıştığından (flutter test her dosyayı ayrı isolate'te
@@ -67,7 +71,7 @@ Product _product({String? brand = 'LG'}) {
 Future<void> _pumpScreen(
   WidgetTester tester, {
   required Product product,
-  Future<bool> Function(Uri uri)? openExternalLink,
+  ThemeData? theme,
 }) {
   tester.view.physicalSize = const Size(400, 1400);
   tester.view.devicePixelRatio = 1.0;
@@ -79,11 +83,10 @@ Future<void> _pumpScreen(
       locale: const Locale('tr'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: AppTheme.light,
+      theme: theme ?? AppTheme.light,
       home: ProductDetailScreen(
         product: product,
         repository: _FakeRepository(),
-        openExternalLink: openExternalLink,
       ),
     ),
   );
@@ -111,67 +114,33 @@ void main() {
     ]);
   });
 
-  testWidgets('Eşleşen marka (telefonsuz): satır gerçek servis URL\'ini açar', (
-    tester,
-  ) async {
-    Uri? opened;
-    await _pumpScreen(
-      tester,
-      product: _product(brand: 'LG'),
-      openExternalLink: (uri) async {
-        opened = uri;
-        return true;
-      },
-    );
-    await tester.pump();
-
-    expect(find.text('YETKİLİ SERVİS'), findsOneWidget);
-    expect(find.text('LG yetkili servis sayfası'), findsOneWidget);
-    // Telefon yok -> ikinci (arama) satırı gösterilmemeli.
-    expect(find.byIcon(Icons.call_outlined), findsNothing);
-
-    await tester.tap(find.text('LG yetkili servis sayfası'));
-    await tester.pumpAndSettle();
-
-    expect(opened, Uri.parse('https://www.lg.com/tr/destek/garanti/'));
-  });
-
   testWidgets(
-    'Eşleşen marka (telefonlu): arama satırı da gösterilir ve tel: açar',
+    'Eşleşen marka: satıra dokununca ServiceDirectoryScreen doğru markayla açılır',
     (tester) async {
-      Uri? opened;
-      await _pumpScreen(
-        tester,
-        product: _product(brand: 'Bosch'),
-        openExternalLink: (uri) async {
-          opened = uri;
-          return true;
-        },
-      );
+      await _pumpScreen(tester, product: _product(brand: 'LG'));
       await tester.pump();
 
-      expect(find.text('Bosch yetkili servis sayfası'), findsOneWidget);
-      expect(find.text('Ara: 444 2474'), findsOneWidget);
+      expect(find.text('YETKİLİ SERVİS'), findsOneWidget);
+      expect(find.text('LG yetkili servis sayfası'), findsOneWidget);
 
-      await tester.tap(find.text('Ara: 444 2474'));
+      await tester.tap(find.text('LG yetkili servis sayfası'));
       await tester.pumpAndSettle();
 
-      expect(opened, Uri(scheme: 'tel', path: '444 2474'));
+      expect(find.byType(ServiceDirectoryScreen), findsOneWidget);
+      final screen = tester.widget<ServiceDirectoryScreen>(
+        find.byType(ServiceDirectoryScreen),
+      );
+      expect(screen.brand, 'LG');
+      // Push edilen ekranın kendi Scaffold'u/AppBar'ı var — Material atası
+      // eksik değil (bilinen hata sınıfı: siyah sayfa + tema gelmemesi).
+      expect(find.text('LG Yetkili Servis'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'Eşleşmeyen marka: satır kaybolmaz, Google aramasına düşer, metin farklıdır',
+    'Eşleşmeyen marka: satır kaybolmaz, metin farklıdır, yine ServiceDirectoryScreen açar',
     (tester) async {
-      Uri? opened;
-      await _pumpScreen(
-        tester,
-        product: _product(brand: 'Beko'),
-        openExternalLink: (uri) async {
-          opened = uri;
-          return true;
-        },
-      );
+      await _pumpScreen(tester, product: _product(brand: 'Beko'));
       await tester.pump();
 
       expect(find.text('YETKİLİ SERVİS'), findsOneWidget);
@@ -182,10 +151,11 @@ void main() {
       await tester.tap(find.text('Beko yetkili servisini ara'));
       await tester.pumpAndSettle();
 
-      expect(
-        opened,
-        Uri.parse('https://www.google.com/search?q=Beko+yetkili+servis'),
+      expect(find.byType(ServiceDirectoryScreen), findsOneWidget);
+      final screen = tester.widget<ServiceDirectoryScreen>(
+        find.byType(ServiceDirectoryScreen),
       );
+      expect(screen.brand, 'Beko');
     },
   );
 
@@ -206,22 +176,6 @@ void main() {
     await tester.pump();
 
     expect(find.text('YETKİLİ SERVİS'), findsNothing);
-  });
-
-  testWidgets('Açma başarısız dönerse (openUrl false) SnackBar gösterilir', (
-    tester,
-  ) async {
-    await _pumpScreen(
-      tester,
-      product: _product(brand: 'LG'),
-      openExternalLink: (uri) async => false,
-    );
-    await tester.pump();
-
-    await tester.tap(find.text('LG yetkili servis sayfası'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Açılamadı'), findsOneWidget);
   });
 
   testWidgets(

@@ -830,12 +830,67 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String authorizedServiceCallLabel(String phone) {
-    return 'Ara: $phone';
+  String get authorizedServiceOpenFailed => 'Açılamadı';
+
+  @override
+  String serviceDirectoryTitle(String brand) {
+    return '$brand Yetkili Servis';
   }
 
   @override
-  String get authorizedServiceOpenFailed => 'Açılamadı';
+  String get serviceDirectoryOfficialSupportLabel => 'MARKA RESMİ DESTEĞİ';
+
+  @override
+  String get serviceDirectoryNoSupportLine =>
+      'Bu marka için kayıtlı destek hattı yok.';
+
+  @override
+  String get serviceDirectoryCallButton => 'Ara';
+
+  @override
+  String get serviceDirectoryWhatsappButton => 'WhatsApp';
+
+  @override
+  String get serviceDirectoryNearbyLabel => 'YAKINDAKİ SERVİSLER';
+
+  @override
+  String get serviceDirectoryCityFieldPlaceholder => 'Şehir seçin';
+
+  @override
+  String get serviceDirectoryCityPickerTitle => 'Şehir seç';
+
+  @override
+  String get serviceDirectorySearchCityHint => 'Şehir ara';
+
+  @override
+  String get serviceDirectoryEmptyCityPrompt =>
+      'Sonuçları görmek için bir şehir seçin.';
+
+  @override
+  String get serviceDirectoryDisclaimerBanner =>
+      'Bu sonuçlar arama motorundan derlenir; Mühür bu işletmelerin yetkili servis olduğunu doğrulamaz. Yetkisiz serviste yaptırılan tamir garantinizi düşürebilir — yetkili olduğunu markanın kendi sayfasından teyit edin.';
+
+  @override
+  String get serviceDirectoryNoResults => 'Bu şehirde sonuç bulunamadı.';
+
+  @override
+  String get serviceDirectoryOpenMapsButton => 'Haritada aç';
+
+  @override
+  String get serviceDirectoryQuotaExceeded =>
+      'Servis sorgusu kotası bugünlük doldu. Lütfen daha sonra tekrar deneyin.';
+
+  @override
+  String get serviceDirectoryConfigError =>
+      'Bu arama şu anda bir yapılandırma sorunu nedeniyle kullanılamıyor. Lütfen daha sonra tekrar deneyin.';
+
+  @override
+  String get serviceDirectoryNetworkError =>
+      'Yakındaki servisler getirilemedi. Bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get serviceDirectoryOfficialLinkSectionLabel =>
+      'MARKANIN RESMİ LİSTESİ';
 
   @override
   String get thhCreatePetitionButton => 'THH dilekçe taslağı oluştur';

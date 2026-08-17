@@ -6,7 +6,11 @@ import 'warranty_defaults_service.dart';
 
 /// Doğrulanmış bir markanın yetkili servis iletişim bilgisi.
 ///
-/// Şema `assets/data/service_links.json` ile birebir eşleşir.
+/// Şema `assets/data/service_links.json` ile birebir eşleşir (yalnız
+/// [whatsapp]/[whatsappVerified] İSTEĞE BAĞLI — dosyada bazı satırlarda
+/// `whatsapp` var ama `whatsappVerified` şu an HİÇBİR satırda yok; bu
+/// bilinçli — doğrulanmamış numara [ServiceDirectoryScreen]'de WhatsApp
+/// düğmesini göstermemeli, bkz. o dosyanın başındaki gerekçe).
 class ServiceLinkEntry {
   final String brand;
   final String brandNormalized;
@@ -14,12 +18,24 @@ class ServiceLinkEntry {
   final String phone;
   final String verifiedAt;
 
+  /// Uluslararası formatta WhatsApp numarası (ör. `905309186543`) — kayıtta
+  /// yoksa `null`.
+  final String? whatsapp;
+
+  /// `true` YALNIZ sunucu tarafında numaranın markaya ait olduğu elle
+  /// doğrulanmışsa. Alan kayıtta yoksa (bugünkü asset'in tamamında bu
+  /// durum geçerli) `false`'a düşer — [whatsapp] dolu olsa bile WhatsApp
+  /// düğmesi GÖSTERİLMEZ (yanlış numaraya yönlendirme riski).
+  final bool whatsappVerified;
+
   const ServiceLinkEntry({
     required this.brand,
     required this.brandNormalized,
     required this.serviceUrl,
     required this.phone,
     required this.verifiedAt,
+    this.whatsapp,
+    this.whatsappVerified = false,
   });
 
   factory ServiceLinkEntry.fromMap(Map<String, dynamic> map) {
@@ -29,6 +45,8 @@ class ServiceLinkEntry {
       serviceUrl: map['serviceUrl'] as String,
       phone: map['phone'] as String? ?? '',
       verifiedAt: map['verifiedAt'] as String,
+      whatsapp: map['whatsapp'] as String?,
+      whatsappVerified: map['whatsappVerified'] as bool? ?? false,
     );
   }
 }

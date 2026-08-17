@@ -1,0 +1,796 @@
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart' as url_launcher;
+
+import '../data/turkish_provinces.dart';
+import '../l10n/generated/app_localizations.dart';
+import '../services/nearby_services_service.dart';
+import '../services/service_links_service.dart';
+import '../theme/app_theme.dart';
+
+const String _lastCityPrefKey = 'muhur_service_directory_last_city';
+
+/// Ürün detayındaki "Yetkili servis" satırından açılır. Kendi [Scaffold]'u
+/// vardır — push edilen ekranlarda Material atası eksikse tema gelmez.
+///
+/// Üç bölüm (yukarıdan aşağı):
+/// 1. Markanın resmî destek hattı (ARA + şartlı WHATSAPP).
+/// 2. Yakındaki servisler — şehir seçimi + `nearbyServices` callable'ı
+///    (KONUM İZNİ YOK, kullanıcı şehri elle seçer).
+/// 3. Markanın resmî yetkili servis sayfasına bağlantı.
+class ServiceDirectoryScreen extends StatefulWidget {
+  final String brand;
+
+  /// Harici bağlantı (tel:/wa.me/https) açma davranışı — varsayılan
+  /// `url_launcher`'ın `launchUrl`'ü. Testte sahte enjekte edilebilir; gerçek
+  /// platform kanalı widget testinde kayıtlı DEĞİLDİR.
+  final Future<bool> Function(Uri uri)? openExternalLink;
+
+  /// "Yakındaki servisler" sorgusu. Testler için enjekte edilebilir;
+  /// verilmezse gerçek Firebase Functions üzerinden çalışan
+  /// [CloudFunctionsNearbyServicesService] tembel oluşturulur.
+  final NearbyServicesService? nearbyServicesService;
+
+  /// Son seçilen şehri okur. Testler için enjekte edilebilir; verilmezse
+  /// gerçek SharedPreferences kullanılır.
+  final Future<String?> Function()? loadLastCity;
+
+  /// Seçilen şehri kaydeder. Testler için enjekte edilebilir; verilmezse
+  /// gerçek SharedPreferences kullanılır.
+  final Future<void> Function(String city)? saveLastCity;
+
+  const ServiceDirectoryScreen({
+    super.key,
+    required this.brand,
+    this.openExternalLink,
+    this.nearbyServicesService,
+    this.loadLastCity,
+    this.saveLastCity,
+  });
+
+  @override
+  State<ServiceDirectoryScreen> createState() => _ServiceDirectoryScreenState();
+}
+
+class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
+  late final NearbyServicesService _service =
+      widget.nearbyServicesService ?? CloudFunctionsNearbyServicesService();
+
+  late final Future<String?> Function() _loadLastCity =
+      widget.loadLastCity ?? _defaultLoadLastCity;
+
+  late final Future<void> Function(String city) _saveLastCity =
+      widget.saveLastCity ?? _defaultSaveLastCity;
+
+  late final Future<bool> Function(Uri uri) _openExternalLink =
+      widget.openExternalLink ?? _defaultOpenExternalLink;
+
+  static Future<String?> _defaultLoadLastCity() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_lastCityPrefKey);
+  }
+
+  static Future<void> _defaultSaveLastCity(String city) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastCityPrefKey, city);
+  }
+
+  static Future<bool> _defaultOpenExternalLink(Uri uri) {
+    return url_launcher.launchUrl(
+      uri,
+      mode: url_launcher.LaunchMode.externalApplication,
+    );
+  }
+
+  String? _selectedCity;
+  bool _searching = false;
+  NearbyServicesResponse? _result;
+  String? _searchError;
+
+  // Yarışan sorguları eler: kullanıcı bir arama sürerken şehir değiştirirse,
+  // eski (yavaş) yanıt geldiğinde ekranı GÜNCELLEMEMELİ — yalnız EN SON
+  // başlatılan sorgunun sonucu yazılır.
+  int _searchGeneration = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // Asset yükleme tamamlandığında (ilk açılışta henüz bitmemiş olabilir)
+    // marka destek kartı yeniden değerlendirsin diye (bkz.
+    // product_detail_screen.dart'taki ServiceLinksService ile aynı desen).
+    ServiceLinksService.instance.ensureLoaded().then((_) {
+      if (!mounted) return;
+      setState(() {});
+    });
+    _loadLastCity()
+        .then((city) {
+          if (!mounted || city == null || city.trim().isEmpty) return;
+          setState(() => _selectedCity = city);
+          _search();
+        })
+        .catchError((Object _) {
+          // Depo okunamazsa (ör. test ortamı) sessizce "her seferinde sor"
+          // durumuna düşülür — YENİ bir hata yolu eklemez.
+        });
+  }
+
+  Future<void> _search() async {
+    final city = _selectedCity;
+    if (city == null) return; // Şehir seçilmeden sorgu YAPILMAZ.
+
+    final generation = ++_searchGeneration;
+    setState(() {
+      _searching = true;
+      _searchError = null;
+    });
+    try {
+      final result = await _service.search(brand: widget.brand, city: city);
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() {
+        _result = result;
+        _searching = false;
+      });
+    } on FirebaseFunctionsException catch (e) {
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() {
+        _searching = false;
+        _searchError = _mapError(AppLocalizations.of(context), e);
+      });
+    } catch (_) {
+      if (!mounted || generation != _searchGeneration) return;
+      setState(() {
+        _searching = false;
+        _searchError = AppLocalizations.of(
+          context,
+        ).serviceDirectoryNetworkError;
+      });
+    }
+  }
+
+  /// Sunucudan (ya da fonksiyon henüz deploy edilmediyse SDK'nın kendisinden)
+  /// gelen hata kodunu anlaşılır Türkçe metne çevirir. Adlandırılmamış TÜM
+  /// kodlar (`not-found` dahil — deploy edilmemiş fonksiyon durumu) genel ağ
+  /// hatası mesajına düşer; ekran her durumda "tekrar dene" sunar.
+  String _mapError(AppLocalizations l10n, FirebaseFunctionsException e) {
+    switch (e.code) {
+      case 'resource-exhausted':
+        return l10n.serviceDirectoryQuotaExceeded;
+      case 'internal':
+        return l10n.serviceDirectoryConfigError;
+      default:
+        return l10n.serviceDirectoryNetworkError;
+    }
+  }
+
+  Future<void> _pickCity() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _CityPickerSheet(),
+    );
+    if (selected == null || !mounted) return;
+    setState(() => _selectedCity = selected);
+    // Kaydetme başarısız olsa bile (ör. test ortamı/depo hatası) arama akışı
+    // KESİLMEMELİ — yalnız "hatırlama" bir sonraki açılışta çalışmaz.
+    _saveLastCity(selected).catchError((Object _) {});
+    _search();
+  }
+
+  Future<void> _launch(Uri uri) async {
+    bool success;
+    try {
+      success = await _openExternalLink(uri);
+    } catch (_) {
+      success = false;
+    }
+    if (success || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).authorizedServiceOpenFailed),
+      ),
+    );
+  }
+
+  TextStyle _sectionLabelStyle(MuhurColors colors) => TextStyle(
+    color: colors.sectionLabel,
+    fontSize: 11,
+    fontWeight: FontWeight.bold,
+    letterSpacing: 0.8,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = MuhurColors.of(context);
+    final match = ServiceLinksService.instance.lookup(widget.brand);
+    final officialUri = match != null
+        ? Uri.parse(match.serviceUrl)
+        : Uri.parse(
+            'https://www.google.com/search?q='
+            '${Uri.encodeQueryComponent('${widget.brand} yetkili servis')}',
+          );
+    final officialLabel = match != null
+        ? l10n.authorizedServicePageLabel(match.brand)
+        : l10n.authorizedServiceSearchLabel(widget.brand);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.serviceDirectoryTitle(widget.brand))),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          children: [
+            Text(
+              l10n.serviceDirectoryOfficialSupportLabel,
+              style: _sectionLabelStyle(colors),
+            ),
+            const SizedBox(height: 10),
+            _OfficialSupportCard(
+              colors: colors,
+              brand: widget.brand,
+              match: match,
+              onLaunch: _launch,
+            ),
+            const SizedBox(height: 20),
+            Text(
+              l10n.serviceDirectoryNearbyLabel,
+              style: _sectionLabelStyle(colors),
+            ),
+            const SizedBox(height: 10),
+            _CityPickerField(
+              colors: colors,
+              city: _selectedCity,
+              onTap: _pickCity,
+            ),
+            const SizedBox(height: 12),
+            // ZORUNLU uyarı şeridi — sonuç listesinin/boş durumun HER ZAMAN
+            // üstünde, koşulsuz.
+            _WarningBanner(
+              colors: colors,
+              text: l10n.serviceDirectoryDisclaimerBanner,
+            ),
+            const SizedBox(height: 12),
+            if (_selectedCity == null)
+              Text(
+                l10n.serviceDirectoryEmptyCityPrompt,
+                style: TextStyle(color: colors.sectionLabel),
+              )
+            else if (_searching)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_searchError != null)
+              _ErrorCard(
+                colors: colors,
+                message: _searchError!,
+                onRetry: _search,
+              )
+            else if (_result != null) ...[
+              if (_result!.results.isEmpty)
+                Text(
+                  l10n.serviceDirectoryNoResults,
+                  style: TextStyle(color: colors.sectionLabel),
+                )
+              else
+                for (final r in _result!.results)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _ResultCard(
+                      colors: colors,
+                      result: r,
+                      onLaunch: _launch,
+                    ),
+                  ),
+              if (_result!.attribution.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _result!.attribution,
+                  style: TextStyle(fontSize: 10.5, color: colors.sectionLabel),
+                ),
+              ],
+            ],
+            const SizedBox(height: 20),
+            Text(
+              l10n.serviceDirectoryOfficialLinkSectionLabel,
+              style: _sectionLabelStyle(colors),
+            ),
+            const SizedBox(height: 10),
+            _OfficialLinkRow(
+              colors: colors,
+              label: officialLabel,
+              onTap: () => _launch(officialUri),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Bölüm 1 — markanın resmî destek hattı kartı. Telefon yoksa (eşleşme yok
+/// ya da eşleşme var ama telefon boş) nötr bir bilgi metni gösterir.
+class _OfficialSupportCard extends StatelessWidget {
+  final MuhurColors colors;
+  final String brand;
+  final ServiceLinkEntry? match;
+  final void Function(Uri uri) onLaunch;
+
+  const _OfficialSupportCard({
+    required this.colors,
+    required this.brand,
+    required this.match,
+    required this.onLaunch,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final entry = match;
+    final phone = entry?.phone ?? '';
+    final hasWhatsapp =
+        entry != null &&
+        (entry.whatsapp ?? '').trim().isNotEmpty &&
+        entry.whatsappVerified;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.cardBorder),
+        boxShadow: colors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.storefront_outlined, color: colors.sectionLabel),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  brand,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          if (phone.trim().isEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              l10n.serviceDirectoryNoSupportLine,
+              style: TextStyle(color: colors.sectionLabel),
+            ),
+          ] else ...[
+            const SizedBox(height: 4),
+            Text(phone, style: TextStyle(color: colors.sectionLabel)),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const Key('serviceDirectoryOfficialCallButton'),
+                    onPressed: () => onLaunch(
+                      Uri(
+                        scheme: 'tel',
+                        path: phone.replaceAll(RegExp(r'\s+'), ''),
+                      ),
+                    ),
+                    icon: const Icon(Icons.call_outlined, size: 16),
+                    label: Text(
+                      l10n.serviceDirectoryCallButton,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+                if (hasWhatsapp) ...[
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('serviceDirectoryOfficialWhatsappButton'),
+                      onPressed: () => onLaunch(
+                        Uri.parse(
+                          'https://wa.me/'
+                          '${entry.whatsapp!.replaceAll(RegExp(r'\s+'), '')}',
+                        ),
+                      ),
+                      icon: const Icon(Icons.chat_bubble_outline, size: 16),
+                      label: Text(
+                        l10n.serviceDirectoryWhatsappButton,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Bölüm 2'nin başındaki şehir seçici alan — dokununca [_CityPickerSheet]
+/// açılır. GPS/konum izni İSTEMEZ.
+class _CityPickerField extends StatelessWidget {
+  final MuhurColors colors;
+  final String? city;
+  final VoidCallback onTap;
+
+  const _CityPickerField({
+    required this.colors,
+    required this.city,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return InkWell(
+      key: const Key('serviceDirectoryCityField'),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.location_city_outlined, color: colors.sectionLabel),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                city ?? l10n.serviceDirectoryCityFieldPlaceholder,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: city == null ? colors.sectionLabel : null,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(Icons.expand_more, color: colors.sectionLabel),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 81 ili arama kutusuyla filtreleyen alt sayfa — seçilince
+/// `Navigator.pop(context, city)` ile kapanır.
+class _CityPickerSheet extends StatefulWidget {
+  const _CityPickerSheet();
+
+  @override
+  State<_CityPickerSheet> createState() => _CityPickerSheetState();
+}
+
+class _CityPickerSheetState extends State<_CityPickerSheet> {
+  final _controller = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = MuhurColors.of(context);
+    final query = _query.trim().toLowerCase();
+    final filtered = query.isEmpty
+        ? turkishProvinces
+        : turkishProvinces
+              .where((p) => p.toLowerCase().contains(query))
+              .toList();
+
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.75,
+          // Material (Container'ın renkli BoxDecoration'ı DEĞİL) — ListTile
+          // ripple'ı en yakın Material üzerine boyar; araya opak renkli bir
+          // DecoratedBox girerse ripple görünmez olur (Flutter framework bu
+          // deseni debug modda ASSERT ile yakalar).
+          child: Material(
+            color: colors.card,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(
+                        color: colors.cardBorder,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    l10n.serviceDirectoryCityPickerTitle,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _controller,
+                    decoration: InputDecoration(
+                      hintText: l10n.serviceDirectorySearchCityHint,
+                      prefixIcon: const Icon(Icons.search_outlined),
+                    ),
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final city = filtered[index];
+                        return ListTile(
+                          key: Key('cityOption_$city'),
+                          title: Text(city),
+                          onTap: () => Navigator.of(context).pop(city),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sonuç listesinin/boş durumun HER ZAMAN üstünde duran zorunlu uyarı
+/// şeridi — bu sonuçların Mühür tarafından doğrulanmadığını belirtir.
+class _WarningBanner extends StatelessWidget {
+  final MuhurColors colors;
+  final String text;
+
+  const _WarningBanner({required this.colors, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('serviceDirectoryWarningBanner'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.warningBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.warningBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, size: 18, color: colors.warningText),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: colors.warningText, fontSize: 12.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ErrorCard extends StatelessWidget {
+  final MuhurColors colors;
+  final String message;
+  final VoidCallback onRetry;
+
+  const _ErrorCard({
+    required this.colors,
+    required this.message,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: colors.warningBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.warningBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            message,
+            style: TextStyle(
+              color: colors.warningText,
+              fontSize: 12.5,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(onPressed: onRetry, child: Text(l10n.retryLabel)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bölüm 2'deki tek bir "yakındaki servis" sonucu.
+class _ResultCard extends StatelessWidget {
+  final MuhurColors colors;
+  final NearbyServiceResult result;
+  final void Function(Uri uri) onLaunch;
+
+  const _ResultCard({
+    required this.colors,
+    required this.result,
+    required this.onLaunch,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final phone = result.phone;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.cardBorder),
+        boxShadow: colors.cardShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            result.name,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            result.address,
+            style: TextStyle(color: colors.sectionLabel, fontSize: 12.5),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (phone != null && phone.trim().isNotEmpty) ...[
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: Key('resultCallButton_${result.name}'),
+                    onPressed: () => onLaunch(
+                      Uri(
+                        scheme: 'tel',
+                        path: phone.replaceAll(RegExp(r'\s+'), ''),
+                      ),
+                    ),
+                    icon: const Icon(Icons.call_outlined, size: 16),
+                    label: Text(
+                      l10n.serviceDirectoryCallButton,
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 1,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: Key('resultMapsButton_${result.name}'),
+                  onPressed: () => onLaunch(Uri.parse(result.mapsUrl)),
+                  icon: const Icon(Icons.map_outlined, size: 16),
+                  label: Text(
+                    l10n.serviceDirectoryOpenMapsButton,
+                    overflow: TextOverflow.ellipsis,
+                    maxLines: 1,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bölüm 3 — markanın resmî yetkili servis sayfasına (eşleşme yoksa Google
+/// aramasına) bağlantı satırı.
+class _OfficialLinkRow extends StatelessWidget {
+  final MuhurColors colors;
+  final String label;
+  final VoidCallback onTap;
+
+  const _OfficialLinkRow({
+    required this.colors,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.cardBorder),
+        boxShadow: colors.cardShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const Key('serviceDirectoryOfficialLinkRow'),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Icon(Icons.verified_outlined, color: colors.sectionLabel),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Icon(Icons.open_in_new, size: 16, color: colors.sectionLabel),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
