@@ -254,5 +254,182 @@
     "phoneVerifiedAt": "2026-08-17",
     "phoneSource": "https://www.simfer.com.tr/yetkili-servisler",
     "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "DemirDöküm",
+    "brandNormalized": "demirdokum",
+    "serviceUrl": "https://www.demirdokum.com.tr/tuketici-destek/servis-hizmetlerimiz/",
+    "phone": "0850 222 1 833",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.demirdokum.com.tr/",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Vaillant",
+    "brandNormalized": "vaillant",
+    "serviceUrl": "https://www.vaillant.com.tr/musterilerimize-ozel/yetkili-servislerimiz/",
+    "phone": "0850 222 2 888",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.vaillant.com.tr/musterilerimize-ozel/servis-hizmetlerimiz/",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "ECA",
+    "brandNormalized": "eca",
+    "serviceUrl": "https://eca.com.tr/servisler",
+    "phone": "444 0 322",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://eca.com.tr/iletisim-bilgileri",
+    "whatsapp": "905307083030",
+    "whatsappSource": "https://eca.com.tr/iletisim-bilgileri",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Airfel",
+    "brandNormalized": "airfel",
+    "serviceUrl": "https://airfel.com/tr/iletisim",
+    "phone": "444 999 0",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://airfel.com/tr/iletisim",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Buderus",
+    "brandNormalized": "buderus",
+    "serviceUrl": "https://www.buderus.com/tr/tr/hizmetler/yetkili-servisler/",
+    "phone": "444 5 474",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.buderus.com/tr/tr/",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Viessmann",
+    "brandNormalized": "viessmann",
+    "serviceUrl": "https://www.viessmann.com.tr/tr/hizmetler-ve-destek.html",
+    "phone": "444 90 92",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.viessmann.com.tr/tr/iletisim.html",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Altus",
+    "brandNormalized": "altus",
+    "serviceUrl": "https://www.altus.com.tr/destek/bize-ulasin",
+    "phone": "0850 210 0 888",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.altus.com.tr/",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Fakir",
+    "brandNormalized": "fakir",
+    "serviceUrl": "https://destek.fakir.com.tr/Home/Services",
+    "phone": "444 0 241",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.fakir.com.tr/",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Kumtel",
+    "brandNormalized": "kumtel",
+    "serviceUrl": "https://www.kumtel.com/YetkiliServis",
+    "phone": "0850 333 56 85",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.kumtel.com/iletisim",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Ariston",
+    "brandNormalized": "ariston",
+    "serviceUrl": "https://www.ariston.com/tr-tr/musteri-hizmetleri/",
+    "phone": "444 92 31",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.ariston.com/tr-tr/musteri-hizmetleri/",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Franke",
+    "brandNormalized": "franke",
+    "serviceUrl": "https://www.franke.com/tr/tr/home-solutions/iletisim/magaza-bulucu.html",
+    "phone": "0262 644 65 95",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.franke.com/tr/tr/home-solutions/iletisim.html",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "MSI",
+    "brandNormalized": "msi",
+    "serviceUrl": "https://tr.msi.com/page/service-location-new",
+    "phone": "0212 288 4230",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://tr.msi.com/page/hot-line",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Monster Notebook",
+    "brandNormalized": "monster notebook",
+    "serviceUrl": "https://www.monsternotebook.com.tr/iletisim/",
+    "phone": "0850 255 11 11",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.monsternotebook.com.tr/iletisim/",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "TCL",
+    "brandNormalized": "tcl",
+    "serviceUrl": "https://www.tcl.com/tr/tr/support",
+    "phone": "0850 209 98 25",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.tcl.com/tr/tr/support",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "General Mobile",
+    "brandNormalized": "general mobile",
+    "serviceUrl": "https://www.generalmobile.com/tr/destek",
+    "phone": "0850 955 15 15",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.generalmobile.com/destek",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Kärcher",
+    "brandNormalized": "karcher",
+    "serviceUrl": "https://www.karcher.com/tr/tr/servis.html",
+    "phone": "0850 288 30 00",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.karcher.com/tr/tr/servis.html",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Roborock",
+    "brandNormalized": "roborock",
+    "serviceUrl": "https://tr.roborock.com/pages/contact-us",
+    "phone": "0850 308 67 77",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://tr.roborock.com/pages/contact-us",
+    "whatsapp": "905443088000",
+    "whatsappSource": "https://tr.roborock.com/pages/contact-us",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "iRobot",
+    "brandNormalized": "irobot",
+    "serviceUrl": "https://www.irobot.com.tr/destek/",
+    "phone": "0216 313 14 14",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.irobot.com.tr/destek/",
+    "whatsapp": "905533842340",
+    "whatsappSource": "https://www.irobot.com.tr/destek/",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Canon",
+    "brandNormalized": "canon",
+    "serviceUrl": "https://www.canon.com.tr/support/consumer/contact-support/",
+    "phone": "0850 255 22 66",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.canon.com.tr/support/consumer/contact-support/",
+    "verifiedAt": "2026-08-17"
   }
 ]

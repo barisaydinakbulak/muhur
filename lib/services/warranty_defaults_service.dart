@@ -89,8 +89,15 @@ class WarrantyDefaultsService {
     _loaded = true;
   }
 
-  /// Marka adını küçük harfe çevirir, Türkçe karakterleri sadeleştirir ve
-  /// fazla boşlukları temizler. "Arçelik" ve "Arcelik" aynı anahtara düşer.
+  /// Marka adını küçük harfe çevirir, aksanlı harfleri sadeleştirir ve fazla
+  /// boşlukları temizler. "Arçelik" ve "Arcelik" aynı anahtara düşer.
+  ///
+  /// Türkçe harflerin YANINDA yaygın Latin aksanları da sadeleşir: faturada
+  /// marka çoğu zaman aksansız/büyük harfle basılıyor ("KARCHER"), oysa
+  /// tablodaki ad aksanlı olabiliyor ("Kärcher") — ikisi aynı anahtara
+  /// düşmezse o marka için servis/garanti bilgisi HİÇ eşleşmez. Bu liste
+  /// genişletildiğinde `assets/data/*.json` içindeki `brandNormalized`
+  /// alanları da yeniden üretilmelidir (tutarlılık testi bunu yakalar).
   static String normalizeBrand(String brand) {
     var result = brand.trim().toLowerCase();
     const replacements = {
@@ -101,6 +108,29 @@ class WarrantyDefaultsService {
       'ş': 's',
       'ü': 'u',
       'İ': 'i',
+      'ä': 'a',
+      'à': 'a',
+      'á': 'a',
+      'â': 'a',
+      'å': 'a',
+      'è': 'e',
+      'é': 'e',
+      'ê': 'e',
+      'ë': 'e',
+      'ì': 'i',
+      'í': 'i',
+      'î': 'i',
+      'ï': 'i',
+      'ò': 'o',
+      'ó': 'o',
+      'ô': 'o',
+      'õ': 'o',
+      'ø': 'o',
+      'ù': 'u',
+      'ú': 'u',
+      'û': 'u',
+      'ñ': 'n',
+      'ß': 'ss',
     };
     for (final entry in replacements.entries) {
       result = result.replaceAll(entry.key, entry.value);
