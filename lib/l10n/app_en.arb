@@ -266,6 +266,8 @@
   "@verificationCardGenerateFailed": {"placeholders": {"error": {"type": "String"}}},
   "verificationCardBrandTag": "Recorded with Mühür",
   "verificationCardRemainingWarrantyLabel": "WARRANTY REMAINING",
+  "verificationCardWarrantyStatusLabel": "WARRANTY STATUS",
+  "verificationCardWarrantyEnded": "Warranty has ended",
   "verificationCardWatermark": "Made with Mühür",
   "verificationCardColophon": "This card was generated from the invoice in the user's Mühür vault. Created: {date}",
   "@verificationCardColophon": {"placeholders": {"date": {"type": "String"}}},

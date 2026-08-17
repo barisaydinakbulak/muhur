@@ -266,6 +266,8 @@
   "@verificationCardGenerateFailed": {"placeholders": {"error": {"type": "String"}}},
   "verificationCardBrandTag": "Mühür ile kayıt altında",
   "verificationCardRemainingWarrantyLabel": "KALAN GARANTİ",
+  "verificationCardWarrantyStatusLabel": "GARANTİ DURUMU",
+  "verificationCardWarrantyEnded": "Garanti sona erdi",
   "verificationCardWatermark": "Mühür ile oluşturuldu",
   "verificationCardColophon": "Bu kart, kullanıcının Mühür kasasındaki faturadan üretilmiştir. Oluşturma: {date}",
   "@verificationCardColophon": {"placeholders": {"date": {"type": "String"}}},

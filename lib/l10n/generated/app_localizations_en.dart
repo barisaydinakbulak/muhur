@@ -783,6 +783,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get verificationCardRemainingWarrantyLabel => 'WARRANTY REMAINING';
 
   @override
+  String get verificationCardWarrantyStatusLabel => 'WARRANTY STATUS';
+
+  @override
+  String get verificationCardWarrantyEnded => 'Warranty has ended';
+
+  @override
   String get verificationCardWatermark => 'Made with Mühür';
 
   @override

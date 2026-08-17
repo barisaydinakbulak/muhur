@@ -72,6 +72,13 @@ class VerificationCard extends StatelessWidget {
     return '••••${serial.substring(serial.length - 4)}';
   }
 
+  /// Garantisi dolmuş ürün, ikinci el satışın en tipik senaryosu (2 yıl önce
+  /// alınmış, 1 yıl garantili cihaz). Kart alıcıya gösterilen bir belge —
+  /// halkada ham negatif gün ("-365g") yazmak hem yanlış hem kafa karıştırıcı.
+  /// Bu durumda geri sayım yerine açıkça "Garanti sona erdi" denir; bitiş
+  /// tarihi satırı korunur, çünkü alıcı için asıl bilgi odur.
+  bool get _warrantyExpired => product.remainingWarrantyDays <= 0;
+
   Color _ringColor() => switch (dayBucketFor(product.remainingWarrantyDays)) {
     DayBucket.green => AppPalette.chipGreenTextDark,
     DayBucket.amber => AppPalette.chipAmberTextDark,
@@ -226,7 +233,9 @@ class VerificationCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 30),
                     Text(
-                      l10n.verificationCardRemainingWarrantyLabel,
+                      _warrantyExpired
+                          ? l10n.verificationCardWarrantyStatusLabel
+                          : l10n.verificationCardRemainingWarrantyLabel,
                       style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
@@ -235,17 +244,49 @@ class VerificationCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 10),
-                    WarrantyRing(
-                      remainingDays: product.remainingWarrantyDays,
-                      totalWarrantyDays: product.warrantyEndDate
-                          .difference(product.purchaseDate)
-                          .inDays,
-                      ringColor: _ringColor(),
-                      trackColor: Colors.white.withValues(alpha: 0.16),
-                      size: 152,
-                      strokeWidth: 14,
-                      large: true,
-                    ),
+                    if (_warrantyExpired)
+                      SizedBox(
+                        width: 152,
+                        height: 152,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              width: 14,
+                            ),
+                          ),
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 26,
+                              ),
+                              child: Text(
+                                l10n.verificationCardWarrantyEnded,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  height: 1.25,
+                                  fontWeight: FontWeight.w700,
+                                  color: _subtitleInk,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      WarrantyRing(
+                        remainingDays: product.remainingWarrantyDays,
+                        totalWarrantyDays: product.warrantyEndDate
+                            .difference(product.purchaseDate)
+                            .inDays,
+                        ringColor: _ringColor(),
+                        trackColor: Colors.white.withValues(alpha: 0.16),
+                        size: 152,
+                        strokeWidth: 14,
+                        large: true,
+                      ),
                     const SizedBox(height: 10),
                     Text(
                       '${l10n.labelWarrantyEnd}: '

@@ -781,6 +781,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get verificationCardRemainingWarrantyLabel => 'KALAN GARANTİ';
 
   @override
+  String get verificationCardWarrantyStatusLabel => 'GARANTİ DURUMU';
+
+  @override
+  String get verificationCardWarrantyEnded => 'Garanti sona erdi';
+
+  @override
   String get verificationCardWatermark => 'Mühür ile oluşturuldu';
 
   @override

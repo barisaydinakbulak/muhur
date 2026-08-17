@@ -1322,6 +1322,18 @@ abstract class AppLocalizations {
   /// **'KALAN GARANTİ'**
   String get verificationCardRemainingWarrantyLabel;
 
+  /// No description provided for @verificationCardWarrantyStatusLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'GARANTİ DURUMU'**
+  String get verificationCardWarrantyStatusLabel;
+
+  /// No description provided for @verificationCardWarrantyEnded.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garanti sona erdi'**
+  String get verificationCardWarrantyEnded;
+
   /// No description provided for @verificationCardWatermark.
   ///
   /// In tr, this message translates to:
