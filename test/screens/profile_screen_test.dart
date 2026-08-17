@@ -73,6 +73,27 @@ Product _product(String id) => Product(
   updatedAt: DateTime(2026, 1, 1),
 );
 
+/// "Hesabı sil" satırı listenin en altında — anonim kullanıcıda (fazladan
+/// "Google ile bağlan" kartı yüzünden) test viewport'unun cache extent'i
+/// dışında kalabiliyor, önce ekrana kaydırılması gerekiyor.
+Future<void> _scrollToDeleteAccountRow(WidgetTester tester) async {
+  await tester.scrollUntilVisible(find.text('Hesabı sil'), 300);
+}
+
+/// "Hesabı sil" satırına dokunur, ürün sayısı çözülene kadar pump'lar, ilk
+/// (özet) uyarı diyaloğundaki "Devam et"e basar — ikinci (yazılı onay)
+/// diyaloğunu ekrana getirir. Birden çok testte tekrarlanan ortak akış.
+Future<void> _openTypedConfirmDialog(WidgetTester tester) async {
+  await _scrollToDeleteAccountRow(tester);
+  await tester.tap(find.text('Hesabı sil'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+
+  await tester.tap(find.text('Devam et'));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 void main() {
   // Clipboard.setData bir platform kanalı çağrısıdır — testte hiç mock
   // edilmezse yanıt asla gelmez ve `await` süresiz beklemede kalır
@@ -453,4 +474,309 @@ void main() {
       expect(button.onPressed, isNull);
     },
   );
+
+  group('Hesabı sil', () {
+    testWidgets(
+      'misafir kullanıcıda uyarı diyaloğu "kasan" dilini kullanır, e-posta '
+      'geçmez',
+      (tester) async {
+        final service = AuthService(
+          getCurrentUser: () =>
+              const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+          watchAuthState: () => Stream.value(
+            const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+          ),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProfileScreen(
+              authService: service,
+              ingestAliasService: _FakeIngestAliasService(),
+              repository: _FakeRepository([_product('p1')]),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await _scrollToDeleteAccountRow(tester);
+        await tester.tap(find.text('Hesabı sil'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Kasanı sil'), findsOneWidget);
+        expect(find.text('Hesabını sil'), findsNothing);
+        expect(
+          find.textContaining('1 ürün ve bunlara ait tüm belgeler dahil'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'bağlı kullanıcıda uyarı diyaloğu "hesabın" dilini ve e-posta '
+      'adresini gösterir',
+      (tester) async {
+        const user = AuthUserInfo(
+          uid: 'u1',
+          isAnonymous: false,
+          email: 'baris@example.com',
+        );
+        final service = AuthService(
+          getCurrentUser: () => user,
+          watchAuthState: () => Stream.value(user),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProfileScreen(
+              authService: service,
+              ingestAliasService: _FakeIngestAliasService(),
+              repository: _FakeRepository([_product('p1'), _product('p2')]),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await _scrollToDeleteAccountRow(tester);
+        await tester.tap(find.text('Hesabı sil'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(find.text('Hesabını sil'), findsOneWidget);
+        expect(
+          find.textContaining('baris@example.com adresine bağlı'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'yazılı onayda yanlış kelime düğmeyi pasif bırakır, doğru kelime '
+      'aktifleştirir',
+      (tester) async {
+        const user = AuthUserInfo(uid: 'u1', isAnonymous: false);
+        final service = AuthService(
+          getCurrentUser: () => user,
+          watchAuthState: () => Stream.value(user),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProfileScreen(
+              authService: service,
+              ingestAliasService: _FakeIngestAliasService(),
+              repository: _FakeRepository([]),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await _openTypedConfirmDialog(tester);
+        expect(find.text('Son adım'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField), 'yanlis');
+        await tester.pump();
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Kalıcı olarak sil'),
+              )
+              .onPressed,
+          isNull,
+        );
+
+        // Küçük harfle yazım da (büyük/küçük harf duyarlılığı) pasif kalmalı.
+        await tester.enterText(find.byType(TextField), 'sil');
+        await tester.pump();
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Kalıcı olarak sil'),
+              )
+              .onPressed,
+          isNull,
+        );
+
+        await tester.enterText(find.byType(TextField), 'SİL');
+        await tester.pump();
+        expect(
+          tester
+              .widget<FilledButton>(
+                find.widgetWithText(FilledButton, 'Kalıcı olarak sil'),
+              )
+              .onPressed,
+          isNotNull,
+        );
+      },
+    );
+
+    testWidgets(
+      'doğru kelime ile onaylanınca authService.deleteAccount() çağrılır',
+      (tester) async {
+        const user = AuthUserInfo(uid: 'u1', isAnonymous: false);
+        var deleteCallInvoked = false;
+        final service = AuthService(
+          getCurrentUser: () => user,
+          watchAuthState: () => Stream.value(user),
+          deleteAccountCall: () async => deleteCallInvoked = true,
+          signOutGoogle: () async {},
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProfileScreen(
+              authService: service,
+              ingestAliasService: _FakeIngestAliasService(),
+              repository: _FakeRepository([]),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await _openTypedConfirmDialog(tester);
+        await tester.enterText(find.byType(TextField), 'SİL');
+        await tester.pump();
+
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Kalıcı olarak sil'),
+        );
+        // deleteAccount() kendi içinde signOut() da çağırır; signOut()
+        // gerçek FirebaseAuth.instance'a dokunduğundan bu testte (Firebase
+        // başlatılmadığı için) o adım kaçınılmaz olarak hata verir — ama
+        // ProfileScreen bunu kendi try/catch'iyle yutar (bkz. aşağıdaki
+        // takeException beklentisi). Burada asıl doğrulanan, doğru kelime
+        // yazılınca sunucu çağrısının GERÇEKTEN tetiklendiği.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(deleteCallInvoked, isTrue);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'silme hatası: anlaşılır mesaj + tekrar deneme eylemi gösterir, '
+      'kullanıcı "silindi" sanmaz',
+      (tester) async {
+        const user = AuthUserInfo(uid: 'u1', isAnonymous: false);
+        final service = AuthService(
+          getCurrentUser: () => user,
+          watchAuthState: () => Stream.value(user),
+          deleteAccountCall: () async =>
+              throw StateError('ağ bağlantısı yok'),
+          signOutGoogle: () async {},
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProfileScreen(
+              authService: service,
+              ingestAliasService: _FakeIngestAliasService(),
+              repository: _FakeRepository([]),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await _openTypedConfirmDialog(tester);
+        await tester.enterText(find.byType(TextField), 'SİL');
+        await tester.pump();
+
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Kalıcı olarak sil'),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(
+          find.textContaining('Hesap silinemedi'),
+          findsOneWidget,
+        );
+        expect(find.text('Tekrar dene'), findsOneWidget);
+        // Ekran hâlâ "Hesabı sil" girişini gösteriyor — kullanıcı yanlışlıkla
+        // hesabın silindiğini düşünüp kasadan/uygulamadan ayrılmıyor.
+        expect(find.text('Hesabı sil'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'koyu tema + 1.3x textScaler + uzun e-posta ile iki diyalog da taşma '
+      'olmadan render edilir',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        const user = AuthUserInfo(
+          uid: 'u1',
+          isAnonymous: false,
+          email: 'cok.uzun.bir.eposta.adresi.ornegi@example.com',
+        );
+        final service = AuthService(
+          getCurrentUser: () => user,
+          watchAuthState: () => Stream.value(user),
+        );
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 800),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: MaterialApp(
+              locale: const Locale('tr'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: AppTheme.dark,
+              home: ProfileScreen(
+                authService: service,
+                ingestAliasService: _FakeIngestAliasService(),
+                repository: _FakeRepository([_product('p1'), _product('p2')]),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await _scrollToDeleteAccountRow(tester);
+        await tester.tap(find.text('Hesabı sil'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull);
+
+        await tester.tap(find.text('Devam et'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.takeException(), isNull);
+
+        expect(find.text('Son adım'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'SİL');
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+      },
+    );
+  });
 }

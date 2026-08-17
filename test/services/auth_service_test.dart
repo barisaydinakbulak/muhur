@@ -107,6 +107,45 @@ void main() {
       expect(service.authStateChanges(), emits(user));
     });
   });
+
+  group('AuthService.deleteAccount', () {
+    test(
+      'sunucu çağrısı başarılıysa deleteAccountCall tetiklenir',
+      () async {
+        var deleteCallInvoked = false;
+        final service = AuthService(
+          deleteAccountCall: () async => deleteCallInvoked = true,
+          signOutGoogle: () async {},
+        );
+
+        // deleteAccount() başarılı çağrıdan sonra kendi signOut()'unu
+        // çağırır; signOut() gerçek FirebaseAuth.instance'a dokunduğundan
+        // (Firebase.initializeApp() olmayan bu birim testte kaçınılmaz
+        // olarak hata verir) — burada asıl doğrulanan, deleteAccountCall'ın
+        // signOut'tan ÖNCE gerçekten tetiklendiği.
+        await expectLater(service.deleteAccount(), throwsA(anything));
+        expect(deleteCallInvoked, isTrue);
+      },
+    );
+
+    test(
+      'sunucu çağrısı hata verirse hatayı fırlatır ve signOut hiç '
+      'çağrılmaz — kullanıcı "silindi" sanıp yanlış bilgilenmez',
+      () async {
+        var signOutGoogleCalled = false;
+        final service = AuthService(
+          deleteAccountCall: () async => throw StateError('ağ hatası'),
+          signOutGoogle: () async => signOutGoogleCalled = true,
+        );
+
+        await expectLater(
+          service.deleteAccount(),
+          throwsA(isA<StateError>()),
+        );
+        expect(signOutGoogleCalled, isFalse);
+      },
+    );
+  });
 }
 
 /// [AuthCredential] soyut olduğundan testte kimlik doğrulama gerçekleşmeden

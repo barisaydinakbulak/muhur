@@ -38,6 +38,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _busy = false;
+  bool _deletingAccount = false;
 
   late final IngestAliasService _ingestAliasService =
       widget.ingestAliasService ?? CloudFunctionsIngestAliasService();
@@ -142,6 +143,107 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  /// İlk uyarı diyaloğu: neyin silineceğini (ürün sayısı, belgeler, varsa
+  /// e-posta adresi) net biçimde sayar. Misafirde "hesabın" yerine "kasan"
+  /// dili kullanılır — henüz bağlı bir Google hesabı yok. `true` dönerse
+  /// kullanıcı devam etmeyi seçmiştir (henüz silme YAPILMAZ — bkz.
+  /// [_DeleteAccountConfirmDialog], yazılı onay ikinci adımdır).
+  Future<bool> _showDeleteWarningDialog(AuthUserInfo? user) async {
+    final isAnonymous = user == null || user.isAnonymous;
+
+    var productCount = 0;
+    try {
+      productCount = (await widget.repository.watchProducts().first).length;
+    } catch (_) {
+      // Sayım alınamazsa 0 ürünle devam — uyarı diyaloğu yine de açılmalı
+      // (bkz. _resolveAccountInUse'daki aynı desen).
+    }
+    if (!mounted) return false;
+
+    final l10n = AppLocalizations.of(context);
+    final title = isAnonymous
+        ? l10n.deleteAccountWarningTitleGuest
+        : l10n.deleteAccountWarningTitleLinked;
+    final body = isAnonymous
+        ? l10n.deleteAccountWarningBodyGuest(productCount)
+        : l10n.deleteAccountWarningBodyLinked(
+            productCount,
+            user.email ?? l10n.unknownUser,
+          );
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(AppLocalizations.of(dialogContext).cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppPalette.danger),
+            child: Text(
+              AppLocalizations.of(dialogContext).deleteAccountWarningContinue,
+            ),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  /// Uçtan uca silme akışı: (1) neyin silineceğini sayan uyarı diyaloğu,
+  /// (2) SİL/DELETE yazılı onay diyaloğu, (3) sunucu çağrısı + signOut.
+  /// Herhangi bir adımda vazgeçilirse hiçbir şey silinmez.
+  Future<void> _confirmAndDeleteAccount() async {
+    final user = widget.authService.currentUser;
+    final wantsToProceed = await _showDeleteWarningDialog(user);
+    if (!mounted || !wantsToProceed) return;
+
+    final typedConfirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _DeleteAccountConfirmDialog(),
+    );
+    if (!mounted || typedConfirmed != true) return;
+
+    setState(() => _deletingAccount = true);
+    try {
+      await widget.authService.deleteAccount();
+      if (!mounted) return;
+      // NOT: Bu noktadan sonra bu ekran çoğunlukla zaten yerini yeni (taze
+      // anonim) bir HomeScreen/ProfileScreen ağacına bırakmış olur —
+      // deleteAccount() içindeki signOut() aynı _AppBootstrap kök
+      // StreamBuilder'ını (main.dart) tetikler, normal "Çıkış yap" akışıyla
+      // BİREBİR aynı yol. `mounted` kontrolü bu yarışı güvenli karşılar:
+      // ekran hâlâ ayaktaysa kısa bilgi gösterilir, değilse sessizce geçilir
+      // (_connectGoogle'daki aynı desen).
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).deleteAccountSuccessSnackbar),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.deleteAccountFailed('$e')),
+          action: SnackBarAction(
+            label: l10n.retryLabel,
+            // Kullanıcı hiç "silindi" sanmasın diye baştan (uyarı +
+            // yazılı onay dahil) yeniden başlatılır — yarım kalmış bir
+            // silme denemesinden sonra tek tıkla tekrar onay ATLANMAZ.
+            onPressed: _confirmAndDeleteAccount,
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _deletingAccount = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
@@ -156,6 +258,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           builder: (context, snapshot) {
             final user = snapshot.data;
             final isAnonymous = user == null || user.isAnonymous;
+            // Google'a bağlanma/çıkış/hesap silme birbiriyle ÇAKIŞMASIN diye
+            // tek bir ortak meşgul bayrağı — herhangi biri sürerken diğer
+            // ikisi de devre dışı kalır.
+            final busy = _busy || _deletingAccount;
 
             return ListView(
               padding: const EdgeInsets.all(20),
@@ -185,7 +291,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
                 if (isAnonymous) ...[
                   _ConnectGoogleCard(
-                    busy: _busy,
+                    busy: busy,
                     onTap: _connectGoogle,
                     colors: colors,
                   ),
@@ -194,9 +300,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _FeedbackEntryRow(colors: colors, onTap: _openFeedback),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
-                  onPressed: _busy ? null : _signOut,
+                  onPressed: busy ? null : _signOut,
                   icon: const Icon(Icons.logout),
                   label: Text(l10n.signOut),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppPalette.danger,
+                    side: const BorderSide(color: AppPalette.danger),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: busy ? null : _confirmAndDeleteAccount,
+                  icon: _deletingAccount
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.delete_forever_outlined),
+                  label: Text(
+                    _deletingAccount
+                        ? l10n.deleteAccountDeletingLabel
+                        : l10n.deleteAccountMenuTitle,
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppPalette.danger,
                     side: const BorderSide(color: AppPalette.danger),
@@ -208,6 +335,71 @@ class _ProfileScreenState extends State<ProfileScreen> {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Hesap silmenin ikinci (yazılı) onay adımı: kullanıcı tam olarak
+/// [AppLocalizations.deleteAccountConfirmWord] ("SİL"/"DELETE") yazmadıkça
+/// onay düğmesi pasif kalır — yanlış/eksik yazımda ASLA aktifleşmez.
+class _DeleteAccountConfirmDialog extends StatefulWidget {
+  const _DeleteAccountConfirmDialog();
+
+  @override
+  State<_DeleteAccountConfirmDialog> createState() =>
+      _DeleteAccountConfirmDialogState();
+}
+
+class _DeleteAccountConfirmDialogState
+    extends State<_DeleteAccountConfirmDialog> {
+  final _controller = TextEditingController();
+  String _typed = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final word = l10n.deleteAccountConfirmWord;
+    // Tam ve BÜYÜK/küçük harf duyarlı eşleşme — kenar boşluğu (klavye
+    // önerisi vb.) dışında hoşgörü YOK, "silmek istiyorum" gibi yaklaşık
+    // yazımlar düğmeyi asla aktifleştirmemeli.
+    final matches = _typed.trim() == word;
+
+    return AlertDialog(
+      title: Text(l10n.deleteAccountConfirmTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.deleteAccountConfirmInstruction(word)),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            decoration: InputDecoration(
+              border: const OutlineInputBorder(),
+              hintText: word,
+            ),
+            onChanged: (value) => setState(() => _typed = value),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: matches ? () => Navigator.of(context).pop(true) : null,
+          style: FilledButton.styleFrom(backgroundColor: AppPalette.danger),
+          child: Text(l10n.deleteAccountConfirmButton),
+        ),
+      ],
     );
   }
 }

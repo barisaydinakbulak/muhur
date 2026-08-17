@@ -385,6 +385,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectWithGoogle => 'Connect with Google';
 
   @override
+  String get deleteAccountMenuTitle => 'Delete account';
+
+  @override
+  String get deleteAccountWarningTitleLinked => 'Delete your account';
+
+  @override
+  String get deleteAccountWarningTitleGuest => 'Delete your vault';
+
+  @override
+  String deleteAccountWarningBodyLinked(int count, String email) {
+    return 'Your $count products, all their documents, and your vault linked to $email will be permanently deleted. This can\'t be undone.';
+  }
+
+  @override
+  String deleteAccountWarningBodyGuest(int count) {
+    return 'Your $count products, all their documents, and your entire vault will be permanently deleted. This can\'t be undone.';
+  }
+
+  @override
+  String get deleteAccountWarningContinue => 'Continue';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Last step';
+
+  @override
+  String get deleteAccountConfirmWord => 'DELETE';
+
+  @override
+  String deleteAccountConfirmInstruction(String word) {
+    return 'Type \"$word\" in the box to confirm';
+  }
+
+  @override
+  String get deleteAccountConfirmButton => 'Delete permanently';
+
+  @override
+  String get deleteAccountDeletingLabel => 'Deleting…';
+
+  @override
+  String get deleteAccountSuccessSnackbar =>
+      'Your vault and all its data have been permanently deleted';
+
+  @override
+  String deleteAccountFailed(String error) {
+    return 'Couldn\'t delete your account: $error';
+  }
+
+  @override
+  String get retryLabel => 'Retry';
+
+  @override
   String get deleteProductTitle => 'Delete product';
 
   @override

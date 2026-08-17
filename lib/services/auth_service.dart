@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart' as gsi;
 
@@ -95,6 +96,15 @@ Future<AuthUserInfo> _realLinkOrSignIn(AuthCredential credential) async {
   }
 }
 
+/// Sunucudaki `deleteAccount` callable'ını çağırır (Storage + Firestore +
+/// Auth kaydını siler — bkz. functions/src/deleteAccount.ts). Fonksiyon
+/// hangi uid'i sileceğine YALNIZ kendi `request.auth.uid`'inden karar verir;
+/// istemci tarafında ayrıca bir uid göndermek gerekmez/mümkün değildir.
+Future<void> _realDeleteAccountCall() async {
+  final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
+  await functions.httpsCallable('deleteAccount').call<Object?>();
+}
+
 /// Kimlik doğrulama iş mantığı: ilk açılışta/anonim hesapta Google ile
 /// giriş, hesap çakışması çözümü, çıkış+otomatik yeni anonim oturum.
 ///
@@ -114,6 +124,7 @@ class AuthService {
   final Future<void> Function() _signOutGoogle;
   final AuthUserInfo? Function()? _getCurrentUser;
   final Stream<AuthUserInfo?> Function()? _watchAuthState;
+  final Future<void> Function() _deleteAccountCall;
 
   AuthService({
     FirebaseAuth? auth,
@@ -123,6 +134,7 @@ class AuthService {
     Future<void> Function()? signOutGoogle,
     AuthUserInfo? Function()? getCurrentUser,
     Stream<AuthUserInfo?> Function()? watchAuthState,
+    Future<void> Function()? deleteAccountCall,
   }) : _authOverride = auth,
        _obtainGoogleCredential =
            obtainGoogleCredential ?? _realObtainGoogleCredential,
@@ -137,6 +149,7 @@ class AuthService {
            }),
        _signOutGoogle =
            signOutGoogle ?? (() => gsi.GoogleSignIn.instance.signOut()),
+       _deleteAccountCall = deleteAccountCall ?? _realDeleteAccountCall,
        // Field adları private olduğundan (dış API'de public isimler
        // kullanılsın diye) initializing formal kullanılamıyor.
        // ignore: prefer_initializing_formals
@@ -194,5 +207,21 @@ class AuthService {
     await _signOutGoogle();
     await _auth.signOut();
     await _auth.signInAnonymously();
+  }
+
+  /// Hesabı ve TÜM kasa verisini kalıcı olarak siler. Sunucudaki
+  /// `deleteAccount` Cloud Function'ını çağırır (Storage + Firestore + Auth
+  /// kaydını temizler — hangi uid'in silineceğine sunucu YALNIZ kendi
+  /// `request.auth.uid`'inden karar verir), ardından yerel oturumu
+  /// [signOut] ile kapatır (uygulama her zaman çalışır kalsın diye otomatik
+  /// yeni bir anonim oturum açılır).
+  ///
+  /// Sunucu çağrısı hata verirse bu metot hatayı OLDUĞU GİBİ fırlatır ve
+  /// [signOut] hiç ÇAĞRILMAZ — böylece bir hata durumunda kullanıcı hâlâ
+  /// giriş yapmış sayılır ve "silindi" sanıp yanlış bilgilenmez; çağıran
+  /// taraf (bkz. ProfileScreen) tekrar deneme imkânı sunmalı.
+  Future<void> deleteAccount() async {
+    await _deleteAccountCall();
+    await signOut();
   }
 }

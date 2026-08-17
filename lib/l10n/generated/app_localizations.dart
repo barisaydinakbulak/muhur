@@ -626,6 +626,90 @@ abstract class AppLocalizations {
   /// **'Google ile bağlan'**
   String get connectWithGoogle;
 
+  /// No description provided for @deleteAccountMenuTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabı sil'**
+  String get deleteAccountMenuTitle;
+
+  /// No description provided for @deleteAccountWarningTitleLinked.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesabını sil'**
+  String get deleteAccountWarningTitleLinked;
+
+  /// No description provided for @deleteAccountWarningTitleGuest.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasanı sil'**
+  String get deleteAccountWarningTitleGuest;
+
+  /// No description provided for @deleteAccountWarningBodyLinked.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} ürün, bunlara ait tüm belgeler ve {email} adresine bağlı kasan kalıcı olarak silinecek. Bu işlem geri alınamaz.'**
+  String deleteAccountWarningBodyLinked(int count, String email);
+
+  /// No description provided for @deleteAccountWarningBodyGuest.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} ürün ve bunlara ait tüm belgeler dahil kasan kalıcı olarak silinecek. Bu işlem geri alınamaz.'**
+  String deleteAccountWarningBodyGuest(int count);
+
+  /// No description provided for @deleteAccountWarningContinue.
+  ///
+  /// In tr, this message translates to:
+  /// **'Devam et'**
+  String get deleteAccountWarningContinue;
+
+  /// No description provided for @deleteAccountConfirmTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son adım'**
+  String get deleteAccountConfirmTitle;
+
+  /// No description provided for @deleteAccountConfirmWord.
+  ///
+  /// In tr, this message translates to:
+  /// **'SİL'**
+  String get deleteAccountConfirmWord;
+
+  /// No description provided for @deleteAccountConfirmInstruction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Onaylamak için kutuya \"{word}\" yaz'**
+  String deleteAccountConfirmInstruction(String word);
+
+  /// No description provided for @deleteAccountConfirmButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kalıcı olarak sil'**
+  String get deleteAccountConfirmButton;
+
+  /// No description provided for @deleteAccountDeletingLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Siliniyor…'**
+  String get deleteAccountDeletingLabel;
+
+  /// No description provided for @deleteAccountSuccessSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasan ve tüm verilerin kalıcı olarak silindi'**
+  String get deleteAccountSuccessSnackbar;
+
+  /// No description provided for @deleteAccountFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hesap silinemedi: {error}'**
+  String deleteAccountFailed(String error);
+
+  /// No description provided for @retryLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tekrar dene'**
+  String get retryLabel;
+
   /// No description provided for @deleteProductTitle.
   ///
   /// In tr, this message translates to:

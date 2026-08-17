@@ -385,6 +385,57 @@ class AppLocalizationsTr extends AppLocalizations {
   String get connectWithGoogle => 'Google ile bağlan';
 
   @override
+  String get deleteAccountMenuTitle => 'Hesabı sil';
+
+  @override
+  String get deleteAccountWarningTitleLinked => 'Hesabını sil';
+
+  @override
+  String get deleteAccountWarningTitleGuest => 'Kasanı sil';
+
+  @override
+  String deleteAccountWarningBodyLinked(int count, String email) {
+    return '$count ürün, bunlara ait tüm belgeler ve $email adresine bağlı kasan kalıcı olarak silinecek. Bu işlem geri alınamaz.';
+  }
+
+  @override
+  String deleteAccountWarningBodyGuest(int count) {
+    return '$count ürün ve bunlara ait tüm belgeler dahil kasan kalıcı olarak silinecek. Bu işlem geri alınamaz.';
+  }
+
+  @override
+  String get deleteAccountWarningContinue => 'Devam et';
+
+  @override
+  String get deleteAccountConfirmTitle => 'Son adım';
+
+  @override
+  String get deleteAccountConfirmWord => 'SİL';
+
+  @override
+  String deleteAccountConfirmInstruction(String word) {
+    return 'Onaylamak için kutuya \"$word\" yaz';
+  }
+
+  @override
+  String get deleteAccountConfirmButton => 'Kalıcı olarak sil';
+
+  @override
+  String get deleteAccountDeletingLabel => 'Siliniyor…';
+
+  @override
+  String get deleteAccountSuccessSnackbar =>
+      'Kasan ve tüm verilerin kalıcı olarak silindi';
+
+  @override
+  String deleteAccountFailed(String error) {
+    return 'Hesap silinemedi: $error';
+  }
+
+  @override
+  String get retryLabel => 'Tekrar dene';
+
+  @override
   String get deleteProductTitle => 'Ürünü sil';
 
   @override
