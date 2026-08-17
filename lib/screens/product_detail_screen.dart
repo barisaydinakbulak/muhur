@@ -781,7 +781,10 @@ class _DocumentCard extends StatelessWidget {
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: SizedBox(
-                height: 160,
+                // PDF önizlemesiyle aynı gerekçe: fiş fotoğrafı da kırpılmadan,
+                // bütün olarak görünmeli (aşağıda `contain`). Fişler genelde
+                // uzun ve dar olduğu için 160 yerine 220 yükseklik veriliyor.
+                height: 220,
                 width: double.infinity,
                 child: FutureBuilder<Uint8List?>(
                   future: service.loadPreviewBytes(storagePath),
@@ -809,7 +812,11 @@ class _DocumentCard extends StatelessWidget {
                     // dokunmaz — aşağıdaki `else` dalı öncekiyle aynı kalır.
                     return GestureDetector(
                       onTap: () => showDocumentViewer(context, bytes),
-                      child: Image.memory(bytes, fit: BoxFit.cover),
+                      child: Container(
+                        color: const Color(0xFFF4F5F3),
+                        padding: const EdgeInsets.all(8),
+                        child: Image.memory(bytes, fit: BoxFit.contain),
+                      ),
                     );
                   },
                 ),
@@ -843,14 +850,23 @@ class _DocumentCard extends StatelessWidget {
                     ],
                   );
                 }
+                // Fatura önizlemesi SAYFANIN TAMAMINI gösterir (`contain`).
+                // Önceden `cover` kullanılıyordu: kutuyu doldurmak için A4
+                // sayfayı kırpıyor ve ortadan rastgele bir şerit gösteriyordu —
+                // kullanıcı "faturanın belli bir kısmı görünüyor, garip duruyor"
+                // diye bildirdi. Amaç okumak değil TANIMAK olduğu için sayfa
+                // küçük ama bütün görünmeli; kâğıt beyazı zemin de belgenin
+                // kenarlarını belli eder (koyu temada karta gömülmesin diye).
                 return ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(
-                    height: 160,
+                  child: Container(
+                    height: 220,
                     width: double.infinity,
+                    color: const Color(0xFFF4F5F3),
+                    padding: const EdgeInsets.all(8),
                     child: GestureDetector(
                       onTap: busy ? null : onOpen,
-                      child: Image.memory(thumbnail, fit: BoxFit.cover),
+                      child: Image.memory(thumbnail, fit: BoxFit.contain),
                     ),
                   ),
                 );

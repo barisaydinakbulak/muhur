@@ -327,7 +327,10 @@ class _HomeScreenState extends State<HomeScreen> {
           );
           if (xfile == null || !mounted) return;
           inputs = [
-            await _fileInput(File(xfile.path), _imageMimeTypeForPath(xfile.path)),
+            await _fileInput(
+              File(xfile.path),
+              _imageMimeTypeForPath(xfile.path),
+            ),
           ];
           break;
         case ReceiptScanChoice.gallery:
@@ -335,7 +338,10 @@ class _HomeScreenState extends State<HomeScreen> {
           if (xfiles.isEmpty || !mounted) return;
           inputs = [
             for (final xfile in xfiles)
-              await _fileInput(File(xfile.path), _imageMimeTypeForPath(xfile.path)),
+              await _fileInput(
+                File(xfile.path),
+                _imageMimeTypeForPath(xfile.path),
+              ),
           ];
           break;
         case ReceiptScanChoice.pdf:
@@ -863,7 +869,6 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -881,33 +886,27 @@ class _EmptyState extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // Kasa boşken arka planda silik dev mühür filigranı.
-            Positioned(
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: 0.07,
-                  child: SvgPicture.asset(
-                    key: const Key('emptyVaultWatermark'),
-                    isDark
-                        ? 'assets/brand/seal_cream.svg'
-                        : 'assets/brand/seal_petrol.svg',
-                    width: 180,
-                    height: 180,
-                  ),
-                ),
-              ),
-            ),
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 32,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.inventory_2_outlined,
-                    size: 36,
-                    color: colors.sectionLabel,
+                  // Boş kasa illüstrasyonu: logodaki mühür geometrisini (10
+                  // tırtık) tekrarlayan ama İÇİ BOŞ bir halka, ortasında "+"
+                  // — "aşağıdaki + düğmesine bas" davetiyle görsel olarak
+                  // örtüşür. Eskiden burada %7 opaklıkta dev bir mühür
+                  // filigranı + genel bir kutu ikonu vardı; illüstrasyon da
+                  // mühür formunda olduğu için ikisi üst üste binince iç içe
+                  // iki mühür çıkıyordu — filigran KALDIRILDI, tek net görsel kaldı.
+                  //
+                  // `SvgTheme(currentColor:)` kullanılıyor, `colorFilter`
+                  // DEĞİL: filtre tüm çizimi tek renge indirger ve sağ üstteki
+                  // amber parıltıyı da öldürürdü. Bu yolla gövde temaya uyar,
+                  // amber vurgu korunur.
+                  SvgPicture.asset(
+                    key: const Key('emptyVaultIllustration'),
+                    'assets/brand/empty_vault.svg',
+                    width: 180,
+                    theme: SvgTheme(currentColor: colors.sectionLabel),
                   ),
                   const SizedBox(height: 12),
                   Text(
@@ -1108,11 +1107,7 @@ class _FailedInboxStrip extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.info_outline,
-              size: 16,
-              color: colors.sectionLabel,
-            ),
+            Icon(Icons.info_outline, size: 16, color: colors.sectionLabel),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

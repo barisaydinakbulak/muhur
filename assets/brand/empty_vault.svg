@@ -1,0 +1,53 @@
+<svg viewBox="0 0 240 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kasa boş">
+  <!--
+    Renklendirme: SABİT RENK YOK. Tüm biçimler currentColor kullanır, derinlik
+    yalnız opaklıkla verilir (0.08–1.0) — flutter_svg'de
+    SvgPicture.asset(..., colorFilter: ColorFilter.mode(colors.sectionLabel, BlendMode.srcIn))
+    ile hem aydınlık hem koyu temada doğru tona boyanır (aynı token, bu dosyanın
+    yerini aldığı Icons.inventory_2_outlined ile aynı mantık).
+    Tek istisna: sağ üstteki küçük parıltı sabit amber (#EFA53C, marka vurgu
+    rengi) — düşük opaklıkta hem #F7F9F8 hem #0F1716 zemininde kontrastı
+    korur (uygulamada FAB'ın zaten bu tonda olması gibi); bir colorFilter
+    uygulanırsa o da tek tona boyanır, kırılmaz.
+
+    Konu: henüz basılmamış, içi boş bir balmumu mühür — dişli/tırtıklı kenar
+    logodaki (seal_petrol/seal_cream) 10 çıkıntı diliyle aynı geometriyle,
+    ama dolu değil, halka + orta yerde "+" — "ilk ürününü buraya mühürle"
+    daveti. Küçük parıltılar boş alanı doldurur, ürün kartının gölgesi gibi
+    zemin elipsi mühüre nesne ağırlığı verir.
+  -->
+  <g>
+    <!-- zemin gölgesi -->
+    <ellipse cx="120" cy="153" rx="50" ry="7" fill="currentColor" fill-opacity="0.08"/>
+
+    <!-- sol üst parıltı (currentColor, çok soluk) -->
+    <path d="M46 34 L46 46 M40 40 L52 40" stroke="currentColor" stroke-opacity="0.3" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- sağ üst parıltı (marka amber vurgusu) -->
+    <path d="M193 33 L193 47 M186 40 L200 40" stroke="#EFA53C" stroke-opacity="0.85" stroke-width="3.4" stroke-linecap="round"/>
+
+    <!-- alt sol küçük nokta -->
+    <circle cx="64" cy="140" r="3" fill="currentColor" fill-opacity="0.26"/>
+
+    <!-- iç baskı halkası yankısı (kesikli — henüz basılmamış hissi) -->
+    <circle cx="120" cy="84" r="34" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+
+    <!-- dış mühür halkası -->
+    <circle cx="120" cy="84" r="48" fill="none" stroke="currentColor" stroke-opacity="0.9" stroke-width="3"/>
+
+    <!-- 10 tırtık (logo ile aynı 36° aralık) -->
+    <circle cx="120.00" cy="34.00" r="7" fill="currentColor" fill-opacity="0.9"/>
+    <circle cx="149.39" cy="43.55" r="7" fill="currentColor" fill-opacity="0.9"/>
+    <circle cx="167.55" cy="68.55" r="7" fill="currentColor" fill-opacity="0.9"/>
+    <circle cx="167.55" cy="99.45" r="7" fill="currentColor" fill-opacity="0.9"/>
+    <circle cx="149.39" cy="124.45" r="7" fill="currentColor" fill-opacity="0.9"/>
+    <circle cx="120.00" cy="134.00" r="7" fill="currentColor" fill-opacity="0.9"/>
+    <circle cx="90.61" cy="124.45" r="7" fill="currentColor" fill-opacity="0.9"/>
+    <circle cx="72.45" cy="99.45" r="7" fill="currentColor" fill-opacity="0.9"/>
+    <circle cx="72.45" cy="68.55" r="7" fill="currentColor" fill-opacity="0.9"/>
+    <circle cx="90.61" cy="43.55" r="7" fill="currentColor" fill-opacity="0.9"/>
+
+    <!-- merkezde "+" — ekle daveti, M harfindeki yuvarlak uçlu çizgiyle aynı üslup -->
+    <path d="M120 71 L120 97 M107 84 L133 84" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>
