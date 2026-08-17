@@ -18,6 +18,7 @@ import '../services/receipt_document_service.dart';
 import '../services/receipt_uploader.dart';
 import '../services/service_links_service.dart';
 import '../services/verification_card_service.dart';
+import '../utils/money.dart';
 import '../theme/app_theme.dart';
 import '../utils/image_compression.dart';
 import '../utils/store_display.dart';
@@ -441,11 +442,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         .difference(product.purchaseDate)
         .inDays;
     final ringColor = ringColorFor(remaining, colors);
-    final priceText = NumberFormat.currency(
-      locale: 'tr_TR',
-      symbol: '₺',
-      decimalDigits: 0,
-    ).format(product.amountValue);
+    final priceText = formatProductAmount(
+      product.amountValue,
+      product.amountCurrency,
+    );
     final category = categoryByKey(product.categoryId);
     final metaPrefix =
         '${displayStoreName(product.store)} · '

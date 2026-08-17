@@ -26,6 +26,7 @@ import '../services/receipt_intake_controller.dart';
 import '../services/receipt_parser.dart';
 import '../services/receipt_uploader.dart';
 import '../services/share_intent_service.dart';
+import '../utils/money.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
 import '../utils/category_icon.dart';
@@ -1420,11 +1421,10 @@ class _ProductRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final remaining = product.remainingWarrantyDays;
     final bucket = dayBucketFor(remaining);
-    final priceText = NumberFormat.currency(
-      locale: 'tr_TR',
-      symbol: '₺',
-      decimalDigits: 0,
-    ).format(product.amountValue);
+    final priceText = formatProductAmount(
+      product.amountValue,
+      product.amountCurrency,
+    );
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
+import '../utils/money.dart';
 import '../theme/app_theme.dart';
 import '../utils/store_display.dart';
 import 'warranty_ring.dart';
@@ -103,11 +104,7 @@ class VerificationCard extends StatelessWidget {
       DateFormat('dd.MM.yyyy').format(product.purchaseDate),
       displayStoreName(product.store),
       if (showAmount)
-        NumberFormat.currency(
-          locale: 'tr_TR',
-          symbol: '₺',
-          decimalDigits: 0,
-        ).format(product.amountValue),
+        formatProductAmount(product.amountValue, product.amountCurrency),
     ];
 
     return Container(
