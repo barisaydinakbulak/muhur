@@ -5,8 +5,11 @@
 ### P0 — bozuk, önce bunlar
 1. **Pro çıkmazı**: ücretsiz limit 15, kullanıcının kasasında 18 ürün var ve Pro SATIN ALINAMIYOR
    (RevenueCat bağlı değil) → ürün eklemek tamamen kilitli, çıkışı yok. Testçilerde de aynı duvar
-   olacak. Abonelik canlı olana kadar limiti yükselt (ör. 50) YA DA paywall'a "şimdilik devam et".
-   (Davranış bilinçliydi: `home_screen.dart` `_ensureCanAddProduct` → `showProScreen(trigger:'limit')`.)
+   olacak. (Davranış bilinçliydi: `home_screen.dart` `_ensureCanAddProduct` →
+   `showProScreen(trigger:'limit')`.)
+   **KARAR (kullanıcı onayı, 18 Ağu): paywall'a "şimdilik devam et" eklenecek** — limiti sessizce
+   yükseltmek yerine. Gerekçe: testçiler Pro ekranını görüp fiyat/mesaj hakkında tepki verir
+   (bize veri), ama kimse duvara toslamaz. Abonelik canlıya alınınca bu kaçış yolu KALDIRILIR.
 2. **Yaklaşan garanti kartları tıklanamıyor** — `_WarrantyRingCard`'da dokunma davranışı YOK,
    detay ekranı açılmalı.
 
