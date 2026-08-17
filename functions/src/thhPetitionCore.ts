@@ -265,7 +265,23 @@ function formatThousands(value: number): string {
 }
 
 function formatAmount(value: number, currency: string): string {
-  return `${formatThousands(value)} ${currency}`;
+  // Resmî bir dilekçeye "24.999 TRY" değil "24.999 TL" yazılır; ISO kodu yalnız
+  // yabancı para birimlerinde anlamlı (üretim denemesinde bu fark görüldü).
+  const birim = currency.toUpperCase() === "TRY" ? "TL" : currency;
+  return `${formatThousands(value)} ${birim}`;
+}
+
+/**
+ * Ürün kaydındaki tarih ISO 8601 dizesidir (`product.dart` →
+ * `purchaseDate.toIso8601String()`). Dilekçede ham haliyle
+ * "2026-02-10T00:00:00.000" görünmemeli — Türkçe resmî yazışma biçimi GG.AA.YYYY.
+ * Beklenmeyen bir biçim gelirse dizeyi olduğu gibi bırakırız (bilgi kaybetmemek için).
+ */
+export function formatPetitionDate(isoDate: string): string {
+  const match = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return isoDate;
+  const [, yil, ay, gun] = match;
+  return `${gun}.${ay}.${yil}`;
 }
 
 function productSummaryLine(product: ThhPetitionProductData): string {
@@ -284,7 +300,7 @@ export function buildThhPetitionUserContent(input: ThhPetitionCoreInput): string
     "",
     `Ürün: ${productSummaryLine(product)}`,
     `Satıcı: ${product.store}`,
-    `Satın alma tarihi: ${product.purchaseDate}`,
+    `Satın alma tarihi: ${formatPetitionDate(product.purchaseDate)}`,
     `Tutar: ${formatAmount(product.amountValue, product.amountCurrency)}`,
     `Seçilen seçimlik hak: ${THH_REMEDY_LABELS[remedy]}`,
     "",
@@ -416,7 +432,7 @@ function buildDilekceMetni(
     "",
     "ÜRÜN VE UYUŞMAZLIK TUTARI",
     `Ürün: ${productSummaryLine(product)}`,
-    `Satın alma tarihi: ${product.purchaseDate}`,
+    `Satın alma tarihi: ${formatPetitionDate(product.purchaseDate)}`,
     `Uyuşmazlık tutarı: ${formatAmount(product.amountValue, product.amountCurrency)}`,
     "",
     "OLAY ANLATIMI",

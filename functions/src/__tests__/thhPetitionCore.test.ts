@@ -21,6 +21,7 @@ import {
   generateThhPetitionDraft,
   isOverThhLimit,
   isThhRemedy,
+  formatPetitionDate,
   isUnderDailyPetitionLimit,
   isValidFaultDescription,
   validateThhPetitionProduct,
@@ -278,7 +279,11 @@ describe("buildThhPetitionUserContent — Claude'a giden içerik", () => {
     });
     expect(content).toContain("Teknosa");
     expect(content).toContain("MacBook Air M3");
-    expect(content).toContain("45.000 TRY");
+    // TRY yerine "TL", ISO damgası yerine GG.AA.YYYY — hem dilekçe metni hem de
+    // modele giden içerik resmî yazışma biçiminde (üretim denemesinde düzeltildi).
+    expect(content).toContain("45.000 TL");
+    expect(content).toContain("15.01.2026");
+    expect(content).not.toContain("2026-01-15");
     expect(content).toContain("ücretsiz onarım");
     expect(content).toContain("Ekran açılışta kararıyor.");
   });
@@ -523,5 +528,21 @@ describe("isUnderDailyPetitionLimit", () => {
   it("limit makul bir üst sınırda kalır — her taslak Sonnet'e gidiyor", () => {
     expect(DAILY_THH_PETITION_LIMIT).toBeGreaterThan(0);
     expect(DAILY_THH_PETITION_LIMIT).toBeLessThanOrEqual(10);
+  });
+});
+
+describe("formatPetitionDate — resmî yazışma tarih biçimi", () => {
+  it("ISO 8601 damgasını GG.AA.YYYY'ye çevirir", () => {
+    expect(formatPetitionDate("2026-02-10T00:00:00.000")).toBe("10.02.2026");
+    expect(formatPetitionDate("2026-12-31T23:59:59.999Z")).toBe("31.12.2026");
+  });
+
+  it("yalnız tarih içeren dizeyi de çevirir", () => {
+    expect(formatPetitionDate("2026-01-05")).toBe("05.01.2026");
+  });
+
+  it("beklenmeyen biçimde bilgi kaybetmez, dizeyi olduğu gibi bırakır", () => {
+    expect(formatPetitionDate("10 Şubat 2026")).toBe("10 Şubat 2026");
+    expect(formatPetitionDate("")).toBe("");
   });
 });
