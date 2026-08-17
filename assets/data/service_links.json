@@ -37,8 +37,11 @@
     "phone": "0850 532 11 44",
     "phoneVerifiedAt": "2026-08-17",
     "phoneSource": "https://www.dyson.com.tr/destek/",
-    "whatsappSource": "https://www.dyson.com.tr/destek/",
-    "verifiedAt": "2026-08-17"
+    "whatsappSource": "kullanici wa.me isletme profilinden dogruladi",
+    "verifiedAt": "2026-08-17",
+    "whatsapp": "905380984267",
+    "whatsappVerified": true,
+    "whatsappVerifiedAt": "2026-08-17"
   },
   {
     "brand": "Vestel",
@@ -160,8 +163,9 @@
     "phoneSource": "https://www.beko.com.tr/tr",
     "whatsapp": "905444440888",
     "whatsappVerifiedAt": "2026-08-17",
-    "whatsappSource": "https://www.beko.com.tr/tr",
-    "verifiedAt": "2026-08-17"
+    "whatsappSource": "Arcelik ile ortak hat — kullanici onayladi",
+    "verifiedAt": "2026-08-17",
+    "whatsappVerified": true
   },
   {
     "brand": "Grundig",
@@ -195,6 +199,60 @@
     "brandNormalized": "profilo",
     "serviceUrl": "https://www.profilo.com.tr/",
     "phone": "",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Baymak",
+    "brandNormalized": "baymak",
+    "serviceUrl": "https://www.baymak.com.tr/servis-talebi",
+    "phone": "444 0 235",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.baymak.com.tr",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Makita",
+    "brandNormalized": "makita",
+    "serviceUrl": "https://www.makita.com.tr/iletisim",
+    "phone": "444 7 347",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.makita.com.tr/iletisim",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Bosch Profesyonel",
+    "brandNormalized": "boschprofesyonel",
+    "serviceUrl": "https://www.bosch-professional.com/tr/tr/servis",
+    "phone": "444 51 57",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.bosch-professional.com/tr/tr/servis",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Reeder",
+    "brandNormalized": "reeder",
+    "serviceUrl": "https://www.reeder.com.tr/destek",
+    "phone": "0533 957 1919",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.reeder.com.tr/destek",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Sinbo",
+    "brandNormalized": "sinbo",
+    "serviceUrl": "https://www.sinbo.com.tr/iletisim",
+    "phone": "0850 811 65 65",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.sinbo.com.tr/iletisim",
+    "verifiedAt": "2026-08-17"
+  },
+  {
+    "brand": "Simfer",
+    "brandNormalized": "simfer",
+    "serviceUrl": "https://www.simfer.com.tr/yetkili-servisler",
+    "phone": "0850 201 0352",
+    "phoneVerifiedAt": "2026-08-17",
+    "phoneSource": "https://www.simfer.com.tr/yetkili-servisler",
     "verifiedAt": "2026-08-17"
   }
 ]

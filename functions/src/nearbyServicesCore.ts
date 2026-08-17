@@ -223,10 +223,16 @@ export async function callPlacesTextSearch(
   if (!response.ok) {
     const status = response.status;
     const googleStatus = (body as PlacesErrorBody | undefined)?.error?.status;
+    // Google'ın açıklama metni de loglanır: `status`/`googleStatus` ikilisi
+    // "INVALID_ARGUMENT" demekten öteye gitmiyor, hangi alanın reddedildiğini
+    // yalnız bu metin söylüyor. Anahtar ya da kullanıcı verisi İÇERMEZ —
+    // yalnız API'nin şema hatası açıklamasıdır.
+    const googleMessage = (body as PlacesErrorBody | undefined)?.error?.message;
     logger.error("nearbyServicesCore: Places API hatası", {
       ...logContext,
       status,
       googleStatus,
+      googleMessage,
     });
 
     // RESOURCE_EXHAUSTED/429 ÖNCE kontrol edilir: Google bazen kota aşımını
