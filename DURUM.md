@@ -67,6 +67,31 @@ Yol boyu çözülen iki tuzak (tekrarlarsa):
    senaryosu) → "Garanti sona erdi" yapıldı. **Cihaz duman testi YAPILAMADI** (telefon USB'de yoktu)
    — sabah `adb install -r` ile tekrarlanmalı.
 
+## 17 Ağu akşam — tasarım turu + yetkili servis
+- **Kategori ikonları**: Material → **Phosphor Fill** (`phosphoricons_flutter`, MIT, doğrulanmış
+  yayıncı; paket içeriği denetlendi — yalnız ikon sabitleri + fontlar, ağ/sistem çağrısı yok).
+- **Boş kasa illüstrasyonu**: `assets/brand/empty_vault.svg` — mühür geometrisini tekrarlayan içi boş
+  halka + "+". Eski %7 filigran KALDIRILDI (iki mühür üst üste biniyordu).
+  `SvgTheme(currentColor:)` ile boyanır, `colorFilter` DEĞİL — filtre amber vurguyu da öldürür.
+- **Fatura önizlemesi**: `cover` → `contain`. A4 sayfa kırpılıp ortadan şerit gösteriliyordu
+  (kullanıcı bildirdi). Yükseklik 160→220, kâğıt beyazı zemin.
+- **Yetkili servis ekranı** (`service_directory_screen.dart`): marka destek hattı + ARA;
+  WhatsApp YALNIZ `whatsappVerified: true` ise (LG, Arçelik, Beko, Dyson — kullanıcı wa.me
+  işletme profilinden doğruladı); 81 il seçimi (**KONUM İZNİ YOK** — Play beyanı bozulmasın);
+  `nearbyServices` ile yakındaki servisler + "Mühür doğrulamaz, yetkisiz servis garantiyi
+  düşürebilir" uyarısı + "Powered by Google".
+- **Places**: 29 marka (28'inde telefon). Üretimde doğrulandı. Kota 30/gün, önbellek 30 gün.
+  **Anahtar tuzağı**: sırra yanlışlıkla komut satırı yapıştırılmıştı (73 karakter, "fire" ile
+  başlıyordu) → Google "API key not valid" (400 INVALID_ARGUMENT) diyordu. Doğru anahtar 39
+  karakter, `AIza` ile başlar. Sır biçimini değeri görmeden doğrulamak için uzunluk+önek bak.
+- **Veri hatası**: "Bosch Profesyonel" anahtarı boşluksuz yazılmıştı; gerçek normalize edici
+  boşluğu KORUR (`bosch profesyonel`) — o marka hiç eşleşmezdi. Tüm kayıtlar yeniden üretildi.
+- Kullanıcının kasasına **10 test ürünü** eklendi (geçici `seedTestProducts` fonksiyonuyla,
+  kullanımdan HEMEN SONRA silindi). Kapsam: WhatsApp'lı/telefonlu/eşleşmeyen marka, dolmuş garanti,
+  7/27 gün kalan, bakım gerektiren kombi, farklı kategoriler.
+- 390 Flutter + 232 functions testi yeşil. APK: `~/Downloads/muhur-servis-ekrani.apk`
+  (telefon USB'de değildi, kurulamadı — `adb install -r` ile kurulacak).
+
 ## 📦 SABAH: hazır duran paket
 - **AAB sürüm kodu 4**: `~/Downloads/muhur-surum4.aab` (ve build/app/outputs/bundle/release/)
 - Sürüm notları: `store/play/tr/surum-notlari.txt` (485/500) · `store/play/en/release-notes.txt` (474/500)
