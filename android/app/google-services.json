@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "819096797194-0bq0g3vva80825s7tqhjojqvm1m806t7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kirpictures.muhur",
+            "certificate_hash": "d240dd0e79152bce5fda35b1798fac6f0022dfb7"
+          }
+        },
+        {
           "client_id": "819096797194-58u6qp3ppmfl26sou65nii0var37q3us.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
