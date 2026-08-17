@@ -25,19 +25,32 @@ service cloud.firestore {
     // users/{uid} altındaki tüm alt koleksiyonlar (products, notifications,
     // inbox, ...) — owner-only.
     //
-    // İSTİSNA — kota sayaçları: `emailIngestCounters` ve `thhPetitionCounters`
-    // yalnızca sunucu fonksiyonları (Admin SDK, bu kurallara tabi DEĞİL)
-    // tarafından yazılır. İstemciye yazma açık bırakılırsa kullanıcı kendi
-    // sayacını sıfırlayıp günlük limiti (özellikle her çağrısı Sonnet'e giden
-    // dilekçe taslağı) sınırsız kullanabilirdi — yani kotanın var olma sebebi
-    // ortadan kalkardı. Firestore kuralları BİRLEŞİM mantığıyla çalıştığı için
-    // ayrı bir "deny" kuralı yazmak yetmez; geniş kuralın kendisi daraltıldı.
-    // Okuma açık kalır (kullanıcı kendi kullanımını görebilmeli).
+    // İSTİSNA — kota sayaçları: `emailIngestCounters`, `thhPetitionCounters`
+    // ve `placesCounters` yalnızca sunucu fonksiyonları (Admin SDK, bu
+    // kurallara tabi DEĞİL) tarafından yazılır. İstemciye yazma açık
+    // bırakılırsa kullanıcı kendi sayacını sıfırlayıp günlük limiti (ör. her
+    // çağrısı paralı Places araması) sınırsız kullanabilirdi — yani kotanın
+    // var olma sebebi ortadan kalkardı. Firestore kuralları BİRLEŞİM
+    // mantığıyla çalıştığı için ayrı bir "deny" kuralı yazmak yetmez; geniş
+    // kuralın kendisi daraltıldı. Okuma açık kalır (kullanıcı kendi
+    // kullanımını görebilmeli).
     match /users/{uid}/{document=**} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if request.auth != null && request.auth.uid == uid
         && document[0] != 'emailIngestCounters'
-        && document[0] != 'thhPetitionCounters';
+        && document[0] != 'thhPetitionCounters'
+        && document[0] != 'placesCounters';
+    }
+
+    // Yakındaki yetkili servis arama önbelleği — KÖK koleksiyon (nearbyServices.ts,
+    // 30 gün TTL, (brand, city) başına). İstemciye TAMAMEN KAPALI: yalnızca
+    // Admin SDK okur/yazar. Yukarıdaki koleksiyonların aksine bu bir KÖK
+    // koleksiyon olduğu için zaten hiçbir `match` bloğu ile eşleşmez ve
+    // Firestore varsayılan olarak reddeder — yine de niyeti belgelemek ve
+    // ileride yanlışlıkla açılmasını (ör. bu bloğun geniş bir joker kuralla
+    // ezilmesini) engellemek için AÇIKÇA yazılır.
+    match /serviceSearchCache/{cacheId} {
+      allow read, write: if false;
     }
 
     // Uygulama içi geri bildirim — KÖK koleksiyon (users altında değil,
