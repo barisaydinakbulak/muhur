@@ -1,4 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
+import {
+  FieldValue,
+  Timestamp,
+  getFirestore,
+} from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { logger } from "firebase-functions/v2";
 import { defineSecret } from "firebase-functions/params";
@@ -10,7 +15,12 @@ import {
   buildContentBlock,
   isPathOwnedByUser,
 } from "./receiptHelpers";
-import { ParseCoreError, parseReceiptWithModel } from "./parseCore";
+import {
+  DAILY_PARSE_LIMIT,
+  ParseCoreError,
+  isUnderDailyParseLimit,
+  parseReceiptWithModel,
+} from "./parseCore";
 import { ParseReceiptResponse } from "./schema";
 
 export const anthropicApiKey = defineSecret("ANTHROPIC_API_KEY");
@@ -91,6 +101,42 @@ export const parseReceipt = onCall(
         "invalid-argument",
         `Desteklenmeyen dosya türü: ${mimeType}`
       );
+    }
+
+    // Günlük kota (users/{uid}/parseCounters/{YYYY-MM-DD}). Kontrol ve artırma
+    // TEK transaction'da — eşzamanlı gönderilen istekler sayaç güncellenmeden
+    // okuma yapıp limiti birlikte aşamasın. Sayaç AI çağrısından ÖNCE artar:
+    // maliyet tarafında fail-closed davranıyoruz. Storage indirmesinden de önce
+    // gelir ki kotası dolmuş bir istemci boşuna bant genişliği harcamasın.
+    // (thhPetition.ts / nearbyServices.ts ile AYNI desen.)
+    const counterRef = getFirestore()
+      .collection("users")
+      .doc(request.auth.uid)
+      .collection("parseCounters")
+      .doc(new Date().toISOString().slice(0, 10));
+    try {
+      await getFirestore().runTransaction(async (tx) => {
+        const snap = await tx.get(counterRef);
+        const current = (snap.data()?.count as number | undefined) ?? 0;
+        if (!isUnderDailyParseLimit(current)) {
+          throw new HttpsError(
+            "resource-exhausted",
+            `Günde en fazla ${DAILY_PARSE_LIMIT} belge tarayabilirsin. Yarın tekrar deneyebilirsin.`
+          );
+        }
+        tx.set(
+          counterRef,
+          { count: FieldValue.increment(1), updatedAt: Timestamp.now() },
+          { merge: true }
+        );
+      });
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      logger.error("parseReceipt: kota kontrolü başarısız", {
+        uid: request.auth.uid,
+        message: (error as Error)?.message,
+      });
+      throw new HttpsError("internal", "Belge işlenemedi.");
     }
 
     let buffer: Buffer;

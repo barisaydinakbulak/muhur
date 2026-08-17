@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
 
 import {
+  DAILY_PARSE_LIMIT,
+  isUnderDailyParseLimit,
   ParseCoreError,
   parseReceiptTextWithModel,
   parseReceiptWithModel,
@@ -206,5 +208,21 @@ describe("parseReceiptTextWithModel", () => {
     await expect(
       parseReceiptTextWithModel(client, "gövde metni")
     ).rejects.toMatchObject({ kind: "auth" });
+  });
+});
+
+describe("isUnderDailyParseLimit", () => {
+  it("limitin altında true, limitte ve üstünde false döner", () => {
+    expect(isUnderDailyParseLimit(0)).toBe(true);
+    expect(isUnderDailyParseLimit(DAILY_PARSE_LIMIT - 1)).toBe(true);
+    expect(isUnderDailyParseLimit(DAILY_PARSE_LIMIT)).toBe(false);
+    expect(isUnderDailyParseLimit(DAILY_PARSE_LIMIT + 100)).toBe(false);
+  });
+
+  it("limit gerçek kullanımın üstünde ama sınırsız değil", () => {
+    // Ücretsiz katmanda kasa 15 ürün; toplu tarama seansı tipik olarak 10-20
+    // belge. Limit bunun rahat üstünde olmalı ama kötüye kullanımı da kessin.
+    expect(DAILY_PARSE_LIMIT).toBeGreaterThanOrEqual(30);
+    expect(DAILY_PARSE_LIMIT).toBeLessThanOrEqual(200);
   });
 });

@@ -187,3 +187,28 @@ export async function parseReceiptTextWithModel(
     logContext
   );
 }
+
+/**
+ * Kullanıcı başına GÜNLÜK belge tarama limiti.
+ *
+ * `parseReceipt` uygulamanın EN PAHALI ve en sık çağrılan işlevi (her belge
+ * Haiku'ya, düşük güvende ayrıca Sonnet'e gider) ve bugüne kadar HİÇBİR kotası
+ * yoktu — kimlik doğrulamalı bir istemci bunu döngüye sokup Anthropic
+ * kredisini tüketebilirdi. Anonim hesap açmak serbest olduğu için kimlik
+ * doğrulaması tek başına yeterli bir koruma değil.
+ *
+ * Sınır gerçek kullanımın epey üstünde tutuldu: ücretsiz katmanda kasa 15
+ * ürünle sınırlı, toplu tarama seansı bile tipik olarak 10-20 belge. 50, normal
+ * kullanıcıyı hiç rahatsız etmezken kötüye kullanımı sınırlar.
+ * (Aynı gerekçe: inboundEmail DAILY_EMAIL_LIMIT, thhPetition
+ * DAILY_THH_PETITION_LIMIT, nearbyServices DAILY_PLACES_SEARCH_LIMIT.)
+ */
+export const DAILY_PARSE_LIMIT = 50;
+
+/** [currentCount], günlük tarama limitinin altındaysa true. */
+export function isUnderDailyParseLimit(
+  currentCount: number,
+  limit: number = DAILY_PARSE_LIMIT
+): boolean {
+  return currentCount < limit;
+}
