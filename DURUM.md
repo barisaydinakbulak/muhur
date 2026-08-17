@@ -1,12 +1,22 @@
 # Mühür — Durum (17 Ağustos 2026 — KAPALI TEST HAZIRLIĞI devri)
 
-## 🚨 SABAH İLK İŞ (unutulursa Google girişi mağazada KIRILIR)
-**Play App Signing SHA-1'ini Firebase'e ekle.** Play Console → Test edin ve yayınlayın → Kurulum →
-Uygulama bütünlüğü → Uygulama imzalama → "Uygulama imzalama anahtarı sertifikası" SHA-1'i kopyala, sonra:
-`firebase apps:android:sha:create 1:819096797194:android:d79dcc8918aa5d7acb9ff3 <SHA1> --project muhur-kasa`
-Sebep: Play, yüklediğimiz AAB'yi kendi anahtarıyla yeniden imzalıyor; testçilerin telefonundaki imza bizim
-release anahtarımız DEĞİL. O SHA Firebase'de yoksa mağazadan inen sürümde "Google ile devam" başarısız olur.
-(Bizim kendi release SHA'mız zaten ekli — yan yükleme/adb kurulumu çalışıyor.)
+## ✅ ÇÖZÜLDÜ (17 Ağu 10:15) — Play sürümünde Google girişi
+Belirti: mağazadan inen sürümde hesap seçiliyor, sonra sessizce boş dönüyordu (hata YOK).
+Yan yüklenen APK'da çalışıyordu. Sebep: Play, AAB'yi kendi anahtarıyla yeniden imzalıyor; o parmak izi
+Firebase'de kayıtlı değildi.
+
+**KALICI DERS — parmak izini konsoldan OKUMA, dağıtılan paketten ÖLÇ.** Play Console'un imzalama
+sayfasında birden fazla sertifika bloğu var ve yanlış olanı kopyalamak kolay (bir tur böyle kaybedildi).
+Kesin yöntem:
+```
+adb pull $(adb shell pm path com.kirpictures.muhur | sed 's/package://' | tr -d '\r') /tmp/p.apk
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+$HOME/Library/Android/sdk/build-tools/36.0.0/apksigner verify --print-certs /tmp/p.apk
+```
+Gerçek Play imzası: SHA-1 `147faa45d6e97f0bacac726d30beadf855a14024`,
+SHA-256 `6a2bea0c2fd4e2bc350f811078ac58c74c9161ce82f494a24131fafdb176497f` — Firebase'e eklendi,
+giriş doğrulandı. (Konsoldan gelen `d240dd0e...`/`0cb9a31e...` de duruyor; anahtar dönerse hazır.)
+NOT: `keytool -printcert -jarfile` v2/v3 imzalı APK'da "Not a signed jar file" der — apksigner kullan.
 
 ## ✅ KAPALI TEST İNCELEMEYE GÖNDERİLDİ (17 Ağu 02:35)
 Play Console'da tamamlananlar: oturum açma bilgileri (kısıtlama yok) · içerik derecelendirme

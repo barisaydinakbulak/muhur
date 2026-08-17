@@ -38,6 +38,14 @@
           }
         },
         {
+          "client_id": "819096797194-q5c313c7b5f5k9g1k43g1chuk4eg0ltg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kirpictures.muhur",
+            "certificate_hash": "147faa45d6e97f0bacac726d30beadf855a14024"
+          }
+        },
+        {
           "client_id": "819096797194-i7oj28v4uca3o09hj32v01f4bukkmtgs.apps.googleusercontent.com",
           "client_type": 3
         }
