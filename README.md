@@ -15,3 +15,10 @@ A few resources to get you started if this is your first Flutter project:
 For help getting started with Flutter development, view the
 [online documentation](https://docs.flutter.dev/), which offers tutorials,
 samples, guidance on mobile development, and a full API reference.
+
+## Üçüncü taraf lisans notları
+
+- **Kategori ikonları** — [Phosphor Icons](https://phosphoricons.com) (Fill
+  stili), Flutter'a `phosphoricons_flutter` paketiyle bağlı. Hem paket hem
+  yazı tipi dosyaları MIT lisanslı, atıf zorunlu değil. Bkz.
+  `lib/utils/category_icon.dart`.

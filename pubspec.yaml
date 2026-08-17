@@ -58,6 +58,9 @@ dependencies:
   firebase_analytics: ^12.4.6
   package_info_plus: ^10.2.1
   pdfx: ^2.9.2
+  # Kategori ikonları — Phosphor Icons "Fill" stili. MIT lisanslı (paket +
+  # yazı tipi), atıf gerekmez. Bkz. lib/utils/category_icon.dart üstü.
+  phosphoricons_flutter: ^1.0.0
 
 dev_dependencies:
   flutter_test:

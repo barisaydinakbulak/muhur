@@ -1,31 +1,49 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
-/// Kategori anahtarına göre liste/ikon kutusunda gösterilecek DOLU ikonu
-/// döner — kategori kutusunun pastel zemin/ikon rengi için bkz.
-/// `MuhurColors.categoryBg`/`categoryFg` (lib/theme/app_theme.dart).
+/// Kategori ikon seti: **Phosphor Icons**, `Fill` stili
+/// (`package:phosphoricons_flutter`, sürüm ^1.0.0).
+///
+/// Neden: Material'ın hazır ikonları (`Icons.devices`, `Icons.kitchen` vb.)
+/// her uygulamada aynı — markaya ait bir görsel dil kurmuyor. Phosphor Fill
+/// TEK bir ailenin TEK bir kalınlığından geliyor, bu yüzden 11 kategori
+/// arasında optik ağırlık (çizgi kalınlığı/doluluk oranı) tutarlı; Material'da
+/// farklı tasarımcılardan gelen ikonları karıştırmanın verdiği düzensiz görünüm
+/// yok. Lisans: MIT (hem sarmalayıcı paket hem `lib/fonts/*.ttf` altındaki
+/// Phosphor yazı tipleri) — atıf zorunlu değil. Bakım: pub.dev'de aktif
+/// (son yayın günceldi), Dart 3 uyumlu. Kapsam: 1500+ ikon, 11 kategorimizin
+/// hepsi için karşılık var. Boyut: yazı tipi dosyaları paket içinde ayrı ayrı
+/// (~430-570 KB/stil) ama yalnız `Fill` stilinden sabit (const) referans
+/// veriyoruz — release derlemesinde Flutter'ın ikon "tree shaking"i yalnız
+/// kullanılan ~11 glifi bırakır, kullanılmayan 5 stil neredeyse sıfıra iner.
+///
+/// Kategori kutusunun pastel zemin/ikon rengi için bkz.
+/// `MuhurColors.categoryBg`/`categoryFg` (lib/theme/app_theme.dart) — bu
+/// dosya yalnız ÇİZİMİ (glyph) seçer, renk KORUNUR (tek renkli/monokrom ikon
+/// üstüne uygulanır).
 IconData categoryIcon(String categoryId) {
   switch (categoryId) {
     case 'electronics':
-      return Icons.devices;
+      return PhosphorIconsFill.devices;
     case 'appliance':
-      return Icons.kitchen;
+      return PhosphorIconsFill.washingMachine;
     case 'furniture':
-      return Icons.chair;
+      return PhosphorIconsFill.armchair;
     case 'clothing':
-      return Icons.checkroom;
+      return PhosphorIconsFill.tShirt;
     case 'jewelry':
-      return Icons.diamond;
+      return PhosphorIconsFill.diamond;
     case 'sports':
-      return Icons.sports_soccer;
+      return PhosphorIconsFill.soccerBall;
     case 'auto':
-      return Icons.directions_car;
+      return PhosphorIconsFill.car;
     case 'garden':
-      return Icons.yard;
+      return PhosphorIconsFill.pottedPlant;
     case 'tools':
-      return Icons.handyman;
+      return PhosphorIconsFill.wrench;
     case 'toys':
-      return Icons.toys;
+      return PhosphorIconsFill.puzzlePiece;
     default:
-      return Icons.inventory_2;
+      return PhosphorIconsFill.package;
   }
 }
