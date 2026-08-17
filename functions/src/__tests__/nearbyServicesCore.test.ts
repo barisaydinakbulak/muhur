@@ -7,16 +7,20 @@ import {
   NearbyServiceResult,
   NearbyServicesCoreError,
   NearbyServicesDeps,
+  NearbyServicesLocation,
   PLACES_ATTRIBUTION,
   buildPlacesSearchQuery,
   buildServiceSearchCacheKey,
   callPlacesTextSearch,
   fetchNearbyServicesFromPlaces,
+  haversineDistanceMeters,
   isCacheEntryFresh,
   isUnderDailyPlacesSearchLimit,
   isValidNearbyServicesText,
   mapPlacesResponseToResults,
+  normalizeNearbyServicesLocation,
   resolveNearbyServices,
+  sortResultsByDistance,
 } from "../nearbyServicesCore";
 
 function fakeResponse(status: number, jsonBody: unknown): Response {
@@ -86,6 +90,104 @@ describe("buildServiceSearchCacheKey", () => {
 
   it("'/' karakterini '-' ile değiştirir (Firestore doküman ID kısıtı)", () => {
     expect(buildServiceSearchCacheKey("A/C", "Izmir")).toBe("a-c_izmir");
+  });
+
+  it("konum verilmediyse eski (konumsuz) anahtarla AYNI sonucu üretir", () => {
+    expect(buildServiceSearchCacheKey("Samsung", "Ankara")).toBe(
+      buildServiceSearchCacheKey("Samsung", "Ankara", null)
+    );
+  });
+
+  it("farklı konumlar FARKLI anahtar üretir", () => {
+    const keyA = buildServiceSearchCacheKey("Samsung", "Ankara", {
+      lat: 40.99,
+      lng: 29.02,
+    });
+    const keyB = buildServiceSearchCacheKey("Samsung", "Ankara", {
+      lat: 41.04,
+      lng: 29.0,
+    });
+    expect(keyA).not.toBe(keyB);
+  });
+
+  it("aynı ızgara hücresindeki (2 ondalığa yuvarlanan) konumlar AYNI anahtarı paylaşır", () => {
+    const keyA = buildServiceSearchCacheKey("Samsung", "Ankara", {
+      lat: 40.9927,
+      lng: 29.0275,
+    });
+    const keyB = buildServiceSearchCacheKey("Samsung", "Ankara", {
+      lat: 40.9931,
+      lng: 29.0279,
+    });
+    expect(keyA).toBe(keyB);
+  });
+
+  it("konumlu anahtar, konumsuz anahtarın ÜZERİNE ek olarak eklenir (öneki korunur)", () => {
+    const withoutLocation = buildServiceSearchCacheKey("Samsung", "Ankara");
+    const withLocation = buildServiceSearchCacheKey("Samsung", "Ankara", {
+      lat: 40.99,
+      lng: 29.02,
+    });
+    expect(withLocation.startsWith(`${withoutLocation}_g`)).toBe(true);
+    expect(withLocation).not.toBe(withoutLocation);
+  });
+});
+
+describe("normalizeNearbyServicesLocation", () => {
+  it("geçerli lat/lng'i olduğu gibi döner", () => {
+    expect(normalizeNearbyServicesLocation(40.9927, 29.0275)).toEqual({
+      lat: 40.9927,
+      lng: 29.0275,
+    });
+  });
+
+  it("sınır değerleri (±90/±180) kabul eder", () => {
+    expect(normalizeNearbyServicesLocation(90, 180)).toEqual({ lat: 90, lng: 180 });
+    expect(normalizeNearbyServicesLocation(-90, -180)).toEqual({ lat: -90, lng: -180 });
+  });
+
+  it("aralık dışı lat/lng'i reddeder (null)", () => {
+    expect(normalizeNearbyServicesLocation(999, 29)).toBeNull();
+    expect(normalizeNearbyServicesLocation(40, -181)).toBeNull();
+  });
+
+  it("NaN/Infinity'i reddeder (null)", () => {
+    expect(normalizeNearbyServicesLocation(NaN, 29)).toBeNull();
+    expect(normalizeNearbyServicesLocation(40, Infinity)).toBeNull();
+  });
+
+  it("string/undefined/null gibi sayı olmayan değerleri reddeder", () => {
+    expect(normalizeNearbyServicesLocation("40.99", 29)).toBeNull();
+    expect(normalizeNearbyServicesLocation(undefined, 29)).toBeNull();
+    expect(normalizeNearbyServicesLocation(40, null)).toBeNull();
+    expect(normalizeNearbyServicesLocation(undefined, undefined)).toBeNull();
+  });
+});
+
+describe("haversineDistanceMeters", () => {
+  // Kadıköy ve Beşiktaş arası kuş uçuşu ~5-7 km.
+  const kadikoy: NearbyServicesLocation = { lat: 40.9927, lng: 29.0275 };
+  const besiktas: NearbyServicesLocation = { lat: 41.0422, lng: 29.0061 };
+
+  it("bilinen iki nokta (Kadıköy-Beşiktaş) arası mesafeyi ~5-7 km aralığında hesaplar", () => {
+    const meters = haversineDistanceMeters(
+      kadikoy.lat,
+      kadikoy.lng,
+      besiktas.lat,
+      besiktas.lng
+    );
+    expect(meters).toBeGreaterThan(5000);
+    expect(meters).toBeLessThan(7000);
+  });
+
+  it("aynı nokta için 0 döner", () => {
+    expect(haversineDistanceMeters(kadikoy.lat, kadikoy.lng, kadikoy.lat, kadikoy.lng)).toBe(0);
+  });
+
+  it("simetriktir (A->B == B->A)", () => {
+    const ab = haversineDistanceMeters(kadikoy.lat, kadikoy.lng, besiktas.lat, besiktas.lng);
+    const ba = haversineDistanceMeters(besiktas.lat, besiktas.lng, kadikoy.lat, kadikoy.lng);
+    expect(ab).toBeCloseTo(ba, 6);
   });
 });
 
@@ -166,12 +268,34 @@ describe("callPlacesTextSearch", () => {
     expect(headers["X-Goog-FieldMask"]).toContain("places.formattedAddress");
     expect(headers["X-Goog-FieldMask"]).toContain("places.nationalPhoneNumber");
     expect(headers["X-Goog-FieldMask"]).toContain("places.googleMapsUri");
+    expect(headers["X-Goog-FieldMask"]).toContain("places.location");
 
     const body = JSON.parse(init.body as string);
     expect(body).toEqual({
       textQuery: "Samsung yetkili servis Ankara",
       regionCode: "TR",
       languageCode: "tr",
+    });
+  });
+
+  it("konum VERİLMEDİYSE gövdede locationBias yer almaz", async () => {
+    const fetchImpl = fakeFetch(async () => fakeResponse(200, { places: [] }));
+    await callPlacesTextSearch(fetchImpl, "q", "key");
+    const [, init] = firstFetchCallArgs(fetchImpl);
+    const body = JSON.parse(init.body as string);
+    expect(body.locationBias).toBeUndefined();
+  });
+
+  it("konum VERİLDİYSE gövdeye locationBias dairesi eklenir", async () => {
+    const fetchImpl = fakeFetch(async () => fakeResponse(200, { places: [] }));
+    await callPlacesTextSearch(fetchImpl, "q", "key", { lat: 40.99, lng: 29.02 });
+    const [, init] = firstFetchCallArgs(fetchImpl);
+    const body = JSON.parse(init.body as string);
+    expect(body.locationBias).toEqual({
+      circle: {
+        center: { latitude: 40.99, longitude: 29.02 },
+        radius: 30000,
+      },
     });
   });
 
@@ -233,7 +357,7 @@ describe("callPlacesTextSearch", () => {
 });
 
 describe("mapPlacesResponseToResults", () => {
-  it("name/address/phone/mapsUrl alanlarını doğru dönüştürür", () => {
+  it("name/address/phone/mapsUrl/lat/lng alanlarını doğru dönüştürür", () => {
     const results = mapPlacesResponseToResults({
       places: [
         {
@@ -241,6 +365,7 @@ describe("mapPlacesResponseToResults", () => {
           formattedAddress: "Örnek Mah. No:1, Ankara",
           nationalPhoneNumber: "0312 555 00 00",
           googleMapsUri: "https://maps.google.com/?cid=123",
+          location: { latitude: 39.92, longitude: 32.85 },
         },
       ],
     });
@@ -250,6 +375,9 @@ describe("mapPlacesResponseToResults", () => {
         address: "Örnek Mah. No:1, Ankara",
         phone: "0312 555 00 00",
         mapsUrl: "https://maps.google.com/?cid=123",
+        lat: 39.92,
+        lng: 32.85,
+        distanceMeters: null,
       },
     ]);
   });
@@ -265,6 +393,14 @@ describe("mapPlacesResponseToResults", () => {
       ],
     });
     expect(results[0].phone).toBeNull();
+  });
+
+  it("location alanı yoksa lat/lng null döner", () => {
+    const results = mapPlacesResponseToResults({
+      places: [{ displayName: { text: "XYZ Servis" } }],
+    });
+    expect(results[0].lat).toBeNull();
+    expect(results[0].lng).toBeNull();
   });
 
   it("displayName olmayan sonucu atlar", () => {
@@ -283,6 +419,52 @@ describe("mapPlacesResponseToResults", () => {
   });
 });
 
+describe("sortResultsByDistance", () => {
+  const near: NearbyServiceResult = {
+    name: "Yakın",
+    address: "",
+    phone: null,
+    mapsUrl: "",
+    lat: 40.9927,
+    lng: 29.0275,
+    distanceMeters: null,
+  };
+  const far: NearbyServiceResult = {
+    name: "Uzak",
+    address: "",
+    phone: null,
+    mapsUrl: "",
+    lat: 41.0422,
+    lng: 29.0061,
+    distanceMeters: null,
+  };
+  const noCoords: NearbyServiceResult = {
+    name: "Koordinatsız",
+    address: "",
+    phone: null,
+    mapsUrl: "",
+    lat: null,
+    lng: null,
+    distanceMeters: null,
+  };
+
+  it("konum verilmediyse sonuçlara DOKUNMAZ (Places sırası korunur)", () => {
+    const input = [far, near];
+    expect(sortResultsByDistance(input)).toBe(input);
+  });
+
+  it("konum verildiyse artan mesafeye göre sıralar ve distanceMeters doldurur", () => {
+    const sorted = sortResultsByDistance([far, near, noCoords], {
+      lat: 40.9927,
+      lng: 29.0275,
+    });
+    expect(sorted.map((r) => r.name)).toEqual(["Yakın", "Uzak", "Koordinatsız"]);
+    expect(sorted[0].distanceMeters).toBe(0);
+    expect(sorted[1].distanceMeters).toBeGreaterThan(0);
+    expect(sorted[2].distanceMeters).toBeNull();
+  });
+});
+
 describe("fetchNearbyServicesFromPlaces", () => {
   it("sorgu kurar, Places'i çağırır ve sonucu dönüştürür", async () => {
     const fetchImpl = fakeFetch(async () =>
@@ -296,8 +478,46 @@ describe("fetchNearbyServicesFromPlaces", () => {
       "key"
     );
     expect(results).toEqual([
-      { name: "Servis", address: "Adres", phone: null, mapsUrl: "" },
+      {
+        name: "Servis",
+        address: "Adres",
+        phone: null,
+        mapsUrl: "",
+        lat: null,
+        lng: null,
+        distanceMeters: null,
+      },
     ]);
+  });
+
+  it("konum verildiyse Places'e locationBias iletir ve sonuçları mesafeye göre sıralar", async () => {
+    const fetchImpl = fakeFetch(async () =>
+      fakeResponse(200, {
+        places: [
+          {
+            displayName: { text: "Uzak Servis" },
+            location: { latitude: 41.0422, longitude: 29.0061 },
+          },
+          {
+            displayName: { text: "Yakın Servis" },
+            location: { latitude: 40.9927, longitude: 29.0275 },
+          },
+        ],
+      })
+    );
+    const results = await fetchNearbyServicesFromPlaces(
+      fetchImpl,
+      { brand: "Samsung", city: "İstanbul", location: { lat: 40.9927, lng: 29.0275 } },
+      "key"
+    );
+
+    const [, init] = firstFetchCallArgs(fetchImpl);
+    const body = JSON.parse(init.body as string);
+    expect(body.locationBias).toBeDefined();
+
+    expect(results.map((r) => r.name)).toEqual(["Yakın Servis", "Uzak Servis"]);
+    expect(results[0].distanceMeters).toBe(0);
+    expect(results[1].distanceMeters).toBeGreaterThan(0);
   });
 });
 
@@ -319,7 +539,15 @@ function makeDeps(overrides: Partial<NearbyServicesDeps> = {}): NearbyServicesDe
 describe("resolveNearbyServices — önbellek/kota/Places orkestrasyonu", () => {
   it("önbellek TAZEYSE Places'e hiç gitmez, kota tüketmez, önbelleğe yazmaz", async () => {
     const cachedResults: NearbyServiceResult[] = [
-      { name: "Önbellek Servis", address: "A", phone: null, mapsUrl: "" },
+      {
+        name: "Önbellek Servis",
+        address: "A",
+        phone: null,
+        mapsUrl: "",
+        lat: null,
+        lng: null,
+        distanceMeters: null,
+      },
     ];
     const nowMs = Date.parse("2026-08-17T12:00:00.000Z");
     const deps = makeDeps({
@@ -351,7 +579,17 @@ describe("resolveNearbyServices — önbellek/kota/Places orkestrasyonu", () => 
     );
 
     expect(response).toEqual({
-      results: [{ name: "Servis", address: "Adres", phone: null, mapsUrl: "" }],
+      results: [
+        {
+          name: "Servis",
+          address: "Adres",
+          phone: null,
+          mapsUrl: "",
+          lat: null,
+          lng: null,
+          distanceMeters: null,
+        },
+      ],
       attribution: PLACES_ATTRIBUTION,
     });
     expect(deps.consumeQuota).toHaveBeenCalledTimes(1);
@@ -369,7 +607,17 @@ describe("resolveNearbyServices — önbellek/kota/Places orkestrasyonu", () => 
       nowMs - (NEARBY_SERVICES_CACHE_TTL_DAYS + 1) * 24 * 60 * 60 * 1000;
     const deps = makeDeps({
       readCache: vi.fn(async () => ({
-        results: [{ name: "Eski", address: "", phone: null, mapsUrl: "" }],
+        results: [
+          {
+            name: "Eski",
+            address: "",
+            phone: null,
+            mapsUrl: "",
+            lat: null,
+            lng: null,
+            distanceMeters: null,
+          },
+        ],
         cachedAtMs: staleCachedAt,
       })),
       nowMs,
@@ -383,7 +631,15 @@ describe("resolveNearbyServices — önbellek/kota/Places orkestrasyonu", () => 
     expect(deps.consumeQuota).toHaveBeenCalledTimes(1);
     expect(deps.fetchImpl).toHaveBeenCalledTimes(1);
     expect(response.results).toEqual([
-      { name: "Servis", address: "Adres", phone: null, mapsUrl: "" },
+      {
+        name: "Servis",
+        address: "Adres",
+        phone: null,
+        mapsUrl: "",
+        lat: null,
+        lng: null,
+        distanceMeters: null,
+      },
     ]);
   });
 
@@ -400,5 +656,45 @@ describe("resolveNearbyServices — önbellek/kota/Places orkestrasyonu", () => 
     ).rejects.toBe(quotaError);
     expect(deps.fetchImpl).not.toHaveBeenCalled();
     expect(deps.writeCache).not.toHaveBeenCalled();
+  });
+
+  it("konum verildiyse önbellek anahtarına ızgara eklenir (brand_city'den FARKLI)", async () => {
+    const deps = makeDeps();
+    const readCache = deps.readCache as ReturnType<typeof vi.fn>;
+
+    await resolveNearbyServices(
+      { brand: "Samsung", city: "Ankara", location: { lat: 40.9927, lng: 29.0275 } },
+      deps
+    );
+
+    expect(readCache).toHaveBeenCalledWith("samsung_ankara_g40.99_29.03");
+    expect(readCache).not.toHaveBeenCalledWith("samsung_ankara");
+  });
+
+  it("konum VERİLMEDİYSE eski (konumsuz) önbellek anahtarını kullanmaya devam eder", async () => {
+    const deps = makeDeps();
+    const readCache = deps.readCache as ReturnType<typeof vi.fn>;
+
+    await resolveNearbyServices({ brand: "Samsung", city: "Ankara" }, deps);
+
+    expect(readCache).toHaveBeenCalledWith("samsung_ankara");
+  });
+
+  it("geçersiz lat/lng (nearbyServices.ts'in normalize ettiği gibi null) yok sayılır, arama konumsuz devam eder", async () => {
+    // nearbyServices.ts (callable), normalizeNearbyServicesLocation ile
+    // NaN/999/string gibi geçersiz girdileri `null`'a çevirip resolveNearbyServices'e
+    // location vermeden geçer — buradaki 'location: undefined' o davranışı temsil eder.
+    const deps = makeDeps();
+    const readCache = deps.readCache as ReturnType<typeof vi.fn>;
+
+    const response = await resolveNearbyServices(
+      { brand: "Samsung", city: "Ankara", location: undefined },
+      deps
+    );
+
+    expect(readCache).toHaveBeenCalledWith("samsung_ankara");
+    expect(deps.consumeQuota).toHaveBeenCalledTimes(1);
+    expect(deps.fetchImpl).toHaveBeenCalledTimes(1);
+    expect(response.results[0].distanceMeters).toBeNull();
   });
 });

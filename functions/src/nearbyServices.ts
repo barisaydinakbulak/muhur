@@ -12,9 +12,18 @@
  * - Günlük kullanıcı başı arama sınırı `users/{uid}/placesCounters/{YYYY-MM-DD}`
  *   altında tutulur; kontrol+artırma TEK transaction'da — thhPetition.ts'teki
  *   `thhPetitionCounters` deseniyle BİREBİR aynı (bkz. o dosyadaki yorum).
- * - (brand, city) başına 30 günlük sonuç önbelleği `serviceSearchCache/{brand}_{city}`
- *   altında tutulur; istemciye tamamen KAPALI (bkz. firestore.rules). Önbellek
+ * - (brand, city[, konum ızgarası]) başına 30 günlük sonuç önbelleği
+ *   `serviceSearchCache/{brand}_{city}[_g{lat}_{lng}]` altında tutulur; istemciye
+ *   tamamen KAPALI (bkz. firestore.rules). Konum verildiyse anahtara ~1.1km'lik
+ *   ızgaraya yuvarlanmış hâliyle eklenir — konum-yanlı (locationBias'lı) sonuç
+ *   listesi bir kullanıcıdan BAŞKA (uzak) bir kullanıcıya SIZMASIN diye (bkz.
+ *   nearbyServicesCore.ts `buildServiceSearchCacheKey` yorumu). Önbellek
  *   isabetinde kota HİÇ tüketilmez (bkz. nearbyServicesCore.ts `resolveNearbyServices`).
+ *
+ * KONUM (opsiyonel): `lat`/`lng` geçerliyse (bkz. `normalizeNearbyServicesLocation`)
+ * Places aramasına `locationBias` eklenir ve sonuçlar kullanıcıya mesafeye göre
+ * ARTAN sırada döner (`distanceMeters`); geçersiz/eksikse hata verilmez, arama
+ * konumsuz (eski davranış) devam eder.
  */
 import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
@@ -32,6 +41,7 @@ import {
   buildServiceSearchCacheKey,
   isUnderDailyPlacesSearchLimit,
   isValidNearbyServicesText,
+  normalizeNearbyServicesLocation,
   resolveNearbyServices,
 } from "./nearbyServicesCore";
 
@@ -42,6 +52,9 @@ export const googlePlacesApiKey = defineSecret("GOOGLE_PLACES_API_KEY");
 interface NearbyServicesRequestData {
   brand: string;
   city: string;
+  /** Opsiyonel — doğrulama [normalizeNearbyServicesLocation]'da, geçersizse konumsuz devam edilir. */
+  lat?: number;
+  lng?: number;
 }
 
 /** Firestore'dan `.data()` ile okunan, henüz doğrulanmamış ham önbellek alanları. */
@@ -103,10 +116,13 @@ export const nearbyServices = onCall(
         `city alanı boş olamaz ve en fazla ${NEARBY_SERVICES_TEXT_MAX_LENGTH} karakter olabilir.`
       );
     }
+    // lat/lng geçersizse (sayı değil/sonsuz-NaN/aralık dışı) HATA VERİLMEZ —
+    // konumsuz aramaya devam edilir (bkz. normalizeNearbyServicesLocation).
+    const location = normalizeNearbyServicesLocation(data.lat, data.lng);
 
     const uid = request.auth.uid;
     const db = getFirestore();
-    const cacheKey = buildServiceSearchCacheKey(brand, city);
+    const cacheKey = buildServiceSearchCacheKey(brand, city, location);
     // Önbellek: KÖK koleksiyon, istemciye tamamen kapalı (bkz. firestore.rules).
     const cacheRef = db.collection("serviceSearchCache").doc(cacheKey);
     // Günlük kota: users/{uid}/placesCounters/{YYYY-MM-DD} — thhPetition.ts'teki
@@ -202,7 +218,7 @@ export const nearbyServices = onCall(
     };
 
     try {
-      return await resolveNearbyServices({ brand, city }, deps, { uid });
+      return await resolveNearbyServices({ brand, city, location }, deps, { uid });
     } catch (error) {
       if (error instanceof HttpsError) throw error;
       if (error instanceof NearbyServicesCoreError) throw toHttpsError(error);
