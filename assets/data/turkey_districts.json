@@ -1,0 +1,5353 @@
+[
+  {
+    "il": "Adana",
+    "ilSlug": "adana",
+    "ilceler": [
+      {
+        "ad": "Aladağ",
+        "lat": 37.5485,
+        "lng": 35.396
+      },
+      {
+        "ad": "Ceyhan",
+        "lat": 37.0247,
+        "lng": 35.8175
+      },
+      {
+        "ad": "Çukurova",
+        "lat": 37.0563,
+        "lng": 35.1312
+      },
+      {
+        "ad": "Feke",
+        "lat": 37.8145,
+        "lng": 35.9123
+      },
+      {
+        "ad": "İmamoğlu",
+        "lat": 37.2651,
+        "lng": 35.6572
+      },
+      {
+        "ad": "Karaisalı",
+        "lat": 37.2567,
+        "lng": 35.0589
+      },
+      {
+        "ad": "Karataş",
+        "lat": 36.582,
+        "lng": 35.3701
+      },
+      {
+        "ad": "Kozan",
+        "lat": 37.4552,
+        "lng": 35.8157
+      },
+      {
+        "ad": "Pozantı",
+        "lat": 37.4278,
+        "lng": 34.8717
+      },
+      {
+        "ad": "Saimbeyli",
+        "lat": 37.9863,
+        "lng": 36.0906
+      },
+      {
+        "ad": "Sarıçam",
+        "lat": 37.1517,
+        "lng": 35.5077
+      },
+      {
+        "ad": "Seyhan",
+        "lat": 36.9875,
+        "lng": 35.3059
+      },
+      {
+        "ad": "Tufanbeyli",
+        "lat": 38.2633,
+        "lng": 36.2206
+      },
+      {
+        "ad": "Yumurtalık",
+        "lat": 36.7686,
+        "lng": 35.7894
+      },
+      {
+        "ad": "Yüreğir",
+        "lat": 36.9744,
+        "lng": 35.3592
+      }
+    ]
+  },
+  {
+    "il": "Adıyaman",
+    "ilSlug": "adiyaman",
+    "ilceler": [
+      {
+        "ad": "Besni",
+        "lat": 37.6928,
+        "lng": 37.8611
+      },
+      {
+        "ad": "Çelikhan",
+        "lat": 38.0256,
+        "lng": 38.2366
+      },
+      {
+        "ad": "Gerger",
+        "lat": 38.0281,
+        "lng": 39.0342
+      },
+      {
+        "ad": "Gölbaşı",
+        "lat": 37.7836,
+        "lng": 37.6367
+      },
+      {
+        "ad": "Kahta",
+        "lat": 37.7855,
+        "lng": 38.6237
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.7644,
+        "lng": 38.2763
+      },
+      {
+        "ad": "Samsat",
+        "lat": 37.5819,
+        "lng": 38.4742
+      },
+      {
+        "ad": "Sincik",
+        "lat": 38.0365,
+        "lng": 38.6126
+      },
+      {
+        "ad": "Tut",
+        "lat": 37.7953,
+        "lng": 37.9161
+      }
+    ]
+  },
+  {
+    "il": "Afyonkarahisar",
+    "ilSlug": "afyonkarahisar",
+    "ilceler": [
+      {
+        "ad": "Başmakçı",
+        "lat": 37.8972,
+        "lng": 30.0117
+      },
+      {
+        "ad": "Bayat",
+        "lat": 38.9831,
+        "lng": 30.9247
+      },
+      {
+        "ad": "Bolvadin",
+        "lat": 38.7111,
+        "lng": 31.0486
+      },
+      {
+        "ad": "Çay",
+        "lat": 38.5917,
+        "lng": 31.0286
+      },
+      {
+        "ad": "Çobanlar",
+        "lat": 38.7014,
+        "lng": 30.7828
+      },
+      {
+        "ad": "Dazkırı",
+        "lat": 37.9186,
+        "lng": 29.8606
+      },
+      {
+        "ad": "Dinar",
+        "lat": 38.065,
+        "lng": 30.1656
+      },
+      {
+        "ad": "Emirdağ",
+        "lat": 39.0197,
+        "lng": 31.15
+      },
+      {
+        "ad": "Evciler",
+        "lat": 38.0414,
+        "lng": 29.8867
+      },
+      {
+        "ad": "Hocalar",
+        "lat": 38.5782,
+        "lng": 29.9677
+      },
+      {
+        "ad": "İhsaniye",
+        "lat": 39.0292,
+        "lng": 30.4164
+      },
+      {
+        "ad": "İscehisar",
+        "lat": 38.8619,
+        "lng": 30.7503
+      },
+      {
+        "ad": "Kızılören",
+        "lat": 38.2581,
+        "lng": 30.1517
+      },
+      {
+        "ad": "Merkez",
+        "lat": 38.7567,
+        "lng": 30.5433
+      },
+      {
+        "ad": "Sandıklı",
+        "lat": 38.4647,
+        "lng": 30.2695
+      },
+      {
+        "ad": "Sinanpaşa",
+        "lat": 38.7444,
+        "lng": 30.2428
+      },
+      {
+        "ad": "Sultandağı",
+        "lat": 38.5311,
+        "lng": 31.2281
+      },
+      {
+        "ad": "Şuhut",
+        "lat": 38.5311,
+        "lng": 30.5458
+      }
+    ]
+  },
+  {
+    "il": "Ağrı",
+    "ilSlug": "agri",
+    "ilceler": [
+      {
+        "ad": "Diyadin",
+        "lat": 39.5406,
+        "lng": 43.6713
+      },
+      {
+        "ad": "Doğubayazıt",
+        "lat": 39.5469,
+        "lng": 44.0842
+      },
+      {
+        "ad": "Eleşkirt",
+        "lat": 39.798,
+        "lng": 42.6757
+      },
+      {
+        "ad": "Hamur",
+        "lat": 39.6056,
+        "lng": 42.985
+      },
+      {
+        "ad": "Merkez",
+        "lat": 39.7147,
+        "lng": 43.0401
+      },
+      {
+        "ad": "Patnos",
+        "lat": 39.2249,
+        "lng": 42.8569
+      },
+      {
+        "ad": "Taşlıçay",
+        "lat": 39.6297,
+        "lng": 43.3688
+      },
+      {
+        "ad": "Tutak",
+        "lat": 39.5385,
+        "lng": 42.7659
+      }
+    ]
+  },
+  {
+    "il": "Aksaray",
+    "ilSlug": "aksaray",
+    "ilceler": [
+      {
+        "ad": "Ağaçören",
+        "lat": 38.8748,
+        "lng": 33.9167
+      },
+      {
+        "ad": "Eskil",
+        "lat": 38.4017,
+        "lng": 33.4131
+      },
+      {
+        "ad": "Gülağaç",
+        "lat": 38.3958,
+        "lng": 34.3458
+      },
+      {
+        "ad": "Güzelyurt",
+        "lat": 38.2772,
+        "lng": 34.3719
+      },
+      {
+        "ad": "Merkez",
+        "lat": 38.3725,
+        "lng": 34.0254
+      },
+      {
+        "ad": "Ortaköy",
+        "lat": 38.7373,
+        "lng": 34.0387
+      },
+      {
+        "ad": "Sarıyahşi",
+        "lat": 38.9835,
+        "lng": 33.8414
+      },
+      {
+        "ad": "Sultanhanı",
+        "lat": 38.2471,
+        "lng": 33.5496
+      }
+    ]
+  },
+  {
+    "il": "Amasya",
+    "ilSlug": "amasya",
+    "ilceler": [
+      {
+        "ad": "Göynücek",
+        "lat": 40.3992,
+        "lng": 35.525
+      },
+      {
+        "ad": "Gümüşhacıköy",
+        "lat": 40.8731,
+        "lng": 35.2147
+      },
+      {
+        "ad": "Hamamözü",
+        "lat": 40.7848,
+        "lng": 35.0258
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.6533,
+        "lng": 35.8331
+      },
+      {
+        "ad": "Merzifon",
+        "lat": 40.8733,
+        "lng": 35.4631
+      },
+      {
+        "ad": "Suluova",
+        "lat": 40.8313,
+        "lng": 35.6479
+      },
+      {
+        "ad": "Taşova",
+        "lat": 40.7597,
+        "lng": 36.3225
+      }
+    ]
+  },
+  {
+    "il": "Ankara",
+    "ilSlug": "ankara",
+    "ilceler": [
+      {
+        "ad": "Akyurt",
+        "lat": 40.1351,
+        "lng": 33.0861
+      },
+      {
+        "ad": "Altındağ",
+        "lat": 39.9667,
+        "lng": 32.9225
+      },
+      {
+        "ad": "Ayaş",
+        "lat": 40.0193,
+        "lng": 32.3322
+      },
+      {
+        "ad": "Bala",
+        "lat": 39.5542,
+        "lng": 33.1234
+      },
+      {
+        "ad": "Beypazarı",
+        "lat": 40.1675,
+        "lng": 31.9211
+      },
+      {
+        "ad": "Çamlıdere",
+        "lat": 40.4896,
+        "lng": 32.475
+      },
+      {
+        "ad": "Çankaya",
+        "lat": 39.9179,
+        "lng": 32.8627
+      },
+      {
+        "ad": "Çubuk",
+        "lat": 40.2386,
+        "lng": 33.0322
+      },
+      {
+        "ad": "Elmadağ",
+        "lat": 39.9208,
+        "lng": 33.2308
+      },
+      {
+        "ad": "Etimesgut",
+        "lat": 39.9533,
+        "lng": 32.6328
+      },
+      {
+        "ad": "Evren",
+        "lat": 39.024,
+        "lng": 33.8063
+      },
+      {
+        "ad": "Gölbaşı",
+        "lat": 39.7904,
+        "lng": 32.809
+      },
+      {
+        "ad": "Güdül",
+        "lat": 40.2105,
+        "lng": 32.2455
+      },
+      {
+        "ad": "Haymana",
+        "lat": 39.4321,
+        "lng": 32.4973
+      },
+      {
+        "ad": "Kahramankazan",
+        "lat": 40.2317,
+        "lng": 32.6839
+      },
+      {
+        "ad": "Kalecik",
+        "lat": 40.0972,
+        "lng": 33.4083
+      },
+      {
+        "ad": "Keçiören",
+        "lat": 40.0013,
+        "lng": 32.8724
+      },
+      {
+        "ad": "Kızılcahamam",
+        "lat": 40.4697,
+        "lng": 32.6506
+      },
+      {
+        "ad": "Mamak",
+        "lat": 39.9404,
+        "lng": 32.9101
+      },
+      {
+        "ad": "Nallıhan",
+        "lat": 40.1859,
+        "lng": 31.3518
+      },
+      {
+        "ad": "Polatlı",
+        "lat": 39.5772,
+        "lng": 32.1413
+      },
+      {
+        "ad": "Pursaklar",
+        "lat": 40.032,
+        "lng": 32.8953
+      },
+      {
+        "ad": "Sincan",
+        "lat": 39.9723,
+        "lng": 32.5841
+      },
+      {
+        "ad": "Şereflikoçhisar",
+        "lat": 38.9393,
+        "lng": 33.5386
+      },
+      {
+        "ad": "Yenimahalle",
+        "lat": 39.9779,
+        "lng": 32.8015
+      }
+    ]
+  },
+  {
+    "il": "Antalya",
+    "ilSlug": "antalya",
+    "ilceler": [
+      {
+        "ad": "Akseki",
+        "lat": 37.0486,
+        "lng": 31.79
+      },
+      {
+        "ad": "Aksu",
+        "lat": 36.9411,
+        "lng": 30.824
+      },
+      {
+        "ad": "Alanya",
+        "lat": 36.5438,
+        "lng": 31.9998
+      },
+      {
+        "ad": "Demre",
+        "lat": 36.2444,
+        "lng": 29.985
+      },
+      {
+        "ad": "Döşemealtı",
+        "lat": 37.0233,
+        "lng": 30.6025
+      },
+      {
+        "ad": "Elmalı",
+        "lat": 36.7358,
+        "lng": 29.9178
+      },
+      {
+        "ad": "Finike",
+        "lat": 36.295,
+        "lng": 30.1406
+      },
+      {
+        "ad": "Gazipaşa",
+        "lat": 36.2694,
+        "lng": 32.3179
+      },
+      {
+        "ad": "Gündoğmuş",
+        "lat": 36.8111,
+        "lng": 32.0
+      },
+      {
+        "ad": "İbradı",
+        "lat": 37.0969,
+        "lng": 31.5992
+      },
+      {
+        "ad": "Kaş",
+        "lat": 36.2018,
+        "lng": 29.6377
+      },
+      {
+        "ad": "Kemer",
+        "lat": 36.5978,
+        "lng": 30.5606
+      },
+      {
+        "ad": "Kepez",
+        "lat": 36.9158,
+        "lng": 30.7078
+      },
+      {
+        "ad": "Konyaaltı",
+        "lat": 36.8664,
+        "lng": 30.6303
+      },
+      {
+        "ad": "Korkuteli",
+        "lat": 37.065,
+        "lng": 30.1957
+      },
+      {
+        "ad": "Kumluca",
+        "lat": 36.3703,
+        "lng": 30.2869
+      },
+      {
+        "ad": "Manavgat",
+        "lat": 36.7867,
+        "lng": 31.4409
+      },
+      {
+        "ad": "Muratpaşa",
+        "lat": 36.8916,
+        "lng": 30.765
+      },
+      {
+        "ad": "Serik",
+        "lat": 36.9175,
+        "lng": 31.1046
+      }
+    ]
+  },
+  {
+    "il": "Ardahan",
+    "ilSlug": "ardahan",
+    "ilceler": [
+      {
+        "ad": "Çıldır",
+        "lat": 41.1253,
+        "lng": 43.1365
+      },
+      {
+        "ad": "Damal",
+        "lat": 41.3415,
+        "lng": 42.8368
+      },
+      {
+        "ad": "Göle",
+        "lat": 40.7875,
+        "lng": 42.606
+      },
+      {
+        "ad": "Hanak",
+        "lat": 41.2334,
+        "lng": 42.8404
+      },
+      {
+        "ad": "Merkez",
+        "lat": 41.1087,
+        "lng": 42.7022
+      },
+      {
+        "ad": "Posof",
+        "lat": 41.5111,
+        "lng": 42.7292
+      }
+    ]
+  },
+  {
+    "il": "Artvin",
+    "ilSlug": "artvin",
+    "ilceler": [
+      {
+        "ad": "Ardanuç",
+        "lat": 41.1195,
+        "lng": 42.0688
+      },
+      {
+        "ad": "Arhavi",
+        "lat": 41.3512,
+        "lng": 41.3046
+      },
+      {
+        "ad": "Borçka",
+        "lat": 41.3579,
+        "lng": 41.6658
+      },
+      {
+        "ad": "Hopa",
+        "lat": 41.3905,
+        "lng": 41.4197
+      },
+      {
+        "ad": "Kemalpaşa",
+        "lat": 41.4834,
+        "lng": 41.5275
+      },
+      {
+        "ad": "Merkez",
+        "lat": 41.1816,
+        "lng": 41.8217
+      },
+      {
+        "ad": "Murgul",
+        "lat": 41.2805,
+        "lng": 41.5644
+      },
+      {
+        "ad": "Şavşat",
+        "lat": 41.2534,
+        "lng": 42.3553
+      },
+      {
+        "ad": "Yusufeli",
+        "lat": 40.8204,
+        "lng": 41.5374
+      }
+    ]
+  },
+  {
+    "il": "Aydın",
+    "ilSlug": "aydin",
+    "ilceler": [
+      {
+        "ad": "Bozdoğan",
+        "lat": 37.6713,
+        "lng": 28.3139
+      },
+      {
+        "ad": "Buharkent",
+        "lat": 37.964,
+        "lng": 28.7427
+      },
+      {
+        "ad": "Çine",
+        "lat": 37.6127,
+        "lng": 28.0591
+      },
+      {
+        "ad": "Didim",
+        "lat": 37.385,
+        "lng": 27.2564
+      },
+      {
+        "ad": "Efeler",
+        "lat": 37.845,
+        "lng": 27.8396
+      },
+      {
+        "ad": "Germencik",
+        "lat": 37.8706,
+        "lng": 27.6028
+      },
+      {
+        "ad": "İncirliova",
+        "lat": 37.8522,
+        "lng": 27.7236
+      },
+      {
+        "ad": "Karacasu",
+        "lat": 37.7282,
+        "lng": 28.6057
+      },
+      {
+        "ad": "Karpuzlu",
+        "lat": 37.5586,
+        "lng": 27.8353
+      },
+      {
+        "ad": "Koçarlı",
+        "lat": 37.7611,
+        "lng": 27.7058
+      },
+      {
+        "ad": "Köşk",
+        "lat": 37.8533,
+        "lng": 28.0517
+      },
+      {
+        "ad": "Kuşadası",
+        "lat": 37.8601,
+        "lng": 27.2571
+      },
+      {
+        "ad": "Kuyucak",
+        "lat": 37.9133,
+        "lng": 28.4592
+      },
+      {
+        "ad": "Nazilli",
+        "lat": 37.9163,
+        "lng": 28.3223
+      },
+      {
+        "ad": "Söke",
+        "lat": 37.7482,
+        "lng": 27.4061
+      },
+      {
+        "ad": "Sultanhisar",
+        "lat": 37.8899,
+        "lng": 28.1544
+      },
+      {
+        "ad": "Yenipazar",
+        "lat": 37.8233,
+        "lng": 28.1957
+      }
+    ]
+  },
+  {
+    "il": "Balıkesir",
+    "ilSlug": "balikesir",
+    "ilceler": [
+      {
+        "ad": "Altıeylül",
+        "lat": 39.641,
+        "lng": 27.8864
+      },
+      {
+        "ad": "Ayvalık",
+        "lat": 39.3193,
+        "lng": 26.6934
+      },
+      {
+        "ad": "Balya",
+        "lat": 39.7486,
+        "lng": 27.5789
+      },
+      {
+        "ad": "Bandırma",
+        "lat": 40.3522,
+        "lng": 27.9767
+      },
+      {
+        "ad": "Bigadiç",
+        "lat": 39.3925,
+        "lng": 28.1311
+      },
+      {
+        "ad": "Burhaniye",
+        "lat": 39.5004,
+        "lng": 26.9727
+      },
+      {
+        "ad": "Dursunbey",
+        "lat": 39.586,
+        "lng": 28.6257
+      },
+      {
+        "ad": "Edremit",
+        "lat": 39.5961,
+        "lng": 27.0244
+      },
+      {
+        "ad": "Erdek",
+        "lat": 40.3996,
+        "lng": 27.7935
+      },
+      {
+        "ad": "Gömeç",
+        "lat": 39.3902,
+        "lng": 26.8413
+      },
+      {
+        "ad": "Gönen",
+        "lat": 40.1049,
+        "lng": 27.654
+      },
+      {
+        "ad": "Havran",
+        "lat": 39.5583,
+        "lng": 27.0983
+      },
+      {
+        "ad": "İvrindi",
+        "lat": 39.5839,
+        "lng": 27.4864
+      },
+      {
+        "ad": "Karesi",
+        "lat": 39.7665,
+        "lng": 27.8357
+      },
+      {
+        "ad": "Kepsut",
+        "lat": 39.6889,
+        "lng": 28.1522
+      },
+      {
+        "ad": "Manyas",
+        "lat": 40.0464,
+        "lng": 27.97
+      },
+      {
+        "ad": "Marmara",
+        "lat": 40.5863,
+        "lng": 27.5554
+      },
+      {
+        "ad": "Savaştepe",
+        "lat": 39.3832,
+        "lng": 27.6561
+      },
+      {
+        "ad": "Sındırgı",
+        "lat": 39.2413,
+        "lng": 28.1784
+      },
+      {
+        "ad": "Susurluk",
+        "lat": 39.9136,
+        "lng": 28.1578
+      }
+    ]
+  },
+  {
+    "il": "Bartın",
+    "ilSlug": "bartin",
+    "ilceler": [
+      {
+        "ad": "Amasra",
+        "lat": 41.7463,
+        "lng": 32.3863
+      },
+      {
+        "ad": "Kurucaşile",
+        "lat": 41.8378,
+        "lng": 32.7162
+      },
+      {
+        "ad": "Merkez",
+        "lat": 41.6358,
+        "lng": 32.3375
+      },
+      {
+        "ad": "Ulus",
+        "lat": 41.5842,
+        "lng": 32.6414
+      }
+    ]
+  },
+  {
+    "il": "Batman",
+    "ilSlug": "batman",
+    "ilceler": [
+      {
+        "ad": "Beşiri",
+        "lat": 37.9157,
+        "lng": 41.2865
+      },
+      {
+        "ad": "Gercüş",
+        "lat": 37.5625,
+        "lng": 41.3775
+      },
+      {
+        "ad": "Hasankeyf",
+        "lat": 37.7061,
+        "lng": 41.4048
+      },
+      {
+        "ad": "Kozluk",
+        "lat": 38.1912,
+        "lng": 41.4778
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.8874,
+        "lng": 41.1322
+      },
+      {
+        "ad": "Sason",
+        "lat": 38.3277,
+        "lng": 41.4138
+      }
+    ]
+  },
+  {
+    "il": "Bayburt",
+    "ilSlug": "bayburt",
+    "ilceler": [
+      {
+        "ad": "Aydıntepe",
+        "lat": 40.3832,
+        "lng": 40.1427
+      },
+      {
+        "ad": "Demirözü",
+        "lat": 40.1602,
+        "lng": 39.8924
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.2563,
+        "lng": 40.2229
+      }
+    ]
+  },
+  {
+    "il": "Bilecik",
+    "ilSlug": "bilecik",
+    "ilceler": [
+      {
+        "ad": "Bozüyük",
+        "lat": 39.9078,
+        "lng": 30.0367
+      },
+      {
+        "ad": "Gölpazarı",
+        "lat": 40.2847,
+        "lng": 30.3172
+      },
+      {
+        "ad": "İnhisar",
+        "lat": 40.0493,
+        "lng": 30.3852
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.1419,
+        "lng": 29.9793
+      },
+      {
+        "ad": "Osmaneli",
+        "lat": 40.3572,
+        "lng": 30.0142
+      },
+      {
+        "ad": "Pazaryeri",
+        "lat": 39.9939,
+        "lng": 29.9042
+      },
+      {
+        "ad": "Söğüt",
+        "lat": 40.0143,
+        "lng": 30.1849
+      },
+      {
+        "ad": "Yenipazar",
+        "lat": 40.1783,
+        "lng": 30.52
+      }
+    ]
+  },
+  {
+    "il": "Bingöl",
+    "ilSlug": "bingol",
+    "ilceler": [
+      {
+        "ad": "Adaklı",
+        "lat": 39.2262,
+        "lng": 40.4828
+      },
+      {
+        "ad": "Genç",
+        "lat": 38.7477,
+        "lng": 40.5534
+      },
+      {
+        "ad": "Karlıova",
+        "lat": 39.2904,
+        "lng": 41.0059
+      },
+      {
+        "ad": "Kiğı",
+        "lat": 39.3136,
+        "lng": 40.3503
+      },
+      {
+        "ad": "Merkez",
+        "lat": 38.8847,
+        "lng": 40.4939
+      },
+      {
+        "ad": "Solhan",
+        "lat": 38.9652,
+        "lng": 41.0544
+      },
+      {
+        "ad": "Yayladere",
+        "lat": 39.2261,
+        "lng": 40.0695
+      },
+      {
+        "ad": "Yedisu",
+        "lat": 39.4328,
+        "lng": 40.5337
+      }
+    ]
+  },
+  {
+    "il": "Bitlis",
+    "ilSlug": "bitlis",
+    "ilceler": [
+      {
+        "ad": "Adilcevaz",
+        "lat": 38.7991,
+        "lng": 42.7316
+      },
+      {
+        "ad": "Ahlat",
+        "lat": 38.7489,
+        "lng": 42.4801
+      },
+      {
+        "ad": "Güroymak",
+        "lat": 38.5758,
+        "lng": 42.0156
+      },
+      {
+        "ad": "Hizan",
+        "lat": 38.225,
+        "lng": 42.4183
+      },
+      {
+        "ad": "Merkez",
+        "lat": 38.4012,
+        "lng": 42.1078
+      },
+      {
+        "ad": "Mutki",
+        "lat": 38.4062,
+        "lng": 41.9202
+      },
+      {
+        "ad": "Tatvan",
+        "lat": 38.4922,
+        "lng": 42.2827
+      }
+    ]
+  },
+  {
+    "il": "Bolu",
+    "ilSlug": "bolu",
+    "ilceler": [
+      {
+        "ad": "Dörtdivan",
+        "lat": 40.7205,
+        "lng": 32.0631
+      },
+      {
+        "ad": "Gerede",
+        "lat": 40.8008,
+        "lng": 32.1969
+      },
+      {
+        "ad": "Göynük",
+        "lat": 40.4003,
+        "lng": 30.7883
+      },
+      {
+        "ad": "Kıbrıscık",
+        "lat": 40.4078,
+        "lng": 31.8519
+      },
+      {
+        "ad": "Mengen",
+        "lat": 40.9388,
+        "lng": 32.0764
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.7358,
+        "lng": 31.6061
+      },
+      {
+        "ad": "Mudurnu",
+        "lat": 40.473,
+        "lng": 31.2076
+      },
+      {
+        "ad": "Seben",
+        "lat": 40.4113,
+        "lng": 31.5736
+      },
+      {
+        "ad": "Yeniçağa",
+        "lat": 40.7711,
+        "lng": 32.0337
+      }
+    ]
+  },
+  {
+    "il": "Burdur",
+    "ilSlug": "burdur",
+    "ilceler": [
+      {
+        "ad": "Ağlasun",
+        "lat": 37.6494,
+        "lng": 30.5342
+      },
+      {
+        "ad": "Altınyayla",
+        "lat": 36.9972,
+        "lng": 29.5458
+      },
+      {
+        "ad": "Bucak",
+        "lat": 37.4592,
+        "lng": 30.595
+      },
+      {
+        "ad": "Çavdır",
+        "lat": 37.155,
+        "lng": 29.6939
+      },
+      {
+        "ad": "Çeltikçi",
+        "lat": 37.5295,
+        "lng": 30.4803
+      },
+      {
+        "ad": "Gölhisar",
+        "lat": 37.1459,
+        "lng": 29.5088
+      },
+      {
+        "ad": "Karamanlı",
+        "lat": 37.373,
+        "lng": 29.8231
+      },
+      {
+        "ad": "Kemer",
+        "lat": 37.3522,
+        "lng": 30.0631
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.7203,
+        "lng": 30.2908
+      },
+      {
+        "ad": "Tefenni",
+        "lat": 37.3097,
+        "lng": 29.7754
+      },
+      {
+        "ad": "Yeşilova",
+        "lat": 37.5081,
+        "lng": 29.7547
+      }
+    ]
+  },
+  {
+    "il": "Bursa",
+    "ilSlug": "bursa",
+    "ilceler": [
+      {
+        "ad": "Büyükorhan",
+        "lat": 39.771,
+        "lng": 28.8861
+      },
+      {
+        "ad": "Gemlik",
+        "lat": 40.4309,
+        "lng": 29.1597
+      },
+      {
+        "ad": "Gürsu",
+        "lat": 40.2188,
+        "lng": 29.1949
+      },
+      {
+        "ad": "Harmancık",
+        "lat": 39.6761,
+        "lng": 29.1553
+      },
+      {
+        "ad": "İnegöl",
+        "lat": 40.0781,
+        "lng": 29.5133
+      },
+      {
+        "ad": "İznik",
+        "lat": 40.4286,
+        "lng": 29.7211
+      },
+      {
+        "ad": "Karacabey",
+        "lat": 40.2132,
+        "lng": 28.3612
+      },
+      {
+        "ad": "Keles",
+        "lat": 39.9136,
+        "lng": 29.2294
+      },
+      {
+        "ad": "Kestel",
+        "lat": 40.1983,
+        "lng": 29.2124
+      },
+      {
+        "ad": "Mudanya",
+        "lat": 40.3752,
+        "lng": 28.8838
+      },
+      {
+        "ad": "Mustafakemalpaşa",
+        "lat": 40.0382,
+        "lng": 28.4087
+      },
+      {
+        "ad": "Nilüfer",
+        "lat": 40.214,
+        "lng": 28.9157
+      },
+      {
+        "ad": "Orhaneli",
+        "lat": 39.9033,
+        "lng": 28.9906
+      },
+      {
+        "ad": "Orhangazi",
+        "lat": 40.4892,
+        "lng": 29.3089
+      },
+      {
+        "ad": "Osmangazi",
+        "lat": 40.1967,
+        "lng": 29.0593
+      },
+      {
+        "ad": "Yenişehir",
+        "lat": 40.2644,
+        "lng": 29.6531
+      },
+      {
+        "ad": "Yıldırım",
+        "lat": 40.1885,
+        "lng": 29.1097
+      }
+    ]
+  },
+  {
+    "il": "Çanakkale",
+    "ilSlug": "canakkale",
+    "ilceler": [
+      {
+        "ad": "Ayvacık",
+        "lat": 39.6011,
+        "lng": 26.4047
+      },
+      {
+        "ad": "Bayramiç",
+        "lat": 39.8086,
+        "lng": 26.6098
+      },
+      {
+        "ad": "Biga",
+        "lat": 40.2281,
+        "lng": 27.2422
+      },
+      {
+        "ad": "Bozcaada",
+        "lat": 39.835,
+        "lng": 26.0697
+      },
+      {
+        "ad": "Çan",
+        "lat": 40.0333,
+        "lng": 27.0524
+      },
+      {
+        "ad": "Eceabat",
+        "lat": 40.1842,
+        "lng": 26.3574
+      },
+      {
+        "ad": "Ezine",
+        "lat": 39.7856,
+        "lng": 26.3408
+      },
+      {
+        "ad": "Gelibolu",
+        "lat": 40.4084,
+        "lng": 26.6717
+      },
+      {
+        "ad": "Gökçeada",
+        "lat": 40.2011,
+        "lng": 25.909
+      },
+      {
+        "ad": "Lapseki",
+        "lat": 40.3442,
+        "lng": 26.6856
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.1555,
+        "lng": 26.4127
+      },
+      {
+        "ad": "Yenice",
+        "lat": 39.9308,
+        "lng": 27.2581
+      }
+    ]
+  },
+  {
+    "il": "Çankırı",
+    "ilSlug": "cankiri",
+    "ilceler": [
+      {
+        "ad": "Atkaracalar",
+        "lat": 40.8159,
+        "lng": 33.0756
+      },
+      {
+        "ad": "Bayramören",
+        "lat": 40.9433,
+        "lng": 33.203
+      },
+      {
+        "ad": "Çerkeş",
+        "lat": 40.8116,
+        "lng": 32.8936
+      },
+      {
+        "ad": "Eldivan",
+        "lat": 40.5297,
+        "lng": 33.499
+      },
+      {
+        "ad": "Ilgaz",
+        "lat": 40.9251,
+        "lng": 33.6259
+      },
+      {
+        "ad": "Kızılırmak",
+        "lat": 40.3456,
+        "lng": 33.9864
+      },
+      {
+        "ad": "Korgun",
+        "lat": 40.7348,
+        "lng": 33.5184
+      },
+      {
+        "ad": "Kurşunlu",
+        "lat": 40.841,
+        "lng": 33.2603
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.5999,
+        "lng": 33.6153
+      },
+      {
+        "ad": "Orta",
+        "lat": 40.6242,
+        "lng": 33.1093
+      },
+      {
+        "ad": "Şabanözü",
+        "lat": 40.4825,
+        "lng": 33.2835
+      },
+      {
+        "ad": "Yapraklı",
+        "lat": 40.7578,
+        "lng": 33.7782
+      }
+    ]
+  },
+  {
+    "il": "Çorum",
+    "ilSlug": "corum",
+    "ilceler": [
+      {
+        "ad": "Alaca",
+        "lat": 40.1683,
+        "lng": 34.8425
+      },
+      {
+        "ad": "Bayat",
+        "lat": 40.6458,
+        "lng": 34.2614
+      },
+      {
+        "ad": "Boğazkale",
+        "lat": 40.0219,
+        "lng": 34.6095
+      },
+      {
+        "ad": "Dodurga",
+        "lat": 40.8549,
+        "lng": 34.807
+      },
+      {
+        "ad": "İskilip",
+        "lat": 40.7353,
+        "lng": 34.4739
+      },
+      {
+        "ad": "Kargı",
+        "lat": 41.1337,
+        "lng": 34.4874
+      },
+      {
+        "ad": "Laçin",
+        "lat": 40.7749,
+        "lng": 34.8807
+      },
+      {
+        "ad": "Mecitözü",
+        "lat": 40.52,
+        "lng": 35.2953
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.5489,
+        "lng": 34.9533
+      },
+      {
+        "ad": "Oğuzlar",
+        "lat": 40.7535,
+        "lng": 34.7028
+      },
+      {
+        "ad": "Ortaköy",
+        "lat": 40.2735,
+        "lng": 35.2518
+      },
+      {
+        "ad": "Osmancık",
+        "lat": 40.9782,
+        "lng": 34.8047
+      },
+      {
+        "ad": "Sungurlu",
+        "lat": 40.1675,
+        "lng": 34.3739
+      },
+      {
+        "ad": "Uğurludağ",
+        "lat": 40.4463,
+        "lng": 34.4526
+      }
+    ]
+  },
+  {
+    "il": "Denizli",
+    "ilSlug": "denizli",
+    "ilceler": [
+      {
+        "ad": "Acıpayam",
+        "lat": 37.4239,
+        "lng": 29.3494
+      },
+      {
+        "ad": "Babadağ",
+        "lat": 37.8076,
+        "lng": 28.8566
+      },
+      {
+        "ad": "Baklan",
+        "lat": 37.9769,
+        "lng": 29.6086
+      },
+      {
+        "ad": "Bekilli",
+        "lat": 38.2311,
+        "lng": 29.4197
+      },
+      {
+        "ad": "Beyağaç",
+        "lat": 37.2353,
+        "lng": 28.8961
+      },
+      {
+        "ad": "Bozkurt",
+        "lat": 37.8242,
+        "lng": 29.6097
+      },
+      {
+        "ad": "Buldan",
+        "lat": 38.045,
+        "lng": 28.8306
+      },
+      {
+        "ad": "Çal",
+        "lat": 38.0836,
+        "lng": 29.3989
+      },
+      {
+        "ad": "Çameli",
+        "lat": 37.0761,
+        "lng": 29.3447
+      },
+      {
+        "ad": "Çardak",
+        "lat": 37.8269,
+        "lng": 29.6683
+      },
+      {
+        "ad": "Çivril",
+        "lat": 38.3014,
+        "lng": 29.7386
+      },
+      {
+        "ad": "Güney",
+        "lat": 38.1544,
+        "lng": 29.0678
+      },
+      {
+        "ad": "Honaz",
+        "lat": 37.7573,
+        "lng": 29.27
+      },
+      {
+        "ad": "Kale",
+        "lat": 37.4392,
+        "lng": 28.8453
+      },
+      {
+        "ad": "Merkezefendi",
+        "lat": 37.8054,
+        "lng": 29.0424
+      },
+      {
+        "ad": "Pamukkale",
+        "lat": 37.7912,
+        "lng": 29.1014
+      },
+      {
+        "ad": "Sarayköy",
+        "lat": 37.9245,
+        "lng": 28.9252
+      },
+      {
+        "ad": "Serinhisar",
+        "lat": 37.581,
+        "lng": 29.2664
+      },
+      {
+        "ad": "Tavas",
+        "lat": 37.5735,
+        "lng": 29.0706
+      }
+    ]
+  },
+  {
+    "il": "Diyarbakır",
+    "ilSlug": "diyarbakir",
+    "ilceler": [
+      {
+        "ad": "Bağlar",
+        "lat": 37.9138,
+        "lng": 40.2058
+      },
+      {
+        "ad": "Bismil",
+        "lat": 37.8451,
+        "lng": 40.6593
+      },
+      {
+        "ad": "Çermik",
+        "lat": 38.1354,
+        "lng": 39.445
+      },
+      {
+        "ad": "Çınar",
+        "lat": 37.7223,
+        "lng": 40.407
+      },
+      {
+        "ad": "Çüngüş",
+        "lat": 38.208,
+        "lng": 39.2855
+      },
+      {
+        "ad": "Dicle",
+        "lat": 38.3657,
+        "lng": 40.0645
+      },
+      {
+        "ad": "Eğil",
+        "lat": 38.2575,
+        "lng": 40.0744
+      },
+      {
+        "ad": "Ergani",
+        "lat": 38.269,
+        "lng": 39.7545
+      },
+      {
+        "ad": "Hani",
+        "lat": 38.4074,
+        "lng": 40.3858
+      },
+      {
+        "ad": "Hazro",
+        "lat": 38.249,
+        "lng": 40.7713
+      },
+      {
+        "ad": "Kayapınar",
+        "lat": 37.9373,
+        "lng": 40.1776
+      },
+      {
+        "ad": "Kocaköy",
+        "lat": 38.2889,
+        "lng": 40.4979
+      },
+      {
+        "ad": "Kulp",
+        "lat": 38.4975,
+        "lng": 41.0067
+      },
+      {
+        "ad": "Lice",
+        "lat": 38.4582,
+        "lng": 40.6389
+      },
+      {
+        "ad": "Silvan",
+        "lat": 38.1371,
+        "lng": 41.0082
+      },
+      {
+        "ad": "Sur",
+        "lat": 37.9135,
+        "lng": 40.2286
+      },
+      {
+        "ad": "Yenişehir",
+        "lat": 37.9247,
+        "lng": 40.2281
+      }
+    ]
+  },
+  {
+    "il": "Düzce",
+    "ilSlug": "duzce",
+    "ilceler": [
+      {
+        "ad": "Akçakoca",
+        "lat": 41.0894,
+        "lng": 31.1236
+      },
+      {
+        "ad": "Cumayeri",
+        "lat": 40.8739,
+        "lng": 30.9509
+      },
+      {
+        "ad": "Çilimli",
+        "lat": 40.8936,
+        "lng": 31.0492
+      },
+      {
+        "ad": "Gölyaka",
+        "lat": 40.7769,
+        "lng": 30.9959
+      },
+      {
+        "ad": "Gümüşova",
+        "lat": 40.8469,
+        "lng": 30.9411
+      },
+      {
+        "ad": "Kaynaşlı",
+        "lat": 40.7692,
+        "lng": 31.3221
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.8389,
+        "lng": 31.1639
+      },
+      {
+        "ad": "Yığılca",
+        "lat": 40.9598,
+        "lng": 31.4435
+      }
+    ]
+  },
+  {
+    "il": "Edirne",
+    "ilSlug": "edirne",
+    "ilceler": [
+      {
+        "ad": "Enez",
+        "lat": 40.7247,
+        "lng": 26.0825
+      },
+      {
+        "ad": "Havsa",
+        "lat": 41.549,
+        "lng": 26.8221
+      },
+      {
+        "ad": "İpsala",
+        "lat": 40.9211,
+        "lng": 26.3827
+      },
+      {
+        "ad": "Keşan",
+        "lat": 40.8552,
+        "lng": 26.6327
+      },
+      {
+        "ad": "Lalapaşa",
+        "lat": 41.8395,
+        "lng": 26.7356
+      },
+      {
+        "ad": "Meriç",
+        "lat": 41.1918,
+        "lng": 26.421
+      },
+      {
+        "ad": "Merkez",
+        "lat": 41.6772,
+        "lng": 26.556
+      },
+      {
+        "ad": "Süloğlu",
+        "lat": 41.769,
+        "lng": 26.91
+      },
+      {
+        "ad": "Uzunköprü",
+        "lat": 41.2691,
+        "lng": 26.686
+      }
+    ]
+  },
+  {
+    "il": "Elazığ",
+    "ilSlug": "elazig",
+    "ilceler": [
+      {
+        "ad": "Ağın",
+        "lat": 38.9438,
+        "lng": 38.715
+      },
+      {
+        "ad": "Alacakaya",
+        "lat": 38.462,
+        "lng": 39.8623
+      },
+      {
+        "ad": "Arıcak",
+        "lat": 38.5634,
+        "lng": 40.1248
+      },
+      {
+        "ad": "Baskil",
+        "lat": 38.5687,
+        "lng": 38.8163
+      },
+      {
+        "ad": "Karakoçan",
+        "lat": 38.9518,
+        "lng": 40.0271
+      },
+      {
+        "ad": "Keban",
+        "lat": 38.7938,
+        "lng": 38.7352
+      },
+      {
+        "ad": "Kovancılar",
+        "lat": 38.7188,
+        "lng": 39.8627
+      },
+      {
+        "ad": "Maden",
+        "lat": 38.3867,
+        "lng": 39.6641
+      },
+      {
+        "ad": "Merkez",
+        "lat": 38.6743,
+        "lng": 39.2232
+      },
+      {
+        "ad": "Palu",
+        "lat": 38.6913,
+        "lng": 39.9198
+      },
+      {
+        "ad": "Sivrice",
+        "lat": 38.4422,
+        "lng": 39.3094
+      }
+    ]
+  },
+  {
+    "il": "Erzincan",
+    "ilSlug": "erzincan",
+    "ilceler": [
+      {
+        "ad": "Çayırlı",
+        "lat": 39.8077,
+        "lng": 40.028
+      },
+      {
+        "ad": "İliç",
+        "lat": 39.4565,
+        "lng": 38.5647
+      },
+      {
+        "ad": "Kemah",
+        "lat": 39.5961,
+        "lng": 39.0233
+      },
+      {
+        "ad": "Kemaliye",
+        "lat": 39.2629,
+        "lng": 38.4967
+      },
+      {
+        "ad": "Merkez",
+        "lat": 39.7392,
+        "lng": 39.4901
+      },
+      {
+        "ad": "Otlukbeli",
+        "lat": 39.97,
+        "lng": 40.0187
+      },
+      {
+        "ad": "Refahiye",
+        "lat": 39.8931,
+        "lng": 38.7661
+      },
+      {
+        "ad": "Tercan",
+        "lat": 39.7771,
+        "lng": 40.3778
+      },
+      {
+        "ad": "Üzümlü",
+        "lat": 39.7095,
+        "lng": 39.7002
+      }
+    ]
+  },
+  {
+    "il": "Erzurum",
+    "ilSlug": "erzurum",
+    "ilceler": [
+      {
+        "ad": "Aşkale",
+        "lat": 39.9208,
+        "lng": 40.695
+      },
+      {
+        "ad": "Aziziye",
+        "lat": 40.2005,
+        "lng": 40.9973
+      },
+      {
+        "ad": "Çat",
+        "lat": 39.6064,
+        "lng": 40.9684
+      },
+      {
+        "ad": "Hınıs",
+        "lat": 39.3577,
+        "lng": 41.6925
+      },
+      {
+        "ad": "Horasan",
+        "lat": 40.0388,
+        "lng": 42.1637
+      },
+      {
+        "ad": "İspir",
+        "lat": 40.4798,
+        "lng": 40.9937
+      },
+      {
+        "ad": "Karaçoban",
+        "lat": 39.3436,
+        "lng": 42.0992
+      },
+      {
+        "ad": "Karayazı",
+        "lat": 39.696,
+        "lng": 42.1428
+      },
+      {
+        "ad": "Köprüköy",
+        "lat": 39.966,
+        "lng": 41.8684
+      },
+      {
+        "ad": "Narman",
+        "lat": 40.3445,
+        "lng": 41.8609
+      },
+      {
+        "ad": "Oltu",
+        "lat": 40.5395,
+        "lng": 41.9872
+      },
+      {
+        "ad": "Olur",
+        "lat": 40.8216,
+        "lng": 42.1305
+      },
+      {
+        "ad": "Palandöken",
+        "lat": 39.889,
+        "lng": 41.2805
+      },
+      {
+        "ad": "Pasinler",
+        "lat": 39.9798,
+        "lng": 41.67
+      },
+      {
+        "ad": "Pazaryolu",
+        "lat": 40.4114,
+        "lng": 40.7678
+      },
+      {
+        "ad": "Şenkaya",
+        "lat": 40.5565,
+        "lng": 42.3427
+      },
+      {
+        "ad": "Tekman",
+        "lat": 39.6411,
+        "lng": 41.5054
+      },
+      {
+        "ad": "Tortum",
+        "lat": 40.2889,
+        "lng": 41.541
+      },
+      {
+        "ad": "Uzundere",
+        "lat": 40.5322,
+        "lng": 41.5383
+      },
+      {
+        "ad": "Yakutiye",
+        "lat": 39.9449,
+        "lng": 41.2546
+      }
+    ]
+  },
+  {
+    "il": "Eskişehir",
+    "ilSlug": "eskisehir",
+    "ilceler": [
+      {
+        "ad": "Alpu",
+        "lat": 39.769,
+        "lng": 30.9606
+      },
+      {
+        "ad": "Beylikova",
+        "lat": 39.6869,
+        "lng": 31.2056
+      },
+      {
+        "ad": "Çifteler",
+        "lat": 39.3831,
+        "lng": 31.0392
+      },
+      {
+        "ad": "Günyüzü",
+        "lat": 39.3835,
+        "lng": 31.81
+      },
+      {
+        "ad": "Han",
+        "lat": 39.1592,
+        "lng": 30.8614
+      },
+      {
+        "ad": "İnönü",
+        "lat": 39.8153,
+        "lng": 30.1455
+      },
+      {
+        "ad": "Mahmudiye",
+        "lat": 39.4978,
+        "lng": 30.9872
+      },
+      {
+        "ad": "Mihalgazi",
+        "lat": 40.0262,
+        "lng": 30.5771
+      },
+      {
+        "ad": "Mihalıççık",
+        "lat": 39.8659,
+        "lng": 31.4957
+      },
+      {
+        "ad": "Odunpazarı",
+        "lat": 39.7682,
+        "lng": 30.5354
+      },
+      {
+        "ad": "Sarıcakaya",
+        "lat": 40.0369,
+        "lng": 30.6268
+      },
+      {
+        "ad": "Seyitgazi",
+        "lat": 39.4447,
+        "lng": 30.6947
+      },
+      {
+        "ad": "Sivrihisar",
+        "lat": 39.4504,
+        "lng": 31.5341
+      },
+      {
+        "ad": "Tepebaşı",
+        "lat": 39.8109,
+        "lng": 30.5255
+      }
+    ]
+  },
+  {
+    "il": "Gaziantep",
+    "ilSlug": "gaziantep",
+    "ilceler": [
+      {
+        "ad": "Araban",
+        "lat": 37.4267,
+        "lng": 37.689
+      },
+      {
+        "ad": "İslahiye",
+        "lat": 37.025,
+        "lng": 36.6306
+      },
+      {
+        "ad": "Karkamış",
+        "lat": 36.8345,
+        "lng": 37.9983
+      },
+      {
+        "ad": "Nizip",
+        "lat": 37.0097,
+        "lng": 37.7942
+      },
+      {
+        "ad": "Nurdağı",
+        "lat": 37.1682,
+        "lng": 36.7362
+      },
+      {
+        "ad": "Oğuzeli",
+        "lat": 36.9657,
+        "lng": 37.5134
+      },
+      {
+        "ad": "Şahinbey",
+        "lat": 37.0484,
+        "lng": 37.3437
+      },
+      {
+        "ad": "Şehitkamil",
+        "lat": 37.0796,
+        "lng": 37.38
+      },
+      {
+        "ad": "Yavuzeli",
+        "lat": 37.3177,
+        "lng": 37.5682
+      }
+    ]
+  },
+  {
+    "il": "Giresun",
+    "ilSlug": "giresun",
+    "ilceler": [
+      {
+        "ad": "Alucra",
+        "lat": 40.3202,
+        "lng": 38.7641
+      },
+      {
+        "ad": "Bulancak",
+        "lat": 40.938,
+        "lng": 38.2315
+      },
+      {
+        "ad": "Çamoluk",
+        "lat": 40.1273,
+        "lng": 38.7301
+      },
+      {
+        "ad": "Çanakçı",
+        "lat": 40.9114,
+        "lng": 38.9881
+      },
+      {
+        "ad": "Dereli",
+        "lat": 40.7389,
+        "lng": 38.4434
+      },
+      {
+        "ad": "Doğankent",
+        "lat": 40.8075,
+        "lng": 38.9172
+      },
+      {
+        "ad": "Espiye",
+        "lat": 40.947,
+        "lng": 38.703
+      },
+      {
+        "ad": "Eynesil",
+        "lat": 41.0644,
+        "lng": 39.1427
+      },
+      {
+        "ad": "Görele",
+        "lat": 41.0308,
+        "lng": 39.0031
+      },
+      {
+        "ad": "Güce",
+        "lat": 40.8932,
+        "lng": 38.7982
+      },
+      {
+        "ad": "Keşap",
+        "lat": 40.9103,
+        "lng": 38.5013
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.917,
+        "lng": 38.3874
+      },
+      {
+        "ad": "Piraziz",
+        "lat": 40.9518,
+        "lng": 38.124
+      },
+      {
+        "ad": "Şebinkarahisar",
+        "lat": 40.2883,
+        "lng": 38.4236
+      },
+      {
+        "ad": "Tirebolu",
+        "lat": 41.0069,
+        "lng": 38.8139
+      },
+      {
+        "ad": "Yağlıdere",
+        "lat": 40.8567,
+        "lng": 38.6204
+      }
+    ]
+  },
+  {
+    "il": "Gümüşhane",
+    "ilSlug": "gumushane",
+    "ilceler": [
+      {
+        "ad": "Kelkit",
+        "lat": 40.1268,
+        "lng": 39.4342
+      },
+      {
+        "ad": "Köse",
+        "lat": 40.2069,
+        "lng": 39.6463
+      },
+      {
+        "ad": "Kürtün",
+        "lat": 40.6952,
+        "lng": 39.0947
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.46,
+        "lng": 39.4718
+      },
+      {
+        "ad": "Şiran",
+        "lat": 40.1906,
+        "lng": 39.1175
+      },
+      {
+        "ad": "Torul",
+        "lat": 40.5507,
+        "lng": 39.2834
+      }
+    ]
+  },
+  {
+    "il": "Hakkari",
+    "ilSlug": "hakkari",
+    "ilceler": [
+      {
+        "ad": "Çukurca",
+        "lat": 37.2481,
+        "lng": 43.6136
+      },
+      {
+        "ad": "Derecik",
+        "lat": 37.0836,
+        "lng": 44.3095
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.5744,
+        "lng": 43.7408
+      },
+      {
+        "ad": "Şemdinli",
+        "lat": 37.3051,
+        "lng": 44.5742
+      },
+      {
+        "ad": "Yüksekova",
+        "lat": 37.5736,
+        "lng": 44.2872
+      }
+    ]
+  },
+  {
+    "il": "Hatay",
+    "ilSlug": "hatay",
+    "ilceler": [
+      {
+        "ad": "Altınözü",
+        "lat": 36.1155,
+        "lng": 36.2483
+      },
+      {
+        "ad": "Antakya",
+        "lat": 36.2066,
+        "lng": 36.1572
+      },
+      {
+        "ad": "Arsuz",
+        "lat": 36.413,
+        "lng": 35.8903
+      },
+      {
+        "ad": "Belen",
+        "lat": 36.4887,
+        "lng": 36.1949
+      },
+      {
+        "ad": "Defne",
+        "lat": 36.155,
+        "lng": 36.1383
+      },
+      {
+        "ad": "Dörtyol",
+        "lat": 36.8392,
+        "lng": 36.2302
+      },
+      {
+        "ad": "Erzin",
+        "lat": 36.9535,
+        "lng": 36.1984
+      },
+      {
+        "ad": "Hassa",
+        "lat": 36.7994,
+        "lng": 36.5178
+      },
+      {
+        "ad": "İskenderun",
+        "lat": 36.5872,
+        "lng": 36.1735
+      },
+      {
+        "ad": "Kırıkhan",
+        "lat": 36.4994,
+        "lng": 36.3576
+      },
+      {
+        "ad": "Kumlu",
+        "lat": 36.3635,
+        "lng": 36.455
+      },
+      {
+        "ad": "Payas",
+        "lat": 36.756,
+        "lng": 36.2143
+      },
+      {
+        "ad": "Reyhanlı",
+        "lat": 36.2679,
+        "lng": 36.5675
+      },
+      {
+        "ad": "Samandağ",
+        "lat": 36.0801,
+        "lng": 35.976
+      },
+      {
+        "ad": "Yayladağı",
+        "lat": 35.9025,
+        "lng": 36.0627
+      }
+    ]
+  },
+  {
+    "il": "Iğdır",
+    "ilSlug": "igdir",
+    "ilceler": [
+      {
+        "ad": "Aralık",
+        "lat": 39.8728,
+        "lng": 44.5192
+      },
+      {
+        "ad": "Karakoyunlu",
+        "lat": 39.9706,
+        "lng": 44.1768
+      },
+      {
+        "ad": "Merkez",
+        "lat": 39.9237,
+        "lng": 44.045
+      },
+      {
+        "ad": "Tuzluca",
+        "lat": 40.0387,
+        "lng": 43.6521
+      }
+    ]
+  },
+  {
+    "il": "Isparta",
+    "ilSlug": "isparta",
+    "ilceler": [
+      {
+        "ad": "Aksu",
+        "lat": 37.7989,
+        "lng": 31.0711
+      },
+      {
+        "ad": "Atabey",
+        "lat": 37.9508,
+        "lng": 30.6386
+      },
+      {
+        "ad": "Eğirdir",
+        "lat": 37.8746,
+        "lng": 30.8504
+      },
+      {
+        "ad": "Gelendost",
+        "lat": 38.1208,
+        "lng": 31.0153
+      },
+      {
+        "ad": "Gönen",
+        "lat": 37.9564,
+        "lng": 30.5114
+      },
+      {
+        "ad": "Keçiborlu",
+        "lat": 37.9425,
+        "lng": 30.3022
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.7644,
+        "lng": 30.5522
+      },
+      {
+        "ad": "Senirkent",
+        "lat": 38.1044,
+        "lng": 30.5486
+      },
+      {
+        "ad": "Sütçüler",
+        "lat": 37.4974,
+        "lng": 30.9773
+      },
+      {
+        "ad": "Şarkikaraağaç",
+        "lat": 38.0794,
+        "lng": 31.3664
+      },
+      {
+        "ad": "Uluborlu",
+        "lat": 38.0782,
+        "lng": 30.4502
+      },
+      {
+        "ad": "Yalvaç",
+        "lat": 38.2956,
+        "lng": 31.1778
+      },
+      {
+        "ad": "Yenişarbademli",
+        "lat": 37.7078,
+        "lng": 31.3864
+      }
+    ]
+  },
+  {
+    "il": "İstanbul",
+    "ilSlug": "istanbul",
+    "ilceler": [
+      {
+        "ad": "Adalar",
+        "lat": 40.8678,
+        "lng": 29.1331
+      },
+      {
+        "ad": "Arnavutköy",
+        "lat": 41.1835,
+        "lng": 28.7402
+      },
+      {
+        "ad": "Ataşehir",
+        "lat": 40.9833,
+        "lng": 29.1167
+      },
+      {
+        "ad": "Avcılar",
+        "lat": 40.9827,
+        "lng": 28.7232
+      },
+      {
+        "ad": "Bağcılar",
+        "lat": 41.039,
+        "lng": 28.8567
+      },
+      {
+        "ad": "Bahçelievler",
+        "lat": 41.0023,
+        "lng": 28.8598
+      },
+      {
+        "ad": "Bakırköy",
+        "lat": 40.9894,
+        "lng": 28.8712
+      },
+      {
+        "ad": "Başakşehir",
+        "lat": 41.106,
+        "lng": 28.791
+      },
+      {
+        "ad": "Bayrampaşa",
+        "lat": 41.0523,
+        "lng": 28.8989
+      },
+      {
+        "ad": "Beşiktaş",
+        "lat": 41.0454,
+        "lng": 29.0099
+      },
+      {
+        "ad": "Beykoz",
+        "lat": 41.1439,
+        "lng": 29.0906
+      },
+      {
+        "ad": "Beylikdüzü",
+        "lat": 40.982,
+        "lng": 28.6399
+      },
+      {
+        "ad": "Beyoğlu",
+        "lat": 41.0369,
+        "lng": 28.9775
+      },
+      {
+        "ad": "Büyükçekmece",
+        "lat": 41.0207,
+        "lng": 28.585
+      },
+      {
+        "ad": "Çatalca",
+        "lat": 41.1407,
+        "lng": 28.4597
+      },
+      {
+        "ad": "Çekmeköy",
+        "lat": 41.0412,
+        "lng": 29.1784
+      },
+      {
+        "ad": "Esenler",
+        "lat": 41.0435,
+        "lng": 28.8762
+      },
+      {
+        "ad": "Esenyurt",
+        "lat": 41.027,
+        "lng": 28.6773
+      },
+      {
+        "ad": "Eyüpsultan",
+        "lat": 41.199,
+        "lng": 28.8867
+      },
+      {
+        "ad": "Fatih",
+        "lat": 41.0225,
+        "lng": 28.9408
+      },
+      {
+        "ad": "Gaziosmanpaşa",
+        "lat": 41.077,
+        "lng": 28.9001
+      },
+      {
+        "ad": "Güngören",
+        "lat": 41.0185,
+        "lng": 28.8836
+      },
+      {
+        "ad": "Kadıköy",
+        "lat": 40.9788,
+        "lng": 29.0827
+      },
+      {
+        "ad": "Kağıthane",
+        "lat": 41.0794,
+        "lng": 28.9647
+      },
+      {
+        "ad": "Kartal",
+        "lat": 40.9049,
+        "lng": 29.1886
+      },
+      {
+        "ad": "Küçükçekmece",
+        "lat": 40.991,
+        "lng": 28.7712
+      },
+      {
+        "ad": "Maltepe",
+        "lat": 40.9357,
+        "lng": 29.1551
+      },
+      {
+        "ad": "Pendik",
+        "lat": 40.8775,
+        "lng": 29.2725
+      },
+      {
+        "ad": "Sancaktepe",
+        "lat": 41.0024,
+        "lng": 29.2319
+      },
+      {
+        "ad": "Sarıyer",
+        "lat": 41.1667,
+        "lng": 29.05
+      },
+      {
+        "ad": "Silivri",
+        "lat": 41.0739,
+        "lng": 28.2464
+      },
+      {
+        "ad": "Sultanbeyli",
+        "lat": 40.9607,
+        "lng": 29.2707
+      },
+      {
+        "ad": "Sultangazi",
+        "lat": 41.1065,
+        "lng": 28.8685
+      },
+      {
+        "ad": "Şile",
+        "lat": 41.1789,
+        "lng": 29.6108
+      },
+      {
+        "ad": "Şişli",
+        "lat": 41.0605,
+        "lng": 28.9872
+      },
+      {
+        "ad": "Tuzla",
+        "lat": 40.8191,
+        "lng": 29.2983
+      },
+      {
+        "ad": "Ümraniye",
+        "lat": 41.0329,
+        "lng": 29.1014
+      },
+      {
+        "ad": "Üsküdar",
+        "lat": 41.0227,
+        "lng": 29.0137
+      },
+      {
+        "ad": "Zeytinburnu",
+        "lat": 40.9944,
+        "lng": 28.9042
+      }
+    ]
+  },
+  {
+    "il": "İzmir",
+    "ilSlug": "izmir",
+    "ilceler": [
+      {
+        "ad": "Aliağa",
+        "lat": 38.7998,
+        "lng": 26.972
+      },
+      {
+        "ad": "Balçova",
+        "lat": 38.392,
+        "lng": 27.0426
+      },
+      {
+        "ad": "Bayındır",
+        "lat": 38.2174,
+        "lng": 27.6474
+      },
+      {
+        "ad": "Bayraklı",
+        "lat": 38.4672,
+        "lng": 27.1638
+      },
+      {
+        "ad": "Bergama",
+        "lat": 39.1207,
+        "lng": 27.1805
+      },
+      {
+        "ad": "Beydağ",
+        "lat": 38.0859,
+        "lng": 28.2084
+      },
+      {
+        "ad": "Bornova",
+        "lat": 38.4792,
+        "lng": 27.2399
+      },
+      {
+        "ad": "Buca",
+        "lat": 38.3983,
+        "lng": 27.1666
+      },
+      {
+        "ad": "Çeşme",
+        "lat": 38.3261,
+        "lng": 26.3057
+      },
+      {
+        "ad": "Çiğli",
+        "lat": 38.4965,
+        "lng": 27.0703
+      },
+      {
+        "ad": "Dikili",
+        "lat": 39.071,
+        "lng": 26.8902
+      },
+      {
+        "ad": "Foça",
+        "lat": 38.6703,
+        "lng": 26.7566
+      },
+      {
+        "ad": "Gaziemir",
+        "lat": 38.3239,
+        "lng": 27.1292
+      },
+      {
+        "ad": "Güzelbahçe",
+        "lat": 38.3604,
+        "lng": 26.8865
+      },
+      {
+        "ad": "Karabağlar",
+        "lat": 38.382,
+        "lng": 27.132
+      },
+      {
+        "ad": "Karaburun",
+        "lat": 38.6364,
+        "lng": 26.5109
+      },
+      {
+        "ad": "Karşıyaka",
+        "lat": 38.4577,
+        "lng": 27.1142
+      },
+      {
+        "ad": "Kemalpaşa",
+        "lat": 38.4262,
+        "lng": 27.4173
+      },
+      {
+        "ad": "Kınık",
+        "lat": 39.0872,
+        "lng": 27.3833
+      },
+      {
+        "ad": "Kiraz",
+        "lat": 38.2306,
+        "lng": 28.2044
+      },
+      {
+        "ad": "Konak",
+        "lat": 38.4,
+        "lng": 27.1
+      },
+      {
+        "ad": "Menderes",
+        "lat": 38.2496,
+        "lng": 27.1343
+      },
+      {
+        "ad": "Menemen",
+        "lat": 38.6075,
+        "lng": 27.0694
+      },
+      {
+        "ad": "Narlıdere",
+        "lat": 38.3939,
+        "lng": 27.0128
+      },
+      {
+        "ad": "Ödemiş",
+        "lat": 38.2278,
+        "lng": 27.9696
+      },
+      {
+        "ad": "Seferihisar",
+        "lat": 38.1975,
+        "lng": 26.8388
+      },
+      {
+        "ad": "Selçuk",
+        "lat": 37.9514,
+        "lng": 27.3685
+      },
+      {
+        "ad": "Tire",
+        "lat": 38.0888,
+        "lng": 27.7351
+      },
+      {
+        "ad": "Torbalı",
+        "lat": 38.182,
+        "lng": 27.335
+      },
+      {
+        "ad": "Urla",
+        "lat": 38.3229,
+        "lng": 26.764
+      }
+    ]
+  },
+  {
+    "il": "Kahramanmaraş",
+    "ilSlug": "kahramanmaras",
+    "ilceler": [
+      {
+        "ad": "Afşin",
+        "lat": 38.2477,
+        "lng": 36.914
+      },
+      {
+        "ad": "Andırın",
+        "lat": 37.5776,
+        "lng": 36.3549
+      },
+      {
+        "ad": "Çağlayancerit",
+        "lat": 37.7452,
+        "lng": 37.2862
+      },
+      {
+        "ad": "Dulkadiroğlu",
+        "lat": 37.5865,
+        "lng": 36.9467
+      },
+      {
+        "ad": "Ekinözü",
+        "lat": 38.0597,
+        "lng": 37.1879
+      },
+      {
+        "ad": "Elbistan",
+        "lat": 38.2059,
+        "lng": 37.1983
+      },
+      {
+        "ad": "Göksun",
+        "lat": 38.021,
+        "lng": 36.4973
+      },
+      {
+        "ad": "Nurhak",
+        "lat": 37.9637,
+        "lng": 37.4405
+      },
+      {
+        "ad": "Onikişubat",
+        "lat": 37.59,
+        "lng": 36.9055
+      },
+      {
+        "ad": "Pazarcık",
+        "lat": 37.4868,
+        "lng": 37.2996
+      },
+      {
+        "ad": "Türkoğlu",
+        "lat": 37.3865,
+        "lng": 36.8426
+      }
+    ]
+  },
+  {
+    "il": "Karabük",
+    "ilSlug": "karabuk",
+    "ilceler": [
+      {
+        "ad": "Eflani",
+        "lat": 41.4229,
+        "lng": 32.9576
+      },
+      {
+        "ad": "Eskipazar",
+        "lat": 40.943,
+        "lng": 32.5309
+      },
+      {
+        "ad": "Merkez",
+        "lat": 41.2049,
+        "lng": 32.6277
+      },
+      {
+        "ad": "Ovacık",
+        "lat": 41.0766,
+        "lng": 32.9199
+      },
+      {
+        "ad": "Safranbolu",
+        "lat": 41.2508,
+        "lng": 32.6942
+      },
+      {
+        "ad": "Yenice",
+        "lat": 41.1996,
+        "lng": 32.3313
+      }
+    ]
+  },
+  {
+    "il": "Karaman",
+    "ilSlug": "karaman",
+    "ilceler": [
+      {
+        "ad": "Ayrancı",
+        "lat": 37.3613,
+        "lng": 33.6883
+      },
+      {
+        "ad": "Başyayla",
+        "lat": 36.7534,
+        "lng": 32.6802
+      },
+      {
+        "ad": "Ermenek",
+        "lat": 36.6404,
+        "lng": 32.8918
+      },
+      {
+        "ad": "Kazımkarabekir",
+        "lat": 37.2303,
+        "lng": 32.9589
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.1811,
+        "lng": 33.215
+      },
+      {
+        "ad": "Sarıveliler",
+        "lat": 36.6976,
+        "lng": 32.6167
+      }
+    ]
+  },
+  {
+    "il": "Kars",
+    "ilSlug": "kars",
+    "ilceler": [
+      {
+        "ad": "Akyaka",
+        "lat": 40.7409,
+        "lng": 43.6143
+      },
+      {
+        "ad": "Arpaçay",
+        "lat": 40.8452,
+        "lng": 43.3275
+      },
+      {
+        "ad": "Digor",
+        "lat": 40.369,
+        "lng": 43.41
+      },
+      {
+        "ad": "Kağızman",
+        "lat": 40.1567,
+        "lng": 43.1342
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.5983,
+        "lng": 43.0855
+      },
+      {
+        "ad": "Sarıkamış",
+        "lat": 40.3277,
+        "lng": 42.587
+      },
+      {
+        "ad": "Selim",
+        "lat": 40.4577,
+        "lng": 42.7829
+      },
+      {
+        "ad": "Susuz",
+        "lat": 40.7791,
+        "lng": 43.1277
+      }
+    ]
+  },
+  {
+    "il": "Kastamonu",
+    "ilSlug": "kastamonu",
+    "ilceler": [
+      {
+        "ad": "Abana",
+        "lat": 41.9786,
+        "lng": 34.011
+      },
+      {
+        "ad": "Ağlı",
+        "lat": 41.686,
+        "lng": 33.5538
+      },
+      {
+        "ad": "Araç",
+        "lat": 41.2422,
+        "lng": 33.3277
+      },
+      {
+        "ad": "Azdavay",
+        "lat": 41.6427,
+        "lng": 33.3
+      },
+      {
+        "ad": "Bozkurt",
+        "lat": 41.9577,
+        "lng": 34.0109
+      },
+      {
+        "ad": "Cide",
+        "lat": 41.8921,
+        "lng": 33.0044
+      },
+      {
+        "ad": "Çatalzeytin",
+        "lat": 41.9531,
+        "lng": 34.2163
+      },
+      {
+        "ad": "Daday",
+        "lat": 41.4787,
+        "lng": 33.4667
+      },
+      {
+        "ad": "Devrekani",
+        "lat": 41.603,
+        "lng": 33.8392
+      },
+      {
+        "ad": "Doğanyurt",
+        "lat": 42.0046,
+        "lng": 33.4603
+      },
+      {
+        "ad": "Hanönü",
+        "lat": 41.627,
+        "lng": 34.4667
+      },
+      {
+        "ad": "İhsangazi",
+        "lat": 41.2043,
+        "lng": 33.5545
+      },
+      {
+        "ad": "İnebolu",
+        "lat": 41.9789,
+        "lng": 33.7601
+      },
+      {
+        "ad": "Küre",
+        "lat": 41.8058,
+        "lng": 33.7116
+      },
+      {
+        "ad": "Merkez",
+        "lat": 41.3781,
+        "lng": 33.7753
+      },
+      {
+        "ad": "Pınarbaşı",
+        "lat": 41.6039,
+        "lng": 33.111
+      },
+      {
+        "ad": "Seydiler",
+        "lat": 41.62,
+        "lng": 33.7182
+      },
+      {
+        "ad": "Şenpazar",
+        "lat": 41.8089,
+        "lng": 33.2313
+      },
+      {
+        "ad": "Taşköprü",
+        "lat": 41.5098,
+        "lng": 34.2141
+      },
+      {
+        "ad": "Tosya",
+        "lat": 41.0155,
+        "lng": 34.0401
+      }
+    ]
+  },
+  {
+    "il": "Kayseri",
+    "ilSlug": "kayseri",
+    "ilceler": [
+      {
+        "ad": "Akkışla",
+        "lat": 39.0022,
+        "lng": 36.1738
+      },
+      {
+        "ad": "Bünyan",
+        "lat": 38.8463,
+        "lng": 35.8603
+      },
+      {
+        "ad": "Develi",
+        "lat": 38.3906,
+        "lng": 35.4922
+      },
+      {
+        "ad": "Felahiye",
+        "lat": 39.0906,
+        "lng": 35.5672
+      },
+      {
+        "ad": "Hacılar",
+        "lat": 38.6463,
+        "lng": 35.4494
+      },
+      {
+        "ad": "İncesu",
+        "lat": 38.6224,
+        "lng": 35.1826
+      },
+      {
+        "ad": "Kocasinan",
+        "lat": 38.7715,
+        "lng": 35.5725
+      },
+      {
+        "ad": "Melikgazi",
+        "lat": 38.7793,
+        "lng": 35.6608
+      },
+      {
+        "ad": "Özvatan",
+        "lat": 39.1069,
+        "lng": 35.6999
+      },
+      {
+        "ad": "Pınarbaşı",
+        "lat": 38.7229,
+        "lng": 36.3931
+      },
+      {
+        "ad": "Sarıoğlan",
+        "lat": 39.0769,
+        "lng": 35.9667
+      },
+      {
+        "ad": "Sarız",
+        "lat": 38.4792,
+        "lng": 36.499
+      },
+      {
+        "ad": "Talas",
+        "lat": 38.6908,
+        "lng": 35.5538
+      },
+      {
+        "ad": "Tomarza",
+        "lat": 38.4472,
+        "lng": 35.7992
+      },
+      {
+        "ad": "Yahyalı",
+        "lat": 38.1023,
+        "lng": 35.357
+      },
+      {
+        "ad": "Yeşilhisar",
+        "lat": 38.3523,
+        "lng": 35.0887
+      }
+    ]
+  },
+  {
+    "il": "Kırıkkale",
+    "ilSlug": "kirikkale",
+    "ilceler": [
+      {
+        "ad": "Bahşılı",
+        "lat": 39.8002,
+        "lng": 33.437
+      },
+      {
+        "ad": "Balışeyh",
+        "lat": 39.9141,
+        "lng": 33.7233
+      },
+      {
+        "ad": "Çelebi",
+        "lat": 39.4642,
+        "lng": 33.5241
+      },
+      {
+        "ad": "Delice",
+        "lat": 39.9537,
+        "lng": 34.0259
+      },
+      {
+        "ad": "Karakeçili",
+        "lat": 39.5942,
+        "lng": 33.3778
+      },
+      {
+        "ad": "Keskin",
+        "lat": 39.6731,
+        "lng": 33.6136
+      },
+      {
+        "ad": "Merkez",
+        "lat": 39.8453,
+        "lng": 33.5064
+      },
+      {
+        "ad": "Sulakyurt",
+        "lat": 40.1573,
+        "lng": 33.716
+      },
+      {
+        "ad": "Yahşihan",
+        "lat": 39.8503,
+        "lng": 33.4529
+      }
+    ]
+  },
+  {
+    "il": "Kırklareli",
+    "ilSlug": "kirklareli",
+    "ilceler": [
+      {
+        "ad": "Babaeski",
+        "lat": 41.4281,
+        "lng": 27.0966
+      },
+      {
+        "ad": "Demirköy",
+        "lat": 41.8241,
+        "lng": 27.7651
+      },
+      {
+        "ad": "Kofçaz",
+        "lat": 41.9448,
+        "lng": 27.1583
+      },
+      {
+        "ad": "Lüleburgaz",
+        "lat": 41.4017,
+        "lng": 27.3575
+      },
+      {
+        "ad": "Merkez",
+        "lat": 41.7351,
+        "lng": 27.2252
+      },
+      {
+        "ad": "Pehlivanköy",
+        "lat": 41.3481,
+        "lng": 26.9252
+      },
+      {
+        "ad": "Pınarhisar",
+        "lat": 41.6271,
+        "lng": 27.5148
+      },
+      {
+        "ad": "Vize",
+        "lat": 41.5763,
+        "lng": 27.7673
+      }
+    ]
+  },
+  {
+    "il": "Kırşehir",
+    "ilSlug": "kirsehir",
+    "ilceler": [
+      {
+        "ad": "Akçakent",
+        "lat": 39.6228,
+        "lng": 34.0958
+      },
+      {
+        "ad": "Akpınar",
+        "lat": 39.45,
+        "lng": 33.9648
+      },
+      {
+        "ad": "Boztepe",
+        "lat": 39.2697,
+        "lng": 34.2611
+      },
+      {
+        "ad": "Çiçekdağı",
+        "lat": 39.6069,
+        "lng": 34.4086
+      },
+      {
+        "ad": "Kaman",
+        "lat": 39.3575,
+        "lng": 33.7239
+      },
+      {
+        "ad": "Merkez",
+        "lat": 39.1458,
+        "lng": 34.1639
+      },
+      {
+        "ad": "Mucur",
+        "lat": 39.0615,
+        "lng": 34.3829
+      }
+    ]
+  },
+  {
+    "il": "Kilis",
+    "ilSlug": "kilis",
+    "ilceler": [
+      {
+        "ad": "Elbeyli",
+        "lat": 36.6742,
+        "lng": 37.4667
+      },
+      {
+        "ad": "Merkez",
+        "lat": 36.7161,
+        "lng": 37.115
+      },
+      {
+        "ad": "Musabeyli",
+        "lat": 36.8864,
+        "lng": 36.9186
+      },
+      {
+        "ad": "Polateli",
+        "lat": 36.8414,
+        "lng": 37.1441
+      }
+    ]
+  },
+  {
+    "il": "Kocaeli",
+    "ilSlug": "kocaeli",
+    "ilceler": [
+      {
+        "ad": "Başiskele",
+        "lat": 40.6457,
+        "lng": 29.9002
+      },
+      {
+        "ad": "Çayırova",
+        "lat": 40.8344,
+        "lng": 29.4
+      },
+      {
+        "ad": "Darıca",
+        "lat": 40.7797,
+        "lng": 29.3945
+      },
+      {
+        "ad": "Derince",
+        "lat": 40.7569,
+        "lng": 29.8147
+      },
+      {
+        "ad": "Dilovası",
+        "lat": 40.789,
+        "lng": 29.5421
+      },
+      {
+        "ad": "Gebze",
+        "lat": 40.8028,
+        "lng": 29.4307
+      },
+      {
+        "ad": "Gölcük",
+        "lat": 40.715,
+        "lng": 29.8182
+      },
+      {
+        "ad": "İzmit",
+        "lat": 40.765,
+        "lng": 29.9293
+      },
+      {
+        "ad": "Kandıra",
+        "lat": 41.07,
+        "lng": 30.1526
+      },
+      {
+        "ad": "Karamürsel",
+        "lat": 40.6913,
+        "lng": 29.6165
+      },
+      {
+        "ad": "Kartepe",
+        "lat": 40.7522,
+        "lng": 30.0235
+      },
+      {
+        "ad": "Körfez",
+        "lat": 40.767,
+        "lng": 29.7828
+      }
+    ]
+  },
+  {
+    "il": "Konya",
+    "ilSlug": "konya",
+    "ilceler": [
+      {
+        "ad": "Ahırlı",
+        "lat": 37.2387,
+        "lng": 32.1188
+      },
+      {
+        "ad": "Akören",
+        "lat": 37.4534,
+        "lng": 32.3707
+      },
+      {
+        "ad": "Akşehir",
+        "lat": 38.3575,
+        "lng": 31.4164
+      },
+      {
+        "ad": "Altınekin",
+        "lat": 38.3078,
+        "lng": 32.8686
+      },
+      {
+        "ad": "Beyşehir",
+        "lat": 37.6773,
+        "lng": 31.7246
+      },
+      {
+        "ad": "Bozkır",
+        "lat": 37.1896,
+        "lng": 32.2474
+      },
+      {
+        "ad": "Cihanbeyli",
+        "lat": 38.6607,
+        "lng": 32.9244
+      },
+      {
+        "ad": "Çeltik",
+        "lat": 39.0244,
+        "lng": 31.7906
+      },
+      {
+        "ad": "Çumra",
+        "lat": 37.5732,
+        "lng": 32.7745
+      },
+      {
+        "ad": "Derbent",
+        "lat": 38.0142,
+        "lng": 32.0164
+      },
+      {
+        "ad": "Derebucak",
+        "lat": 37.3918,
+        "lng": 31.5092
+      },
+      {
+        "ad": "Doğanhisar",
+        "lat": 38.1463,
+        "lng": 31.6765
+      },
+      {
+        "ad": "Emirgazi",
+        "lat": 37.9022,
+        "lng": 33.8372
+      },
+      {
+        "ad": "Ereğli",
+        "lat": 37.5133,
+        "lng": 34.0467
+      },
+      {
+        "ad": "Güneysınır",
+        "lat": 37.2694,
+        "lng": 32.729
+      },
+      {
+        "ad": "Hadim",
+        "lat": 36.9878,
+        "lng": 32.4567
+      },
+      {
+        "ad": "Halkapınar",
+        "lat": 37.4339,
+        "lng": 34.1874
+      },
+      {
+        "ad": "Hüyük",
+        "lat": 37.9539,
+        "lng": 31.5964
+      },
+      {
+        "ad": "Ilgın",
+        "lat": 38.2792,
+        "lng": 31.9139
+      },
+      {
+        "ad": "Kadınhanı",
+        "lat": 38.2397,
+        "lng": 32.2114
+      },
+      {
+        "ad": "Karapınar",
+        "lat": 37.716,
+        "lng": 33.5506
+      },
+      {
+        "ad": "Karatay",
+        "lat": 37.8673,
+        "lng": 32.5286
+      },
+      {
+        "ad": "Kulu",
+        "lat": 39.0951,
+        "lng": 33.0799
+      },
+      {
+        "ad": "Meram",
+        "lat": 37.8299,
+        "lng": 32.4678
+      },
+      {
+        "ad": "Sarayönü",
+        "lat": 38.262,
+        "lng": 32.4046
+      },
+      {
+        "ad": "Selçuklu",
+        "lat": 37.8842,
+        "lng": 32.4922
+      },
+      {
+        "ad": "Seydişehir",
+        "lat": 37.4193,
+        "lng": 31.8453
+      },
+      {
+        "ad": "Taşkent",
+        "lat": 36.9243,
+        "lng": 32.4913
+      },
+      {
+        "ad": "Tuzlukçu",
+        "lat": 38.4778,
+        "lng": 31.6264
+      },
+      {
+        "ad": "Yalıhüyük",
+        "lat": 37.3008,
+        "lng": 32.0855
+      },
+      {
+        "ad": "Yunak",
+        "lat": 38.8142,
+        "lng": 31.7322
+      }
+    ]
+  },
+  {
+    "il": "Kütahya",
+    "ilSlug": "kutahya",
+    "ilceler": [
+      {
+        "ad": "Altıntaş",
+        "lat": 39.0597,
+        "lng": 30.1092
+      },
+      {
+        "ad": "Aslanapa",
+        "lat": 39.2158,
+        "lng": 29.8699
+      },
+      {
+        "ad": "Çavdarhisar",
+        "lat": 39.1934,
+        "lng": 29.6192
+      },
+      {
+        "ad": "Domaniç",
+        "lat": 39.8019,
+        "lng": 29.6092
+      },
+      {
+        "ad": "Dumlupınar",
+        "lat": 38.8541,
+        "lng": 29.9772
+      },
+      {
+        "ad": "Emet",
+        "lat": 39.343,
+        "lng": 29.2585
+      },
+      {
+        "ad": "Gediz",
+        "lat": 38.9939,
+        "lng": 29.3913
+      },
+      {
+        "ad": "Hisarcık",
+        "lat": 39.2506,
+        "lng": 29.2312
+      },
+      {
+        "ad": "Merkez",
+        "lat": 39.4242,
+        "lng": 29.9833
+      },
+      {
+        "ad": "Pazarlar",
+        "lat": 38.995,
+        "lng": 29.1258
+      },
+      {
+        "ad": "Simav",
+        "lat": 39.0882,
+        "lng": 28.9777
+      },
+      {
+        "ad": "Şaphane",
+        "lat": 39.0273,
+        "lng": 29.2222
+      },
+      {
+        "ad": "Tavşanlı",
+        "lat": 39.5424,
+        "lng": 29.4987
+      }
+    ]
+  },
+  {
+    "il": "Malatya",
+    "ilSlug": "malatya",
+    "ilceler": [
+      {
+        "ad": "Akçadağ",
+        "lat": 38.339,
+        "lng": 37.9702
+      },
+      {
+        "ad": "Arapgir",
+        "lat": 39.0412,
+        "lng": 38.4952
+      },
+      {
+        "ad": "Arguvan",
+        "lat": 38.7737,
+        "lng": 38.2633
+      },
+      {
+        "ad": "Battalgazi",
+        "lat": 38.4229,
+        "lng": 38.3585
+      },
+      {
+        "ad": "Darende",
+        "lat": 38.5458,
+        "lng": 37.5058
+      },
+      {
+        "ad": "Doğanşehir",
+        "lat": 38.0857,
+        "lng": 37.8712
+      },
+      {
+        "ad": "Doğanyol",
+        "lat": 38.3075,
+        "lng": 39.0343
+      },
+      {
+        "ad": "Hekimhan",
+        "lat": 38.8162,
+        "lng": 37.9288
+      },
+      {
+        "ad": "Kale",
+        "lat": 38.4154,
+        "lng": 38.7709
+      },
+      {
+        "ad": "Kuluncak",
+        "lat": 38.8766,
+        "lng": 37.6628
+      },
+      {
+        "ad": "Pütürge",
+        "lat": 38.1992,
+        "lng": 38.863
+      },
+      {
+        "ad": "Yazıhan",
+        "lat": 38.5929,
+        "lng": 38.1733
+      },
+      {
+        "ad": "Yeşilyurt",
+        "lat": 38.296,
+        "lng": 38.2453
+      }
+    ]
+  },
+  {
+    "il": "Manisa",
+    "ilSlug": "manisa",
+    "ilceler": [
+      {
+        "ad": "Ahmetli",
+        "lat": 38.5196,
+        "lng": 27.9386
+      },
+      {
+        "ad": "Akhisar",
+        "lat": 38.9185,
+        "lng": 27.8401
+      },
+      {
+        "ad": "Alaşehir",
+        "lat": 38.3508,
+        "lng": 28.5172
+      },
+      {
+        "ad": "Demirci",
+        "lat": 39.0461,
+        "lng": 28.6589
+      },
+      {
+        "ad": "Gölmarmara",
+        "lat": 38.7139,
+        "lng": 27.9142
+      },
+      {
+        "ad": "Gördes",
+        "lat": 38.9328,
+        "lng": 28.2894
+      },
+      {
+        "ad": "Kırkağaç",
+        "lat": 39.1064,
+        "lng": 27.6693
+      },
+      {
+        "ad": "Köprübaşı",
+        "lat": 38.7497,
+        "lng": 28.4047
+      },
+      {
+        "ad": "Kula",
+        "lat": 38.5473,
+        "lng": 28.6498
+      },
+      {
+        "ad": "Salihli",
+        "lat": 38.4826,
+        "lng": 28.1477
+      },
+      {
+        "ad": "Sarıgöl",
+        "lat": 38.2395,
+        "lng": 28.6966
+      },
+      {
+        "ad": "Saruhanlı",
+        "lat": 38.7345,
+        "lng": 27.5681
+      },
+      {
+        "ad": "Selendi",
+        "lat": 38.7444,
+        "lng": 28.8678
+      },
+      {
+        "ad": "Soma",
+        "lat": 39.1855,
+        "lng": 27.6094
+      },
+      {
+        "ad": "Şehzadeler",
+        "lat": 38.6166,
+        "lng": 27.4386
+      },
+      {
+        "ad": "Turgutlu",
+        "lat": 38.4953,
+        "lng": 27.6997
+      },
+      {
+        "ad": "Yunusemre",
+        "lat": 38.6206,
+        "lng": 27.4081
+      }
+    ]
+  },
+  {
+    "il": "Mardin",
+    "ilSlug": "mardin",
+    "ilceler": [
+      {
+        "ad": "Artuklu",
+        "lat": 37.3131,
+        "lng": 40.7436
+      },
+      {
+        "ad": "Dargeçit",
+        "lat": 37.5462,
+        "lng": 41.7165
+      },
+      {
+        "ad": "Derik",
+        "lat": 37.3634,
+        "lng": 40.2647
+      },
+      {
+        "ad": "Kızıltepe",
+        "lat": 37.1884,
+        "lng": 40.5772
+      },
+      {
+        "ad": "Mazıdağı",
+        "lat": 37.478,
+        "lng": 40.4815
+      },
+      {
+        "ad": "Midyat",
+        "lat": 37.4191,
+        "lng": 41.3391
+      },
+      {
+        "ad": "Nusaybin",
+        "lat": 37.0703,
+        "lng": 41.2146
+      },
+      {
+        "ad": "Ömerli",
+        "lat": 37.399,
+        "lng": 40.9544
+      },
+      {
+        "ad": "Savur",
+        "lat": 37.5354,
+        "lng": 40.8788
+      },
+      {
+        "ad": "Yeşilli",
+        "lat": 37.3381,
+        "lng": 40.8174
+      }
+    ]
+  },
+  {
+    "il": "Mersin",
+    "ilSlug": "mersin",
+    "ilceler": [
+      {
+        "ad": "Akdeniz",
+        "lat": 36.8227,
+        "lng": 34.6442
+      },
+      {
+        "ad": "Anamur",
+        "lat": 36.0751,
+        "lng": 32.8369
+      },
+      {
+        "ad": "Aydıncık",
+        "lat": 36.1437,
+        "lng": 33.3202
+      },
+      {
+        "ad": "Bozyazı",
+        "lat": 36.1082,
+        "lng": 32.9611
+      },
+      {
+        "ad": "Çamlıyayla",
+        "lat": 37.1665,
+        "lng": 34.593
+      },
+      {
+        "ad": "Erdemli",
+        "lat": 36.605,
+        "lng": 34.3084
+      },
+      {
+        "ad": "Gülnar",
+        "lat": 36.3415,
+        "lng": 33.3992
+      },
+      {
+        "ad": "Mezitli",
+        "lat": 36.7454,
+        "lng": 34.5226
+      },
+      {
+        "ad": "Mut",
+        "lat": 36.6439,
+        "lng": 33.4389
+      },
+      {
+        "ad": "Silifke",
+        "lat": 36.3778,
+        "lng": 33.9344
+      },
+      {
+        "ad": "Tarsus",
+        "lat": 36.9177,
+        "lng": 34.8928
+      },
+      {
+        "ad": "Toroslar",
+        "lat": 36.8297,
+        "lng": 34.6132
+      },
+      {
+        "ad": "Yenişehir",
+        "lat": 36.8,
+        "lng": 34.5667
+      }
+    ]
+  },
+  {
+    "il": "Muğla",
+    "ilSlug": "mugla",
+    "ilceler": [
+      {
+        "ad": "Bodrum",
+        "lat": 37.0383,
+        "lng": 27.4292
+      },
+      {
+        "ad": "Dalaman",
+        "lat": 36.7659,
+        "lng": 28.8028
+      },
+      {
+        "ad": "Datça",
+        "lat": 36.7378,
+        "lng": 27.6842
+      },
+      {
+        "ad": "Fethiye",
+        "lat": 36.6404,
+        "lng": 29.1276
+      },
+      {
+        "ad": "Kavaklıdere",
+        "lat": 37.4446,
+        "lng": 28.3628
+      },
+      {
+        "ad": "Köyceğiz",
+        "lat": 36.922,
+        "lng": 28.7179
+      },
+      {
+        "ad": "Marmaris",
+        "lat": 36.855,
+        "lng": 28.2742
+      },
+      {
+        "ad": "Menteşe",
+        "lat": 37.1167,
+        "lng": 28.2667
+      },
+      {
+        "ad": "Milas",
+        "lat": 37.3164,
+        "lng": 27.7839
+      },
+      {
+        "ad": "Ortaca",
+        "lat": 36.8391,
+        "lng": 28.7646
+      },
+      {
+        "ad": "Seydikemer",
+        "lat": 36.6431,
+        "lng": 29.3493
+      },
+      {
+        "ad": "Ula",
+        "lat": 37.1049,
+        "lng": 28.4167
+      },
+      {
+        "ad": "Yatağan",
+        "lat": 37.3402,
+        "lng": 28.1428
+      }
+    ]
+  },
+  {
+    "il": "Muş",
+    "ilSlug": "mus",
+    "ilceler": [
+      {
+        "ad": "Bulanık",
+        "lat": 39.0866,
+        "lng": 42.2716
+      },
+      {
+        "ad": "Hasköy",
+        "lat": 38.6823,
+        "lng": 41.6785
+      },
+      {
+        "ad": "Korkut",
+        "lat": 38.7339,
+        "lng": 41.784
+      },
+      {
+        "ad": "Malazgirt",
+        "lat": 39.1465,
+        "lng": 42.5354
+      },
+      {
+        "ad": "Merkez",
+        "lat": 38.7316,
+        "lng": 41.4848
+      },
+      {
+        "ad": "Varto",
+        "lat": 39.1737,
+        "lng": 41.454
+      }
+    ]
+  },
+  {
+    "il": "Nevşehir",
+    "ilSlug": "nevsehir",
+    "ilceler": [
+      {
+        "ad": "Acıgöl",
+        "lat": 38.5503,
+        "lng": 34.5092
+      },
+      {
+        "ad": "Avanos",
+        "lat": 38.715,
+        "lng": 34.8467
+      },
+      {
+        "ad": "Derinkuyu",
+        "lat": 38.3751,
+        "lng": 34.7342
+      },
+      {
+        "ad": "Gülşehir",
+        "lat": 38.7459,
+        "lng": 34.6252
+      },
+      {
+        "ad": "Hacıbektaş",
+        "lat": 38.9408,
+        "lng": 34.5577
+      },
+      {
+        "ad": "Kozaklı",
+        "lat": 39.2214,
+        "lng": 34.8506
+      },
+      {
+        "ad": "Merkez",
+        "lat": 38.625,
+        "lng": 34.7122
+      },
+      {
+        "ad": "Ürgüp",
+        "lat": 38.6296,
+        "lng": 34.912
+      }
+    ]
+  },
+  {
+    "il": "Niğde",
+    "ilSlug": "nigde",
+    "ilceler": [
+      {
+        "ad": "Altunhisar",
+        "lat": 37.9916,
+        "lng": 34.3733
+      },
+      {
+        "ad": "Bor",
+        "lat": 37.8906,
+        "lng": 34.5589
+      },
+      {
+        "ad": "Çamardı",
+        "lat": 37.8322,
+        "lng": 34.9814
+      },
+      {
+        "ad": "Çiftlik",
+        "lat": 38.1758,
+        "lng": 34.4853
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.9658,
+        "lng": 34.6793
+      },
+      {
+        "ad": "Ulukışla",
+        "lat": 37.5478,
+        "lng": 34.4853
+      }
+    ]
+  },
+  {
+    "il": "Ordu",
+    "ilSlug": "ordu",
+    "ilceler": [
+      {
+        "ad": "Akkuş",
+        "lat": 40.7931,
+        "lng": 37.0164
+      },
+      {
+        "ad": "Altınordu",
+        "lat": 40.984,
+        "lng": 37.8735
+      },
+      {
+        "ad": "Aybastı",
+        "lat": 40.6867,
+        "lng": 37.3992
+      },
+      {
+        "ad": "Çamaş",
+        "lat": 40.902,
+        "lng": 37.5279
+      },
+      {
+        "ad": "Çatalpınar",
+        "lat": 40.879,
+        "lng": 37.4535
+      },
+      {
+        "ad": "Çaybaşı",
+        "lat": 41.0171,
+        "lng": 37.098
+      },
+      {
+        "ad": "Fatsa",
+        "lat": 41.0289,
+        "lng": 37.4998
+      },
+      {
+        "ad": "Gölköy",
+        "lat": 40.6869,
+        "lng": 37.6154
+      },
+      {
+        "ad": "Gülyalı",
+        "lat": 40.9615,
+        "lng": 38.0494
+      },
+      {
+        "ad": "Gürgentepe",
+        "lat": 40.7899,
+        "lng": 37.6007
+      },
+      {
+        "ad": "İkizce",
+        "lat": 41.0583,
+        "lng": 37.0803
+      },
+      {
+        "ad": "Kabadüz",
+        "lat": 40.861,
+        "lng": 37.8847
+      },
+      {
+        "ad": "Kabataş",
+        "lat": 40.75,
+        "lng": 37.45
+      },
+      {
+        "ad": "Korgan",
+        "lat": 40.8247,
+        "lng": 37.3467
+      },
+      {
+        "ad": "Kumru",
+        "lat": 40.8744,
+        "lng": 37.2639
+      },
+      {
+        "ad": "Mesudiye",
+        "lat": 40.4545,
+        "lng": 37.7735
+      },
+      {
+        "ad": "Perşembe",
+        "lat": 41.0656,
+        "lng": 37.7714
+      },
+      {
+        "ad": "Ulubey",
+        "lat": 40.8686,
+        "lng": 37.754
+      },
+      {
+        "ad": "Ünye",
+        "lat": 41.1405,
+        "lng": 37.2885
+      }
+    ]
+  },
+  {
+    "il": "Osmaniye",
+    "ilSlug": "osmaniye",
+    "ilceler": [
+      {
+        "ad": "Bahçe",
+        "lat": 37.2011,
+        "lng": 36.5769
+      },
+      {
+        "ad": "Düziçi",
+        "lat": 37.2422,
+        "lng": 36.4548
+      },
+      {
+        "ad": "Hasanbeyli",
+        "lat": 37.1284,
+        "lng": 36.5461
+      },
+      {
+        "ad": "Kadirli",
+        "lat": 37.3739,
+        "lng": 36.0961
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.0742,
+        "lng": 36.2478
+      },
+      {
+        "ad": "Sumbas",
+        "lat": 37.4513,
+        "lng": 36.0235
+      },
+      {
+        "ad": "Toprakkale",
+        "lat": 37.0686,
+        "lng": 36.1466
+      }
+    ]
+  },
+  {
+    "il": "Rize",
+    "ilSlug": "rize",
+    "ilceler": [
+      {
+        "ad": "Ardeşen",
+        "lat": 41.1906,
+        "lng": 40.9793
+      },
+      {
+        "ad": "Çamlıhemşin",
+        "lat": 41.0409,
+        "lng": 41.0207
+      },
+      {
+        "ad": "Çayeli",
+        "lat": 41.0861,
+        "lng": 40.7221
+      },
+      {
+        "ad": "Derepazarı",
+        "lat": 41.024,
+        "lng": 40.4233
+      },
+      {
+        "ad": "Fındıklı",
+        "lat": 41.269,
+        "lng": 41.14
+      },
+      {
+        "ad": "Güneysu",
+        "lat": 40.9813,
+        "lng": 40.6046
+      },
+      {
+        "ad": "Hemşin",
+        "lat": 41.0478,
+        "lng": 40.8984
+      },
+      {
+        "ad": "İkizdere",
+        "lat": 40.7748,
+        "lng": 40.5523
+      },
+      {
+        "ad": "İyidere",
+        "lat": 41.0119,
+        "lng": 40.3618
+      },
+      {
+        "ad": "Kalkandere",
+        "lat": 40.9205,
+        "lng": 40.4369
+      },
+      {
+        "ad": "Merkez",
+        "lat": 41.0208,
+        "lng": 40.5219
+      },
+      {
+        "ad": "Pazar",
+        "lat": 41.1802,
+        "lng": 40.8866
+      }
+    ]
+  },
+  {
+    "il": "Sakarya",
+    "ilSlug": "sakarya",
+    "ilceler": [
+      {
+        "ad": "Adapazarı",
+        "lat": 40.7806,
+        "lng": 30.4033
+      },
+      {
+        "ad": "Akyazı",
+        "lat": 40.685,
+        "lng": 30.6222
+      },
+      {
+        "ad": "Arifiye",
+        "lat": 40.7004,
+        "lng": 30.3508
+      },
+      {
+        "ad": "Erenler",
+        "lat": 40.7556,
+        "lng": 30.4145
+      },
+      {
+        "ad": "Ferizli",
+        "lat": 40.9408,
+        "lng": 30.4858
+      },
+      {
+        "ad": "Geyve",
+        "lat": 40.5075,
+        "lng": 30.2925
+      },
+      {
+        "ad": "Hendek",
+        "lat": 40.7994,
+        "lng": 30.7481
+      },
+      {
+        "ad": "Karapürçek",
+        "lat": 40.6419,
+        "lng": 30.5394
+      },
+      {
+        "ad": "Karasu",
+        "lat": 41.1044,
+        "lng": 30.6966
+      },
+      {
+        "ad": "Kaynarca",
+        "lat": 41.0308,
+        "lng": 30.3075
+      },
+      {
+        "ad": "Kocaali",
+        "lat": 41.0534,
+        "lng": 30.8528
+      },
+      {
+        "ad": "Pamukova",
+        "lat": 40.5081,
+        "lng": 30.1673
+      },
+      {
+        "ad": "Sapanca",
+        "lat": 40.6914,
+        "lng": 30.2674
+      },
+      {
+        "ad": "Serdivan",
+        "lat": 40.7738,
+        "lng": 30.3801
+      },
+      {
+        "ad": "Söğütlü",
+        "lat": 40.9059,
+        "lng": 30.4745
+      },
+      {
+        "ad": "Taraklı",
+        "lat": 40.3969,
+        "lng": 30.4928
+      }
+    ]
+  },
+  {
+    "il": "Samsun",
+    "ilSlug": "samsun",
+    "ilceler": [
+      {
+        "ad": "19 Mayıs",
+        "lat": 41.5011,
+        "lng": 36.0689
+      },
+      {
+        "ad": "Alaçam",
+        "lat": 41.6056,
+        "lng": 35.5981
+      },
+      {
+        "ad": "Asarcık",
+        "lat": 41.0356,
+        "lng": 36.2356
+      },
+      {
+        "ad": "Atakum",
+        "lat": 41.3473,
+        "lng": 36.2305
+      },
+      {
+        "ad": "Ayvacık",
+        "lat": 40.9911,
+        "lng": 36.6314
+      },
+      {
+        "ad": "Bafra",
+        "lat": 41.5679,
+        "lng": 35.9031
+      },
+      {
+        "ad": "Canik",
+        "lat": 41.2386,
+        "lng": 36.3369
+      },
+      {
+        "ad": "Çarşamba",
+        "lat": 41.1989,
+        "lng": 36.7219
+      },
+      {
+        "ad": "Havza",
+        "lat": 40.9706,
+        "lng": 35.6622
+      },
+      {
+        "ad": "İlkadım",
+        "lat": 41.2873,
+        "lng": 36.2905
+      },
+      {
+        "ad": "Kavak",
+        "lat": 41.0783,
+        "lng": 36.0425
+      },
+      {
+        "ad": "Ladik",
+        "lat": 40.9106,
+        "lng": 35.8919
+      },
+      {
+        "ad": "Salıpazarı",
+        "lat": 41.084,
+        "lng": 36.8304
+      },
+      {
+        "ad": "Tekkeköy",
+        "lat": 41.2117,
+        "lng": 36.46
+      },
+      {
+        "ad": "Terme",
+        "lat": 41.2092,
+        "lng": 36.9739
+      },
+      {
+        "ad": "Vezirköprü",
+        "lat": 41.1436,
+        "lng": 35.4547
+      },
+      {
+        "ad": "Yakakent",
+        "lat": 41.6325,
+        "lng": 35.5289
+      }
+    ]
+  },
+  {
+    "il": "Siirt",
+    "ilSlug": "siirt",
+    "ilceler": [
+      {
+        "ad": "Baykan",
+        "lat": 38.1575,
+        "lng": 41.7733
+      },
+      {
+        "ad": "Eruh",
+        "lat": 37.7418,
+        "lng": 42.1742
+      },
+      {
+        "ad": "Kurtalan",
+        "lat": 37.9253,
+        "lng": 41.6849
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.9293,
+        "lng": 41.9413
+      },
+      {
+        "ad": "Pervari",
+        "lat": 37.9357,
+        "lng": 42.5493
+      },
+      {
+        "ad": "Şirvan",
+        "lat": 38.0625,
+        "lng": 42.0252
+      },
+      {
+        "ad": "Tillo",
+        "lat": 37.9491,
+        "lng": 42.0121
+      }
+    ]
+  },
+  {
+    "il": "Sinop",
+    "ilSlug": "sinop",
+    "ilceler": [
+      {
+        "ad": "Ayancık",
+        "lat": 41.9447,
+        "lng": 34.5861
+      },
+      {
+        "ad": "Boyabat",
+        "lat": 41.4689,
+        "lng": 34.7667
+      },
+      {
+        "ad": "Dikmen",
+        "lat": 41.65,
+        "lng": 35.2667
+      },
+      {
+        "ad": "Durağan",
+        "lat": 41.4158,
+        "lng": 35.0544
+      },
+      {
+        "ad": "Erfelek",
+        "lat": 41.8793,
+        "lng": 34.9184
+      },
+      {
+        "ad": "Gerze",
+        "lat": 41.8036,
+        "lng": 35.2011
+      },
+      {
+        "ad": "Merkez",
+        "lat": 42.0268,
+        "lng": 35.1625
+      },
+      {
+        "ad": "Saraydüzü",
+        "lat": 41.3287,
+        "lng": 34.8469
+      },
+      {
+        "ad": "Türkeli",
+        "lat": 41.9476,
+        "lng": 34.3386
+      }
+    ]
+  },
+  {
+    "il": "Sivas",
+    "ilSlug": "sivas",
+    "ilceler": [
+      {
+        "ad": "Akıncılar",
+        "lat": 40.0717,
+        "lng": 38.3433
+      },
+      {
+        "ad": "Altınyayla",
+        "lat": 39.2725,
+        "lng": 36.751
+      },
+      {
+        "ad": "Divriği",
+        "lat": 39.371,
+        "lng": 38.1137
+      },
+      {
+        "ad": "Doğanşar",
+        "lat": 40.2084,
+        "lng": 37.5312
+      },
+      {
+        "ad": "Gemerek",
+        "lat": 39.1834,
+        "lng": 36.0719
+      },
+      {
+        "ad": "Gölova",
+        "lat": 40.0619,
+        "lng": 38.6067
+      },
+      {
+        "ad": "Gürün",
+        "lat": 38.7223,
+        "lng": 37.271
+      },
+      {
+        "ad": "Hafik",
+        "lat": 39.8564,
+        "lng": 37.3864
+      },
+      {
+        "ad": "İmranlı",
+        "lat": 39.8754,
+        "lng": 38.1136
+      },
+      {
+        "ad": "Kangal",
+        "lat": 39.2335,
+        "lng": 37.3911
+      },
+      {
+        "ad": "Koyulhisar",
+        "lat": 40.3018,
+        "lng": 37.8234
+      },
+      {
+        "ad": "Merkez",
+        "lat": 39.7483,
+        "lng": 37.0161
+      },
+      {
+        "ad": "Suşehri",
+        "lat": 40.16,
+        "lng": 38.0841
+      },
+      {
+        "ad": "Şarkışla",
+        "lat": 39.3519,
+        "lng": 36.4098
+      },
+      {
+        "ad": "Ulaş",
+        "lat": 39.4449,
+        "lng": 37.039
+      },
+      {
+        "ad": "Yıldızeli",
+        "lat": 39.8664,
+        "lng": 36.5989
+      },
+      {
+        "ad": "Zara",
+        "lat": 39.8978,
+        "lng": 37.7583
+      }
+    ]
+  },
+  {
+    "il": "Şanlıurfa",
+    "ilSlug": "sanliurfa",
+    "ilceler": [
+      {
+        "ad": "Akçakale",
+        "lat": 36.7111,
+        "lng": 38.9475
+      },
+      {
+        "ad": "Birecik",
+        "lat": 37.0258,
+        "lng": 37.9784
+      },
+      {
+        "ad": "Bozova",
+        "lat": 37.3625,
+        "lng": 38.5267
+      },
+      {
+        "ad": "Ceylanpınar",
+        "lat": 36.8472,
+        "lng": 40.05
+      },
+      {
+        "ad": "Eyyübiye",
+        "lat": 37.142,
+        "lng": 38.786
+      },
+      {
+        "ad": "Halfeti",
+        "lat": 37.2453,
+        "lng": 37.8687
+      },
+      {
+        "ad": "Haliliye",
+        "lat": 37.168,
+        "lng": 38.796
+      },
+      {
+        "ad": "Harran",
+        "lat": 36.86,
+        "lng": 39.0314
+      },
+      {
+        "ad": "Hilvan",
+        "lat": 37.5869,
+        "lng": 38.955
+      },
+      {
+        "ad": "Karaköprü",
+        "lat": 37.2036,
+        "lng": 38.7994
+      },
+      {
+        "ad": "Siverek",
+        "lat": 37.755,
+        "lng": 39.3167
+      },
+      {
+        "ad": "Suruç",
+        "lat": 36.9761,
+        "lng": 38.4253
+      },
+      {
+        "ad": "Viranşehir",
+        "lat": 37.2235,
+        "lng": 39.7552
+      }
+    ]
+  },
+  {
+    "il": "Şırnak",
+    "ilSlug": "sirnak",
+    "ilceler": [
+      {
+        "ad": "Beytüşşebap",
+        "lat": 37.5632,
+        "lng": 43.1658
+      },
+      {
+        "ad": "Cizre",
+        "lat": 37.3302,
+        "lng": 42.1848
+      },
+      {
+        "ad": "Güçlükonak",
+        "lat": 37.4696,
+        "lng": 41.9059
+      },
+      {
+        "ad": "İdil",
+        "lat": 37.3348,
+        "lng": 41.8894
+      },
+      {
+        "ad": "Merkez",
+        "lat": 37.5139,
+        "lng": 42.4543
+      },
+      {
+        "ad": "Silopi",
+        "lat": 37.2438,
+        "lng": 42.4635
+      },
+      {
+        "ad": "Uludere",
+        "lat": 37.4407,
+        "lng": 42.8524
+      }
+    ]
+  },
+  {
+    "il": "Tekirdağ",
+    "ilSlug": "tekirdag",
+    "ilceler": [
+      {
+        "ad": "Çerkezköy",
+        "lat": 41.2863,
+        "lng": 27.9994
+      },
+      {
+        "ad": "Çorlu",
+        "lat": 41.1607,
+        "lng": 27.8009
+      },
+      {
+        "ad": "Ergene",
+        "lat": 41.203,
+        "lng": 27.779
+      },
+      {
+        "ad": "Hayrabolu",
+        "lat": 41.2131,
+        "lng": 27.1069
+      },
+      {
+        "ad": "Kapaklı",
+        "lat": 41.3291,
+        "lng": 27.9806
+      },
+      {
+        "ad": "Malkara",
+        "lat": 40.891,
+        "lng": 26.902
+      },
+      {
+        "ad": "Marmaraereğlisi",
+        "lat": 40.9691,
+        "lng": 27.955
+      },
+      {
+        "ad": "Muratlı",
+        "lat": 41.1722,
+        "lng": 27.4992
+      },
+      {
+        "ad": "Saray",
+        "lat": 41.4425,
+        "lng": 27.9206
+      },
+      {
+        "ad": "Süleymanpaşa",
+        "lat": 40.9799,
+        "lng": 27.3038
+      },
+      {
+        "ad": "Şarköy",
+        "lat": 40.614,
+        "lng": 27.1156
+      }
+    ]
+  },
+  {
+    "il": "Tokat",
+    "ilSlug": "tokat",
+    "ilceler": [
+      {
+        "ad": "Almus",
+        "lat": 40.3758,
+        "lng": 36.9044
+      },
+      {
+        "ad": "Artova",
+        "lat": 40.1158,
+        "lng": 36.3001
+      },
+      {
+        "ad": "Başçiftlik",
+        "lat": 40.5469,
+        "lng": 37.1692
+      },
+      {
+        "ad": "Erbaa",
+        "lat": 40.6689,
+        "lng": 36.5675
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.3139,
+        "lng": 36.5544
+      },
+      {
+        "ad": "Niksar",
+        "lat": 40.5917,
+        "lng": 36.9517
+      },
+      {
+        "ad": "Pazar",
+        "lat": 40.2765,
+        "lng": 36.2835
+      },
+      {
+        "ad": "Reşadiye",
+        "lat": 40.3919,
+        "lng": 37.3375
+      },
+      {
+        "ad": "Sulusaray",
+        "lat": 39.9939,
+        "lng": 36.084
+      },
+      {
+        "ad": "Turhal",
+        "lat": 40.3875,
+        "lng": 36.0811
+      },
+      {
+        "ad": "Yeşilyurt",
+        "lat": 40.0064,
+        "lng": 36.2207
+      },
+      {
+        "ad": "Zile",
+        "lat": 40.3031,
+        "lng": 35.8864
+      }
+    ]
+  },
+  {
+    "il": "Trabzon",
+    "ilSlug": "trabzon",
+    "ilceler": [
+      {
+        "ad": "Akçaabat",
+        "lat": 41.0212,
+        "lng": 39.5715
+      },
+      {
+        "ad": "Araklı",
+        "lat": 40.9385,
+        "lng": 40.0584
+      },
+      {
+        "ad": "Arsin",
+        "lat": 40.9527,
+        "lng": 39.9267
+      },
+      {
+        "ad": "Beşikdüzü",
+        "lat": 41.052,
+        "lng": 39.2329
+      },
+      {
+        "ad": "Çarşıbaşı",
+        "lat": 41.0828,
+        "lng": 39.3828
+      },
+      {
+        "ad": "Çaykara",
+        "lat": 40.7427,
+        "lng": 40.2317
+      },
+      {
+        "ad": "Dernekpazarı",
+        "lat": 40.7966,
+        "lng": 40.2446
+      },
+      {
+        "ad": "Düzköy",
+        "lat": 40.8746,
+        "lng": 39.4154
+      },
+      {
+        "ad": "Hayrat",
+        "lat": 40.8853,
+        "lng": 40.365
+      },
+      {
+        "ad": "Köprübaşı",
+        "lat": 40.8069,
+        "lng": 40.1144
+      },
+      {
+        "ad": "Maçka",
+        "lat": 40.8107,
+        "lng": 39.6046
+      },
+      {
+        "ad": "Of",
+        "lat": 40.9406,
+        "lng": 40.2592
+      },
+      {
+        "ad": "Ortahisar",
+        "lat": 41.005,
+        "lng": 39.7269
+      },
+      {
+        "ad": "Sürmene",
+        "lat": 40.9059,
+        "lng": 40.1279
+      },
+      {
+        "ad": "Şalpazarı",
+        "lat": 40.9383,
+        "lng": 39.1901
+      },
+      {
+        "ad": "Tonya",
+        "lat": 40.884,
+        "lng": 39.2849
+      },
+      {
+        "ad": "Vakfıkebir",
+        "lat": 41.0458,
+        "lng": 39.2764
+      },
+      {
+        "ad": "Yomra",
+        "lat": 40.9533,
+        "lng": 39.8555
+      }
+    ]
+  },
+  {
+    "il": "Tunceli",
+    "ilSlug": "tunceli",
+    "ilceler": [
+      {
+        "ad": "Çemişgezek",
+        "lat": 39.0554,
+        "lng": 38.9075
+      },
+      {
+        "ad": "Hozat",
+        "lat": 39.1003,
+        "lng": 39.2082
+      },
+      {
+        "ad": "Mazgirt",
+        "lat": 39.0178,
+        "lng": 39.6006
+      },
+      {
+        "ad": "Merkez",
+        "lat": 39.0992,
+        "lng": 39.5435
+      },
+      {
+        "ad": "Nazımiye",
+        "lat": 39.1799,
+        "lng": 39.8284
+      },
+      {
+        "ad": "Ovacık",
+        "lat": 39.3526,
+        "lng": 39.2089
+      },
+      {
+        "ad": "Pertek",
+        "lat": 38.8657,
+        "lng": 39.3227
+      },
+      {
+        "ad": "Pülümür",
+        "lat": 39.4845,
+        "lng": 39.8953
+      }
+    ]
+  },
+  {
+    "il": "Uşak",
+    "ilSlug": "usak",
+    "ilceler": [
+      {
+        "ad": "Banaz",
+        "lat": 38.7371,
+        "lng": 29.7519
+      },
+      {
+        "ad": "Eşme",
+        "lat": 38.3998,
+        "lng": 28.969
+      },
+      {
+        "ad": "Karahallı",
+        "lat": 38.3208,
+        "lng": 29.5303
+      },
+      {
+        "ad": "Merkez",
+        "lat": 38.6735,
+        "lng": 29.4058
+      },
+      {
+        "ad": "Sivaslı",
+        "lat": 38.4994,
+        "lng": 29.6836
+      },
+      {
+        "ad": "Ulubey",
+        "lat": 38.4199,
+        "lng": 29.2913
+      }
+    ]
+  },
+  {
+    "il": "Van",
+    "ilSlug": "van",
+    "ilceler": [
+      {
+        "ad": "Bahçesaray",
+        "lat": 38.1246,
+        "lng": 42.7983
+      },
+      {
+        "ad": "Başkale",
+        "lat": 38.0453,
+        "lng": 44.0172
+      },
+      {
+        "ad": "Çaldıran",
+        "lat": 39.1432,
+        "lng": 43.9107
+      },
+      {
+        "ad": "Çatak",
+        "lat": 38.0029,
+        "lng": 43.0524
+      },
+      {
+        "ad": "Edremit",
+        "lat": 38.4207,
+        "lng": 43.2589
+      },
+      {
+        "ad": "Erciş",
+        "lat": 39.0259,
+        "lng": 43.3596
+      },
+      {
+        "ad": "Gevaş",
+        "lat": 38.2921,
+        "lng": 43.1019
+      },
+      {
+        "ad": "Gürpınar",
+        "lat": 38.3237,
+        "lng": 43.4099
+      },
+      {
+        "ad": "İpekyolu",
+        "lat": 38.5407,
+        "lng": 43.5696
+      },
+      {
+        "ad": "Muradiye",
+        "lat": 38.9857,
+        "lng": 43.7531
+      },
+      {
+        "ad": "Özalp",
+        "lat": 38.6546,
+        "lng": 43.9887
+      },
+      {
+        "ad": "Saray",
+        "lat": 38.6469,
+        "lng": 44.1612
+      },
+      {
+        "ad": "Tuşba",
+        "lat": 38.5272,
+        "lng": 43.3742
+      }
+    ]
+  },
+  {
+    "il": "Yalova",
+    "ilSlug": "yalova",
+    "ilceler": [
+      {
+        "ad": "Altınova",
+        "lat": 40.6949,
+        "lng": 29.5099
+      },
+      {
+        "ad": "Armutlu",
+        "lat": 40.5194,
+        "lng": 28.8281
+      },
+      {
+        "ad": "Çınarcık",
+        "lat": 40.6454,
+        "lng": 29.1245
+      },
+      {
+        "ad": "Çiftlikköy",
+        "lat": 40.6603,
+        "lng": 29.3236
+      },
+      {
+        "ad": "Merkez",
+        "lat": 40.655,
+        "lng": 29.2769
+      },
+      {
+        "ad": "Termal",
+        "lat": 40.6074,
+        "lng": 29.1731
+      }
+    ]
+  },
+  {
+    "il": "Yozgat",
+    "ilSlug": "yozgat",
+    "ilceler": [
+      {
+        "ad": "Akdağmadeni",
+        "lat": 39.6603,
+        "lng": 35.8836
+      },
+      {
+        "ad": "Aydıncık",
+        "lat": 40.1273,
+        "lng": 35.2876
+      },
+      {
+        "ad": "Boğazlıyan",
+        "lat": 39.1888,
+        "lng": 35.2454
+      },
+      {
+        "ad": "Çandır",
+        "lat": 39.2445,
+        "lng": 35.514
+      },
+      {
+        "ad": "Çayıralan",
+        "lat": 39.3028,
+        "lng": 35.6439
+      },
+      {
+        "ad": "Çekerek",
+        "lat": 40.0731,
+        "lng": 35.4947
+      },
+      {
+        "ad": "Kadışehri",
+        "lat": 39.9957,
+        "lng": 35.7919
+      },
+      {
+        "ad": "Merkez",
+        "lat": 39.82,
+        "lng": 34.8044
+      },
+      {
+        "ad": "Saraykent",
+        "lat": 39.6936,
+        "lng": 35.5111
+      },
+      {
+        "ad": "Sarıkaya",
+        "lat": 39.4936,
+        "lng": 35.3769
+      },
+      {
+        "ad": "Sorgun",
+        "lat": 39.8101,
+        "lng": 35.186
+      },
+      {
+        "ad": "Şefaatli",
+        "lat": 39.5043,
+        "lng": 34.7563
+      },
+      {
+        "ad": "Yenifakılı",
+        "lat": 39.2114,
+        "lng": 35.0004
+      },
+      {
+        "ad": "Yerköy",
+        "lat": 39.6381,
+        "lng": 34.4672
+      }
+    ]
+  },
+  {
+    "il": "Zonguldak",
+    "ilSlug": "zonguldak",
+    "ilceler": [
+      {
+        "ad": "Alaplı",
+        "lat": 41.1814,
+        "lng": 31.3851
+      },
+      {
+        "ad": "Çaycuma",
+        "lat": 41.4264,
+        "lng": 32.0756
+      },
+      {
+        "ad": "Devrek",
+        "lat": 41.2192,
+        "lng": 31.9558
+      },
+      {
+        "ad": "Ereğli",
+        "lat": 41.2826,
+        "lng": 31.4181
+      },
+      {
+        "ad": "Gökçebey",
+        "lat": 41.3058,
+        "lng": 32.1423
+      },
+      {
+        "ad": "Kilimli",
+        "lat": 41.4911,
+        "lng": 31.8386
+      },
+      {
+        "ad": "Kozlu",
+        "lat": 41.4319,
+        "lng": 31.7458
+      },
+      {
+        "ad": "Merkez",
+        "lat": 41.4514,
+        "lng": 31.7931
+      }
+    ]
+  }
+]

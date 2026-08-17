@@ -92,8 +92,12 @@ flutter:
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
   assets:
+    # DİKKAT: bu liste dizin değil, DOSYA listesi — assets/data/ altına yeni bir
+    # JSON eklerken buraya da eklemezsen dosya pakete girmez ve uygulamada
+    # sessizce boş listeye düşer (servis tablosu gibi).
     - assets/data/warranty_defaults.json
     - assets/data/service_links.json
+    - assets/data/turkey_districts.json
     - assets/brand/seal_petrol.svg
     - assets/brand/seal_cream.svg
 
