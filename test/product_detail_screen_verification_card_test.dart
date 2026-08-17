@@ -39,6 +39,13 @@ class _FakeRepository implements ProductRepository {
     required String storagePath,
     required String mimeType,
   }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {}
 }
 
 Product _product({String? serialNumber = 'TR1234567890123'}) {
@@ -106,10 +113,7 @@ Finder _switchNear(String label) {
 /// açıkken o ekran ağaçtan kalkmadığından düz `find.text`/`textContaining`
 /// iki eşleşme bulup testi belirsizleştirir.
 Finder _inCard(Finder matching) {
-  return find.descendant(
-    of: find.byType(VerificationCard),
-    matching: matching,
-  );
+  return find.descendant(of: find.byType(VerificationCard), matching: matching);
 }
 
 void main() {

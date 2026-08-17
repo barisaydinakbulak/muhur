@@ -46,6 +46,13 @@ class _FakeRepository implements ProductRepository {
     required String storagePath,
     required String mimeType,
   }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {}
 }
 
 void main() {

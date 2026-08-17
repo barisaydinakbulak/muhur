@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { daysFromNotificationType, notificationContentFor } from "../notificationContent";
+import {
+  daysFromNotificationType,
+  notificationContentFor,
+  daysFromMaintenanceNotificationType,
+  maintenanceNotificationContentFor,
+} from "../notificationContent";
 
 describe("notificationContentFor", () => {
   it("60 gün eşiğinde ücretsiz onarım hakkını hatırlatır", () => {
@@ -56,5 +61,65 @@ describe("daysFromNotificationType", () => {
   it("tanınmayan bir tip için null döner", () => {
     expect(daysFromNotificationType("something_else")).toBeNull();
     expect(daysFromNotificationType(undefined)).toBeNull();
+  });
+
+  it("REGRESYON: bir 'maintenance_*' tipini warranty_* sanıp eşleştirmez", () => {
+    // Periyodik bakım bildirimi eklendikten sonra da garanti tip
+    // ayrıştırıcısının ad alanı kapalı kalmalı — aksi halde sendDueNotifications
+    // bir bakım bildirimine yanlışlıkla garanti metni yazardı.
+    expect(daysFromNotificationType("maintenance_7")).toBeNull();
+    expect(daysFromNotificationType("maintenance_0")).toBeNull();
+  });
+});
+
+describe("maintenanceNotificationContentFor", () => {
+  it("7 gün eşiğinde yaklaşan bakımı hatırlatır", () => {
+    const { title, body } = maintenanceNotificationContentFor("Kombi", 7);
+    expect(title).toBe("Periyodik bakım yaklaşıyor");
+    expect(body).toContain("Kombi");
+  });
+
+  it("bakım tarihinde (0 gün) aksiyonlu metin kullanır", () => {
+    const { title, body } = maintenanceNotificationContentFor("Kombi", 0);
+    expect(title).toBe("Periyodik bakım zamanı geldi");
+    expect(body).toContain("Kombi");
+    expect(body).toContain("periyodik bakım zamanı geldi");
+  });
+
+  it("ürün adı boşsa gövde kopuk cümleyle başlamaz", () => {
+    const { body } = maintenanceNotificationContentFor("   ", 0);
+    expect(body.startsWith("Kayıtlı ürünün")).toBe(true);
+  });
+
+  it("bildirim gövdeleri tek satır bildirimde okunabilir uzunlukta kalır", () => {
+    for (const gun of [7, 0]) {
+      const { title, body } = maintenanceNotificationContentFor(
+        "Samsung Galaxy S25 Ultra Klima Ünitesi",
+        gun
+      );
+      expect(title.length).toBeLessThanOrEqual(40);
+      expect(body.length).toBeLessThanOrEqual(120);
+    }
+  });
+});
+
+describe("daysFromMaintenanceNotificationType", () => {
+  it("maintenance_7 -> 7 döner", () => {
+    expect(daysFromMaintenanceNotificationType("maintenance_7")).toBe(7);
+  });
+
+  it("maintenance_0 -> 0 döner", () => {
+    expect(daysFromMaintenanceNotificationType("maintenance_0")).toBe(0);
+  });
+
+  it("tanınmayan bir tip için null döner", () => {
+    expect(daysFromMaintenanceNotificationType("something_else")).toBeNull();
+    expect(daysFromMaintenanceNotificationType(undefined)).toBeNull();
+  });
+
+  it("REGRESYON: bir 'warranty_*' tipini maintenance_* sanıp eşleştirmez", () => {
+    expect(daysFromMaintenanceNotificationType("warranty_60")).toBeNull();
+    expect(daysFromMaintenanceNotificationType("warranty_30")).toBeNull();
+    expect(daysFromMaintenanceNotificationType("warranty_7")).toBeNull();
   });
 });

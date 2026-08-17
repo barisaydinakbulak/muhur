@@ -34,6 +34,13 @@ class _FakeRepository implements ProductRepository {
     required String storagePath,
     required String mimeType,
   }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {}
 }
 
 ParsedReceipt _result() => const ParsedReceipt(
@@ -52,22 +59,26 @@ ParsedReceipt _result() => const ParsedReceipt(
 );
 
 void main() {
-  testWidgets('showSkipButton false iken "Atla" görünmez (tekil akış değişmez)', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('tr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.light,
-        home: AddProductScreen(repository: _FakeRepository(), aiResult: _result()),
-      ),
-    );
-    await tester.pump();
+  testWidgets(
+    'showSkipButton false iken "Atla" görünmez (tekil akış değişmez)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: AddProductScreen(
+            repository: _FakeRepository(),
+            aiResult: _result(),
+          ),
+        ),
+      );
+      await tester.pump();
 
-    expect(find.text('Atla'), findsNothing);
-  });
+      expect(find.text('Atla'), findsNothing);
+    },
+  );
 
   testWidgets(
     'showSkipButton true iken "Atla" onSkip\'i çağırır ve pop(false) ile kapanır',

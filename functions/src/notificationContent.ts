@@ -41,3 +41,37 @@ export function daysFromNotificationType(type: string | undefined): number | nul
   if (!match) return null;
   return Number(match[1]);
 }
+
+/**
+ * Periyodik bakım bildirimi başlık/gövde metni — [notificationContentFor]
+ * ile AYNI üslup (aksiyonlu, ürün adı geçer), ama ayrı fonksiyon: garanti
+ * metinlerinin tek satırına dokunmadan eklendi. Kombi bakımı/araç muayenesi
+ * gibi hatırlatmalar için — ürün adı geçmeden "bakım zamanı geldi" gibi genel
+ * bir ifade kullanıcıyı hangi üründen bahsedildiği konusunda tereddüde
+ * düşürür, bu yüzden 60/30/7 garanti metinleriyle aynı desende ürün adı ile
+ * başlar.
+ */
+export function maintenanceNotificationContentFor(
+  productName: string,
+  days: number
+): { title: string; body: string } {
+  const urun = productName.trim() || "Kayıtlı ürünün";
+
+  if (days === 7) {
+    return {
+      title: "Periyodik bakım yaklaşıyor",
+      body: `${urun} için periyodik bakım zamanı bir hafta sonra geliyor.`,
+    };
+  }
+  return {
+    title: "Periyodik bakım zamanı geldi",
+    body: `${urun} için periyodik bakım zamanı geldi.`,
+  };
+}
+
+/** "maintenance_7" -> 7 gibi bildirim tipinden gün sayısını çıkarır. */
+export function daysFromMaintenanceNotificationType(type: string | undefined): number | null {
+  const match = type?.match(/^maintenance_(\d+)$/);
+  if (!match) return null;
+  return Number(match[1]);
+}

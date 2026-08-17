@@ -192,4 +192,107 @@ void main() {
       expect(restored.notificationPrefs.notify30, isTrue);
     });
   });
+
+  group('Product.nextMaintenanceDate', () {
+    test('maintenanceIntervalMonths null iken (bakım kapalı) null döner', () {
+      final product = _buildProduct();
+      expect(product.maintenanceIntervalMonths, isNull);
+      expect(product.nextMaintenanceDate, isNull);
+    });
+
+    test(
+      'lastMaintenanceAt hiç yapılmadıysa (null) taban purchaseDate olur',
+      () {
+        final product = _buildProduct(
+          purchaseDate: DateTime(2026, 1, 15),
+        ).copyWith(maintenanceIntervalMonths: 6);
+        expect(product.lastMaintenanceAt, isNull);
+        expect(product.nextMaintenanceDate, DateTime(2026, 7, 15));
+      },
+    );
+
+    test(
+      'lastMaintenanceAt varsa taban ondan hesaplanır (purchaseDate DEĞİL)',
+      () {
+        final product = _buildProduct(purchaseDate: DateTime(2020, 1, 1))
+            .copyWith(
+              maintenanceIntervalMonths: 6,
+              lastMaintenanceAt: DateTime(2026, 3, 1),
+            );
+        expect(product.nextMaintenanceDate, DateTime(2026, 9, 1));
+      },
+    );
+
+    test('ay sonu taşmasında son güne kırpar (31 Ocak + 1 ay -> Şubat sonu) — '
+        'warrantyEndDate ile AYNI kural', () {
+      final product = _buildProduct(
+        purchaseDate: DateTime(2026, 1, 31),
+      ).copyWith(maintenanceIntervalMonths: 1);
+      expect(product.nextMaintenanceDate, DateTime(2026, 2, 28));
+    });
+
+    test('ay sonu kırpması lastMaintenanceAt tabanına da uygulanır', () {
+      final product = _buildProduct(purchaseDate: DateTime(2026, 1, 1))
+          .copyWith(
+            maintenanceIntervalMonths: 1,
+            lastMaintenanceAt: DateTime(2026, 1, 31),
+          );
+      expect(product.nextMaintenanceDate, DateTime(2026, 2, 28));
+    });
+
+    test('12 aylık aralık seçimi bir yıl sonrasını doğru hesaplar', () {
+      final product = _buildProduct(
+        purchaseDate: DateTime(2026, 5, 20),
+      ).copyWith(maintenanceIntervalMonths: 12);
+      expect(product.nextMaintenanceDate, DateTime(2027, 5, 20));
+    });
+
+    test('24 aylık aralık yıl taşmasını doğru hesaplar', () {
+      final product = _buildProduct(
+        purchaseDate: DateTime(2026, 11, 10),
+      ).copyWith(maintenanceIntervalMonths: 24);
+      expect(product.nextMaintenanceDate, DateTime(2028, 11, 10));
+    });
+  });
+
+  group('Product toMap/fromMap — periyodik bakım alanları', () {
+    test('gidiş-dönüşte aralık ve son bakım tarihi korunur', () {
+      final original = _buildProduct().copyWith(
+        maintenanceIntervalMonths: 12,
+        lastMaintenanceAt: DateTime(2026, 2, 1),
+      );
+      final restored = Product.fromMap(original.toMap());
+
+      expect(restored.maintenanceIntervalMonths, 12);
+      expect(restored.lastMaintenanceAt, DateTime(2026, 2, 1));
+      expect(restored.nextMaintenanceDate, DateTime(2027, 2, 1));
+    });
+
+    test('ESKİ kayıt (alan hiç yok) hatasız okunur ve bakım kapalı davranır — '
+        'kullanıcının kasasındaki mevcut ürünler bu şekilde saklı', () {
+      final legacyMap = _buildProduct().toMap()
+        ..remove('maintenanceIntervalMonths')
+        ..remove('lastMaintenanceAt');
+
+      final restored = Product.fromMap(legacyMap);
+
+      expect(restored.maintenanceIntervalMonths, isNull);
+      expect(restored.lastMaintenanceAt, isNull);
+      expect(restored.nextMaintenanceDate, isNull);
+      // Geri kalan alanlar da normal şekilde okunmaya devam eder —
+      // bakım alanlarının eksikliği başka hiçbir şeyi etkilemez.
+      expect(restored.name, 'Test Ürünü');
+      expect(restored.warrantyMonths, 24);
+    });
+
+    test('toMap açık alanları eksiksiz null olarak yazar (Firestore\'da alan '
+        'var ama değeri null) — fromMap bunu da eskisi gibi null'
+        ' okur', () {
+      final map = _buildProduct().toMap();
+      expect(map.containsKey('maintenanceIntervalMonths'), isTrue);
+      expect(map['maintenanceIntervalMonths'], isNull);
+      expect(map.containsKey('lastMaintenanceAt'), isTrue);
+      expect(map['lastMaintenanceAt'], isNull);
+    });
+  });
 }

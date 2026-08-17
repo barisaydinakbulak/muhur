@@ -57,4 +57,16 @@ class FirestoreProductRepository implements ProductRepository {
       'receiptMimeType': mimeType,
     });
   }
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {
+    await _collection.doc(id).update({
+      'maintenanceIntervalMonths': maintenanceIntervalMonths,
+      'lastMaintenanceAt': lastMaintenanceAt?.toIso8601String(),
+    });
+  }
 }

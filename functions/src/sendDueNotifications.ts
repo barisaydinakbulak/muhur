@@ -1,13 +1,22 @@
 /**
- * Zamanlanmış görev: her gün 09:00 (Europe/Istanbul) vadesi gelen garanti
- * bildirimlerini FCM ile gönderir.
+ * Zamanlanmış görev: her gün 09:00 (Europe/Istanbul) vadesi gelen garanti VE
+ * periyodik bakım bildirimlerini FCM ile gönderir. Tek görev/tek sorgu —
+ * `notifications` alt koleksiyonundaki `status: "scheduled"` kaydı hangi
+ * türden olursa olsun ("warranty_..." veya "maintenance_...") aynı döngüde
+ * işlenir, yalnız başlık/gövde metni türe göre dallanır (bkz. aşağıdaki
+ * `isMaintenance`).
  */
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore, Timestamp, FieldValue } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { logger } from "firebase-functions/v2";
 
-import { daysFromNotificationType, notificationContentFor } from "./notificationContent";
+import {
+  daysFromNotificationType,
+  notificationContentFor,
+  daysFromMaintenanceNotificationType,
+  maintenanceNotificationContentFor,
+} from "./notificationContent";
 
 const REGION = "europe-west1";
 const UID_FROM_PATH = /^users\/([^/]+)\/notifications\//;
@@ -60,8 +69,19 @@ export const sendDueNotifications = onSchedule(
         continue;
       }
 
-      const days = daysFromNotificationType(data.type) ?? 0;
-      const { title, body } = notificationContentFor(data.productName ?? "", days);
+      // Tür önekine göre dallan: "maintenance_*" periyodik bakım metnini,
+      // geri kalan HER ŞEY (mevcut "warranty_*" dahil) garanti metnini kullanır
+      // — garanti bildirimleri için bu satırların davranışı DEĞİŞMEDİ.
+      const isMaintenance = data.type?.startsWith("maintenance_") ?? false;
+      const { title, body } = isMaintenance
+        ? maintenanceNotificationContentFor(
+            data.productName ?? "",
+            daysFromMaintenanceNotificationType(data.type) ?? 0
+          )
+        : notificationContentFor(
+            data.productName ?? "",
+            daysFromNotificationType(data.type) ?? 0
+          );
 
       const results = await Promise.allSettled(
         tokens.map((token) =>

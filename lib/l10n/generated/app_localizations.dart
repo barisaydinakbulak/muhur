@@ -842,6 +842,42 @@ abstract class AppLocalizations {
   /// **'7 gün kala'**
   String get notify7Label;
 
+  /// No description provided for @maintenanceSectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'PERİYODİK BAKIM'**
+  String get maintenanceSectionLabel;
+
+  /// No description provided for @maintenanceOffLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapalı'**
+  String get maintenanceOffLabel;
+
+  /// No description provided for @maintenanceNextDateLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sıradaki bakım: {date}'**
+  String maintenanceNextDateLabel(String date);
+
+  /// No description provided for @maintenanceMarkDoneButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bakımı bugün yaptırdım'**
+  String get maintenanceMarkDoneButton;
+
+  /// No description provided for @maintenanceMarkDoneSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bakım tarihi güncellendi'**
+  String get maintenanceMarkDoneSnackbar;
+
+  /// No description provided for @maintenanceSaveFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bakım ayarı kaydedilemedi: {error}'**
+  String maintenanceSaveFailed(String error);
+
   /// No description provided for @documentViewerTitle.
   ///
   /// In tr, this message translates to:

@@ -22,13 +22,23 @@ class _FakeRepository implements ProductRepository {
   Future<void> deleteProduct(String id) async {}
 
   @override
-  Future<void> updateNotificationPrefs(String id, NotificationPrefs prefs) async {}
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {}
 
   @override
   Future<void> updateReceiptDocument(
     String id, {
     required String storagePath,
     required String mimeType,
+  }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
   }) async {}
 }
 
@@ -63,7 +73,10 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.light,
-          home: ProductDetailScreen(product: _product(), repository: _FakeRepository()),
+          home: ProductDetailScreen(
+            product: _product(),
+            repository: _FakeRepository(),
+          ),
         ),
       );
       await tester.pump();
@@ -73,7 +86,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ThhPetitionScreen), findsOneWidget);
-      final screen = tester.widget<ThhPetitionScreen>(find.byType(ThhPetitionScreen));
+      final screen = tester.widget<ThhPetitionScreen>(
+        find.byType(ThhPetitionScreen),
+      );
       expect(screen.product.id, 'p1');
       expect(find.text('THH Dilekçe Taslağı'), findsOneWidget);
     },

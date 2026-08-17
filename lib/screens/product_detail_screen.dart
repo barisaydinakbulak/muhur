@@ -104,12 +104,20 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   bool _documentBusy = false;
   bool _attachingDocument = false;
   bool _prefsSaving = false;
+  bool _maintenanceSaving = false;
 
   /// Belge ekleme başarılı olunca anında güncellenmesi için ürünün yerel
   /// kopyası — [widget.product] değişmez, ekran bir sonraki açılışta zaten
   /// güncel veriyi alır (bkz. [_notificationPrefs] ile aynı desen).
   late Product _product = widget.product;
   late NotificationPrefs _notificationPrefs = widget.product.notificationPrefs;
+
+  /// Periyodik bakım aralığı/son bakım tarihi — [_notificationPrefs] ile
+  /// aynı desen: [_product]'tan AYRI tutulur, optimistik güncelleme sonrası
+  /// hatada eski değerine geri alınabilsin diye.
+  late int? _maintenanceIntervalMonths =
+      widget.product.maintenanceIntervalMonths;
+  late DateTime? _lastMaintenanceAt = widget.product.lastMaintenanceAt;
 
   late final ReceiptDocumentService _documentService =
       widget.documentService ?? FirebaseReceiptDocumentService();
@@ -224,6 +232,71 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
+  /// [intervalMonths] `null` = bakımı kapat; [lastMaintenanceAt] `null` =
+  /// hiç bakım yapılmadı bilgisini korur/ayarlar. Optimistik günceller,
+  /// hata olursa eski değerlere geri alır (bkz. [_updateNotificationPrefs]
+  /// ile aynı desen). Başarılıysa `true`, hata SnackBar'ı zaten gösterilmiş
+  /// bir hatada `false` döner — çağıran taraf yalnız kendi başarı geri
+  /// bildirimini (varsa) bu sonuca göre gösterir.
+  Future<bool> _saveMaintenance({
+    required int? intervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {
+    final previousInterval = _maintenanceIntervalMonths;
+    final previousLastMaintenance = _lastMaintenanceAt;
+    setState(() {
+      _maintenanceIntervalMonths = intervalMonths;
+      _lastMaintenanceAt = lastMaintenanceAt;
+      _maintenanceSaving = true;
+    });
+    try {
+      await widget.repository.updateMaintenance(
+        _product.id,
+        maintenanceIntervalMonths: intervalMonths,
+        lastMaintenanceAt: lastMaintenanceAt,
+      );
+      return true;
+    } catch (e) {
+      if (!mounted) return false;
+      setState(() {
+        _maintenanceIntervalMonths = previousInterval;
+        _lastMaintenanceAt = previousLastMaintenance;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).maintenanceSaveFailed('$e'),
+          ),
+        ),
+      );
+      return false;
+    } finally {
+      if (mounted) setState(() => _maintenanceSaving = false);
+    }
+  }
+
+  void _onMaintenanceIntervalSelected(int? months) {
+    _saveMaintenance(
+      intervalMonths: months,
+      lastMaintenanceAt: _lastMaintenanceAt,
+    );
+  }
+
+  Future<void> _onMarkMaintenanceDoneToday() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final saved = await _saveMaintenance(
+      intervalMonths: _maintenanceIntervalMonths,
+      lastMaintenanceAt: today,
+    );
+    if (!saved || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).maintenanceMarkDoneSnackbar),
+      ),
+    );
+  }
+
   String _documentFileExtension() {
     return (_product.receiptMimeType ?? '').contains('pdf') ? 'pdf' : 'jpg';
   }
@@ -288,7 +361,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context).documentAttachFailed('$e')),
+          content: Text(
+            AppLocalizations.of(context).documentAttachFailed('$e'),
+          ),
         ),
       );
       return;
@@ -330,7 +405,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context).documentAttachFailed('$e')),
+          content: Text(
+            AppLocalizations.of(context).documentAttachFailed('$e'),
+          ),
         ),
       );
     } finally {
@@ -517,6 +594,19 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               prefs: _notificationPrefs,
               busy: _prefsSaving,
               onChanged: _updateNotificationPrefs,
+            ),
+            const SizedBox(height: 16),
+            _MaintenanceCard(
+              colors: colors,
+              intervalMonths: _maintenanceIntervalMonths,
+              nextDate: Product.computeNextMaintenanceDate(
+                purchaseDate: product.purchaseDate,
+                maintenanceIntervalMonths: _maintenanceIntervalMonths,
+                lastMaintenanceAt: _lastMaintenanceAt,
+              ),
+              busy: _maintenanceSaving,
+              onIntervalSelected: _onMaintenanceIntervalSelected,
+              onMarkDoneToday: _onMarkMaintenanceDoneToday,
             ),
             const SizedBox(height: 24),
             SizedBox(
@@ -866,7 +956,10 @@ class _AuthorizedServiceRow extends StatelessWidget {
               padding: const EdgeInsets.all(14),
               child: Row(
                 children: [
-                  Icon(Icons.support_agent_outlined, color: colors.sectionLabel),
+                  Icon(
+                    Icons.support_agent_outlined,
+                    color: colors.sectionLabel,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -1059,6 +1152,138 @@ class _ToggleRow extends StatelessWidget {
   }
 }
 
+/// Periyodik bakım kartı — kombi bakımı, araç muayenesi gibi TEKRARLAYAN
+/// hatırlatmalar için. Ayrı bir açma/kapama [Switch]'i YOK: "Kapalı" da
+/// diğer aralıklar (6/12/24 ay) gibi seçilebilir bir çip — bu hem daha
+/// basit hem de bu ekrandaki mevcut testlerin `find.byType(Switch)` ile
+/// yaptığı garanti bildirimi toggle'ı varsayımlarını (bkz.
+/// product_detail_screen_test.dart) etkilemez.
+class _MaintenanceCard extends StatelessWidget {
+  final MuhurColors colors;
+  final int? intervalMonths;
+  final DateTime? nextDate;
+  final bool busy;
+  final ValueChanged<int?> onIntervalSelected;
+  final VoidCallback onMarkDoneToday;
+
+  const _MaintenanceCard({
+    required this.colors,
+    required this.intervalMonths,
+    required this.nextDate,
+    required this.busy,
+    required this.onIntervalSelected,
+    required this.onMarkDoneToday,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.maintenanceSectionLabel,
+            style: TextStyle(
+              color: colors.sectionLabel,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _MaintenanceIntervalChip(
+                label: l10n.maintenanceOffLabel,
+                selected: intervalMonths == null,
+                colors: colors,
+                onTap: busy ? null : () => onIntervalSelected(null),
+              ),
+              for (final months in const [6, 12, 24])
+                _MaintenanceIntervalChip(
+                  label: l10n.monthsSuffix(months),
+                  selected: intervalMonths == months,
+                  colors: colors,
+                  onTap: busy ? null : () => onIntervalSelected(months),
+                ),
+            ],
+          ),
+          if (intervalMonths != null && nextDate != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              l10n.maintenanceNextDateLabel(
+                DateFormat('dd.MM.yyyy').format(nextDate!),
+              ),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: busy ? null : onMarkDoneToday,
+                child: Text(l10n.maintenanceMarkDoneButton),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// [_MaintenanceCard]'daki "Kapalı"/"6 ay"/"12 ay"/"24 ay" seçenek çipi —
+/// add_product_screen.dart'taki `_CategoryChip` ile aynı görsel dil
+/// (ikonsuz sürümü).
+class _MaintenanceIntervalChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final MuhurColors colors;
+  final VoidCallback? onTap;
+
+  const _MaintenanceIntervalChip({
+    required this.label,
+    required this.selected,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? AppPalette.primary : colors.iconBoxBg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? AppPalette.primary : colors.cardBorder,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : colors.sectionLabel,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// "Doğrulama Kartı oluştur" ile açılan gizlilik seçenekleri + canlı
 /// önizleme sayfası. Kullanıcı tutar/seri no görünürlüğünü ayarlar; "Paylaş"
 /// dokununca [VerificationCardService] kartı PNG'ye çevirip cihazın
@@ -1079,8 +1304,7 @@ class _VerificationCardSheet extends StatefulWidget {
   });
 
   @override
-  State<_VerificationCardSheet> createState() =>
-      _VerificationCardSheetState();
+  State<_VerificationCardSheet> createState() => _VerificationCardSheetState();
 }
 
 class _VerificationCardSheetState extends State<_VerificationCardSheet> {
@@ -1212,8 +1436,7 @@ class _VerificationCardSheetState extends State<_VerificationCardSheet> {
                       _ToggleRow(
                         label: l10n.verificationCardShowSerialLabel,
                         value: _showSerialNumber,
-                        onChanged: (v) =>
-                            setState(() => _showSerialNumber = v),
+                        onChanged: (v) => setState(() => _showSerialNumber = v),
                       ),
                     const SizedBox(height: 12),
                     SizedBox(

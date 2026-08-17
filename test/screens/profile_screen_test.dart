@@ -54,6 +54,13 @@ class _FakeRepository implements ProductRepository {
     required String storagePath,
     required String mimeType,
   }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {}
 }
 
 class _CredentialFake extends AuthCredential {
@@ -151,9 +158,8 @@ void main() {
       final service = AuthService(
         getCurrentUser: () =>
             const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
-        watchAuthState: () => Stream.value(
-          const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
-        ),
+        watchAuthState: () =>
+            Stream.value(const AuthUserInfo(uid: 'anon-1', isAnonymous: true)),
       );
       final ingestService = _FakeIngestAliasService();
 
@@ -517,47 +523,44 @@ void main() {
       },
     );
 
-    testWidgets(
-      'bağlı kullanıcıda uyarı diyaloğu "hesabın" dilini ve e-posta '
-      'adresini gösterir',
-      (tester) async {
-        const user = AuthUserInfo(
-          uid: 'u1',
-          isAnonymous: false,
-          email: 'baris@example.com',
-        );
-        final service = AuthService(
-          getCurrentUser: () => user,
-          watchAuthState: () => Stream.value(user),
-        );
+    testWidgets('bağlı kullanıcıda uyarı diyaloğu "hesabın" dilini ve e-posta '
+        'adresini gösterir', (tester) async {
+      const user = AuthUserInfo(
+        uid: 'u1',
+        isAnonymous: false,
+        email: 'baris@example.com',
+      );
+      final service = AuthService(
+        getCurrentUser: () => user,
+        watchAuthState: () => Stream.value(user),
+      );
 
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: const Locale('tr'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            theme: AppTheme.light,
-            home: ProfileScreen(
-              authService: service,
-              ingestAliasService: _FakeIngestAliasService(),
-              repository: _FakeRepository([_product('p1'), _product('p2')]),
-            ),
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProfileScreen(
+            authService: service,
+            ingestAliasService: _FakeIngestAliasService(),
+            repository: _FakeRepository([_product('p1'), _product('p2')]),
           ),
-        );
-        await tester.pump();
+        ),
+      );
+      await tester.pump();
 
-        await _scrollToDeleteAccountRow(tester);
-        await tester.tap(find.text('Hesabı sil'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
+      await _scrollToDeleteAccountRow(tester);
+      await tester.tap(find.text('Hesabı sil'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
-        expect(find.text('Hesabını sil'), findsOneWidget);
-        expect(
-          find.textContaining('baris@example.com adresine bağlı'),
-          findsOneWidget,
-        );
-      },
-    );
+      expect(find.text('Hesabını sil'), findsOneWidget);
+      expect(
+        find.textContaining('baris@example.com adresine bağlı'),
+        findsOneWidget,
+      );
+    });
 
     testWidgets(
       'yazılı onayda yanlış kelime düğmeyi pasif bırakır, doğru kelime '
@@ -679,8 +682,7 @@ void main() {
         final service = AuthService(
           getCurrentUser: () => user,
           watchAuthState: () => Stream.value(user),
-          deleteAccountCall: () async =>
-              throw StateError('ağ bağlantısı yok'),
+          deleteAccountCall: () async => throw StateError('ağ bağlantısı yok'),
           signOutGoogle: () async {},
         );
 
@@ -709,10 +711,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
-        expect(
-          find.textContaining('Hesap silinemedi'),
-          findsOneWidget,
-        );
+        expect(find.textContaining('Hesap silinemedi'), findsOneWidget);
         expect(find.text('Tekrar dene'), findsOneWidget);
         // Ekran hâlâ "Hesabı sil" girişini gösteriyor — kullanıcı yanlışlıkla
         // hesabın silindiğini düşünüp kasadan/uygulamadan ayrılmıyor.

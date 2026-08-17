@@ -99,6 +99,17 @@ class Product {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// Periyodik bakım aralığı (ay). `null` = bakım hatırlatıcısı KAPALI
+  /// (varsayılan — eski kayıtlarda bu alan hiç yoktur, [fromMap] `null`
+  /// üretir). Kombi bakımı, araç muayenesi gibi TEKRARLAYAN hatırlatmalar
+  /// için; garanti alanlarından (warrantyMonths) tamamen bağımsızdır.
+  final int? maintenanceIntervalMonths;
+
+  /// En son bakımın yapıldığı tarih — "Bakımı bugün yaptırdım" eylemiyle
+  /// güncellenir. `null` ise (bakım açıldı ama hiç yapılmadı) sonraki bakım
+  /// tarihi [purchaseDate] baz alınarak hesaplanır (bkz. [nextMaintenanceDate]).
+  final DateTime? lastMaintenanceAt;
+
   const Product({
     required this.id,
     required this.name,
@@ -116,6 +127,8 @@ class Product {
     this.receiptMimeType,
     this.status = ProductStatus.active,
     this.notificationPrefs = const NotificationPrefs(),
+    this.maintenanceIntervalMonths,
+    this.lastMaintenanceAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -138,6 +151,50 @@ class Product {
       purchaseDate.second,
       purchaseDate.millisecond,
       purchaseDate.microsecond,
+    );
+  }
+
+  /// Bir sonraki periyodik bakım tarihi. [maintenanceIntervalMonths] `null`
+  /// ise (bakım kapalı) `null` döner. Taban tarih: [lastMaintenanceAt]
+  /// varsa ondan, hiç bakım yapılmadıysa [purchaseDate]'ten başlar.
+  DateTime? get nextMaintenanceDate => Product.computeNextMaintenanceDate(
+    purchaseDate: purchaseDate,
+    maintenanceIntervalMonths: maintenanceIntervalMonths,
+    lastMaintenanceAt: lastMaintenanceAt,
+  );
+
+  /// [nextMaintenanceDate] ile aynı hesap — arayüz katmanında henüz
+  /// kaydedilmemiş (kullanıcının seçtiği ama repository'ye yazılmayı
+  /// bekleyen) aralık/son-bakım değerleriyle önizleme yapabilmek için ayrı
+  /// bir `Product` örneği kurmaya gerek kalmadan statik olarak çağrılabilir.
+  static DateTime? computeNextMaintenanceDate({
+    required DateTime purchaseDate,
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) {
+    final interval = maintenanceIntervalMonths;
+    if (interval == null) return null;
+    return _addMonthsClamped(lastMaintenanceAt ?? purchaseDate, interval);
+  }
+
+  /// [months] ay ekler; hedef ayda böyle bir gün yoksa (örn. 31 Ocak + 1 ay)
+  /// o ayın son gününe kırpar — [warrantyEndDate] ile AYNI ay-sonu kuralı
+  /// (periyodik bakım tarihi hesabı için eklendi; `warrantyEndDate`'in
+  /// kendi gövdesi DEĞİŞTİRİLMEDİ, bu ayrı/yeni bir yardımcıdır).
+  static DateTime _addMonthsClamped(DateTime date, int months) {
+    final endYear = date.year + ((date.month - 1 + months) ~/ 12);
+    final endMonth = ((date.month - 1 + months) % 12) + 1;
+    final lastDayOfEndMonth = DateTime(endYear, endMonth + 1, 0).day;
+    final endDay = date.day > lastDayOfEndMonth ? lastDayOfEndMonth : date.day;
+    return DateTime(
+      endYear,
+      endMonth,
+      endDay,
+      date.hour,
+      date.minute,
+      date.second,
+      date.millisecond,
+      date.microsecond,
     );
   }
 
@@ -170,6 +227,8 @@ class Product {
     String? receiptMimeType,
     ProductStatus? status,
     NotificationPrefs? notificationPrefs,
+    int? maintenanceIntervalMonths,
+    DateTime? lastMaintenanceAt,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -190,6 +249,9 @@ class Product {
       receiptMimeType: receiptMimeType ?? this.receiptMimeType,
       status: status ?? this.status,
       notificationPrefs: notificationPrefs ?? this.notificationPrefs,
+      maintenanceIntervalMonths:
+          maintenanceIntervalMonths ?? this.maintenanceIntervalMonths,
+      lastMaintenanceAt: lastMaintenanceAt ?? this.lastMaintenanceAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -214,6 +276,8 @@ class Product {
       'receiptMimeType': receiptMimeType,
       'status': status.key,
       'notificationPrefs': notificationPrefs.toMap(),
+      'maintenanceIntervalMonths': maintenanceIntervalMonths,
+      'lastMaintenanceAt': lastMaintenanceAt?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -239,6 +303,13 @@ class Product {
       notificationPrefs: NotificationPrefs.fromMap(
         map['notificationPrefs'] as Map<String, dynamic>?,
       ),
+      // İkisi de opsiyonel: eski kayıtlarda (bu alanlar eklenmeden önce
+      // oluşturulmuş) anahtarlar hiç yok — `map['...']` `null` döner, `as
+      // int?`/koşullu parse null'a düşer, hata FIRLATMAZ.
+      maintenanceIntervalMonths: map['maintenanceIntervalMonths'] as int?,
+      lastMaintenanceAt: map['lastMaintenanceAt'] != null
+          ? DateTime.parse(map['lastMaintenanceAt'] as String)
+          : null,
       createdAt: DateTime.parse(map['createdAt'] as String),
       updatedAt: DateTime.parse(map['updatedAt'] as String),
     );

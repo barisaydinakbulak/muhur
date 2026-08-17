@@ -32,3 +32,32 @@ export function warrantyEndDate(purchaseDate: Date, warrantyMonths: number): Dat
     purchaseDate.getMilliseconds()
   );
 }
+
+/**
+ * [date]'e [months] ay ekler; hedef ayda böyle bir gün yoksa (örn. 31 Ocak +
+ * 1 ay) o ayın son gününe kırpar — [warrantyEndDate] ile AYNI ay-sonu kuralı.
+ * Periyodik bakım tarihi hesabı (maintenanceNotifications.ts) için eklendi.
+ * `warrantyEndDate`'in kendi gövdesi bilinçli olarak DEĞİŞTİRİLMEDİ (canlıdaki
+ * garanti bildirimi akışına sıfır risk) — bu ayrı/yeni bir yardımcıdır.
+ */
+export function addMonthsClamped(date: Date, months: number): Date {
+  const startYear = date.getFullYear();
+  const startMonth = date.getMonth();
+
+  const totalMonths = startMonth + months;
+  const endYear = startYear + Math.floor(totalMonths / 12);
+  const endMonth = ((totalMonths % 12) + 12) % 12;
+
+  const lastDayOfEndMonth = new Date(endYear, endMonth + 1, 0).getDate();
+  const endDay = date.getDate() > lastDayOfEndMonth ? lastDayOfEndMonth : date.getDate();
+
+  return new Date(
+    endYear,
+    endMonth,
+    endDay,
+    date.getHours(),
+    date.getMinutes(),
+    date.getSeconds(),
+    date.getMilliseconds()
+  );
+}

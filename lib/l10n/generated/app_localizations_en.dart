@@ -514,6 +514,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notify7Label => '7 days before';
 
   @override
+  String get maintenanceSectionLabel => 'PERIODIC MAINTENANCE';
+
+  @override
+  String get maintenanceOffLabel => 'Off';
+
+  @override
+  String maintenanceNextDateLabel(String date) {
+    return 'Next maintenance: $date';
+  }
+
+  @override
+  String get maintenanceMarkDoneButton => 'I had maintenance done today';
+
+  @override
+  String get maintenanceMarkDoneSnackbar => 'Maintenance date updated';
+
+  @override
+  String maintenanceSaveFailed(String error) {
+    return 'Couldn\'t save maintenance setting: $error';
+  }
+
+  @override
   String get documentViewerTitle => 'Document';
 
   @override

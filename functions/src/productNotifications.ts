@@ -16,6 +16,11 @@ import {
   NotificationPrefs,
   computeScheduledNotifications,
 } from "./notifications";
+import {
+  computeScheduledMaintenanceNotifications,
+  isMaintenanceEnabled,
+  nextMaintenanceDate,
+} from "./maintenanceNotifications";
 
 const REGION = "europe-west1";
 
@@ -24,6 +29,10 @@ interface ProductDocData {
   warrantyMonths?: unknown;
   name?: unknown;
   notificationPrefs?: unknown;
+  // Periyodik bakım (opsiyonel) — YENİ alanlar, garanti alanlarının hiçbirini
+  // değiştirmez. Eski ürün kayıtlarında bu iki alan hiç yoktur (`undefined`).
+  maintenanceIntervalMonths?: unknown;
+  lastMaintenanceAt?: unknown;
 }
 
 export const onProductWritten = onDocumentWritten(
@@ -74,6 +83,48 @@ export const onProductWritten = onDocumentWritten(
             uid,
             productId,
           });
+        }
+      }
+
+      // YENİ: periyodik bakım bildirimleri — yukarıdaki garanti bloğuna hiç
+      // dokunmadan, tamamen bağımsız ikinci bir if. Bakım kapalıysa
+      // (isMaintenanceEnabled false) hiçbir şey üretilmez.
+      const maintenanceIntervalMonths = data.maintenanceIntervalMonths;
+      if (
+        typeof purchaseDateRaw === "string" &&
+        isMaintenanceEnabled(maintenanceIntervalMonths)
+      ) {
+        const purchaseDateForMaintenance = new Date(purchaseDateRaw);
+        if (!Number.isNaN(purchaseDateForMaintenance.getTime())) {
+          const lastMaintenanceAtRaw = data.lastMaintenanceAt;
+          const lastMaintenanceAtParsed =
+            typeof lastMaintenanceAtRaw === "string" ? new Date(lastMaintenanceAtRaw) : null;
+          const lastMaintenanceAt =
+            lastMaintenanceAtParsed && !Number.isNaN(lastMaintenanceAtParsed.getTime())
+              ? lastMaintenanceAtParsed
+              : null;
+
+          const dueDate = nextMaintenanceDate(
+            purchaseDateForMaintenance,
+            maintenanceIntervalMonths,
+            lastMaintenanceAt
+          );
+          const plannedMaintenance = computeScheduledMaintenanceNotifications(
+            dueDate,
+            new Date()
+          );
+
+          for (const notification of plannedMaintenance) {
+            const ref = notificationsRef.doc();
+            batch.set(ref, {
+              productId,
+              type: notification.type,
+              scheduledFor: Timestamp.fromDate(notification.scheduledFor),
+              status: "scheduled",
+              productName,
+              createdAt: Timestamp.now(),
+            });
+          }
         }
       }
     }

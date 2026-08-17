@@ -514,6 +514,28 @@ class AppLocalizationsTr extends AppLocalizations {
   String get notify7Label => '7 gün kala';
 
   @override
+  String get maintenanceSectionLabel => 'PERİYODİK BAKIM';
+
+  @override
+  String get maintenanceOffLabel => 'Kapalı';
+
+  @override
+  String maintenanceNextDateLabel(String date) {
+    return 'Sıradaki bakım: $date';
+  }
+
+  @override
+  String get maintenanceMarkDoneButton => 'Bakımı bugün yaptırdım';
+
+  @override
+  String get maintenanceMarkDoneSnackbar => 'Bakım tarihi güncellendi';
+
+  @override
+  String maintenanceSaveFailed(String error) {
+    return 'Bakım ayarı kaydedilemedi: $error';
+  }
+
+  @override
   String get documentViewerTitle => 'Belge';
 
   @override

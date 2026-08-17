@@ -59,6 +59,13 @@ class _FakeRepository implements ProductRepository {
     required String storagePath,
     required String mimeType,
   }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {}
 }
 
 /// [remainingWarrantyDays] tam olarak [remainingDays] gün çıkacak şekilde bir
@@ -141,7 +148,10 @@ void main() {
     expect(find.text('25 gün'), findsOneWidget);
     expect(find.text('200 gün'), findsOneWidget);
     // Hero kart en yakın bitişi halkada '10g' olarak gösterir (rakam+sonek).
-    expect(find.text('10g', findRichText: true), findsNWidgets(2)); // hero + yaklaşan kartı
+    expect(
+      find.text('10g', findRichText: true),
+      findsNWidgets(2),
+    ); // hero + yaklaşan kartı
   });
 
   testWidgets(
@@ -317,7 +327,12 @@ void main() {
     'ilk karede tam opak görünür (gecikme/animasyon yok)',
     (tester) async {
       final products = [
-        _product(id: 'p1', name: 'Test Ürün', remainingDays: 200, warrantyMonths: 12),
+        _product(
+          id: 'p1',
+          name: 'Test Ürün',
+          remainingDays: 200,
+          warrantyMonths: 12,
+        ),
       ];
 
       await tester.pumpWidget(

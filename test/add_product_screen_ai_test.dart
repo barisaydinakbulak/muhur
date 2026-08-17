@@ -89,6 +89,13 @@ class _FakeRepository implements ProductRepository {
     required String storagePath,
     required String mimeType,
   }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {}
 }
 
 ParsedReceipt _result({
@@ -158,7 +165,10 @@ void main() {
     expect(find.text('10.03.2026'), findsOneWidget);
     expect(find.text('54999,00'), findsOneWidget);
     expect(find.text('24'), findsOneWidget);
-    expect(find.text('Fatura okundu ✓'), findsOneWidget); // model adı kullanıcıya gösterilmez
+    expect(
+      find.text('Fatura okundu ✓'),
+      findsOneWidget,
+    ); // model adı kullanıcıya gösterilmez
     // Detaylar bölümü marka/model/seri no doluysa otomatik açılır.
     expect(find.text('Apple'), findsOneWidget);
   });
@@ -492,34 +502,31 @@ void main() {
     },
   );
 
-  testWidgets(
-    'not_a_receipt uyarısı ile "garantili ürün yok" şeridi birlikte '
-    'gösterilmez (not_a_receipt önceliklidir)',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('tr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light,
-          home: AddProductScreen(
-            repository: _FakeRepository(),
-            aiResult: _result(
-              productName: null,
-              documentType: ReceiptDocumentType.notAReceipt,
-            ),
+  testWidgets('not_a_receipt uyarısı ile "garantili ürün yok" şeridi birlikte '
+      'gösterilmez (not_a_receipt önceliklidir)', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: AddProductScreen(
+          repository: _FakeRepository(),
+          aiResult: _result(
+            productName: null,
+            documentType: ReceiptDocumentType.notAReceipt,
           ),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await tester.pump();
 
-      expect(find.textContaining('fatura/fiş gibi görünmüyor'), findsOneWidget);
-      expect(
-        find.textContaining('garanti takibi gereken bir ürün görünmüyor'),
-        findsNothing,
-      );
-    },
-  );
+    expect(find.textContaining('fatura/fiş gibi görünmüyor'), findsOneWidget);
+    expect(
+      find.textContaining('garanti takibi gereken bir ürün görünmüyor'),
+      findsNothing,
+    );
+  });
 
   testWidgets(
     '360dp genişlikte, 1.3x textScaler ve koyu temada "garantili ürün yok" '

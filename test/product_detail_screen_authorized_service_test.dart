@@ -28,13 +28,23 @@ class _FakeRepository implements ProductRepository {
   Future<void> deleteProduct(String id) async {}
 
   @override
-  Future<void> updateNotificationPrefs(String id, NotificationPrefs prefs) async {}
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {}
 
   @override
   Future<void> updateReceiptDocument(
     String id, {
     required String storagePath,
     required String mimeType,
+  }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
   }) async {}
 }
 
@@ -126,28 +136,29 @@ void main() {
     expect(opened, Uri.parse('https://www.lg.com/tr/destek/garanti/'));
   });
 
-  testWidgets('Eşleşen marka (telefonlu): arama satırı da gösterilir ve tel: açar', (
-    tester,
-  ) async {
-    Uri? opened;
-    await _pumpScreen(
-      tester,
-      product: _product(brand: 'Bosch'),
-      openExternalLink: (uri) async {
-        opened = uri;
-        return true;
-      },
-    );
-    await tester.pump();
+  testWidgets(
+    'Eşleşen marka (telefonlu): arama satırı da gösterilir ve tel: açar',
+    (tester) async {
+      Uri? opened;
+      await _pumpScreen(
+        tester,
+        product: _product(brand: 'Bosch'),
+        openExternalLink: (uri) async {
+          opened = uri;
+          return true;
+        },
+      );
+      await tester.pump();
 
-    expect(find.text('Bosch yetkili servis sayfası'), findsOneWidget);
-    expect(find.text('Ara: 444 2474'), findsOneWidget);
+      expect(find.text('Bosch yetkili servis sayfası'), findsOneWidget);
+      expect(find.text('Ara: 444 2474'), findsOneWidget);
 
-    await tester.tap(find.text('Ara: 444 2474'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Ara: 444 2474'));
+      await tester.pumpAndSettle();
 
-    expect(opened, Uri(scheme: 'tel', path: '444 2474'));
-  });
+      expect(opened, Uri(scheme: 'tel', path: '444 2474'));
+    },
+  );
 
   testWidgets(
     'Eşleşmeyen marka: satır kaybolmaz, Google aramasına düşer, metin farklıdır',
@@ -178,7 +189,9 @@ void main() {
     },
   );
 
-  testWidgets('Markasız üründe satır (ve başlığı) hiç gösterilmez', (tester) async {
+  testWidgets('Markasız üründe satır (ve başlığı) hiç gösterilmez', (
+    tester,
+  ) async {
     await _pumpScreen(tester, product: _product(brand: null));
     await tester.pump();
 
@@ -186,7 +199,9 @@ void main() {
     expect(find.textContaining('yetkili servis'), findsNothing);
   });
 
-  testWidgets('Boş marka (yalnız boşluk) satırsız kabul edilir', (tester) async {
+  testWidgets('Boş marka (yalnız boşluk) satırsız kabul edilir', (
+    tester,
+  ) async {
     await _pumpScreen(tester, product: _product(brand: '   '));
     await tester.pump();
 

@@ -37,6 +37,13 @@ class _FakeRepository implements ProductRepository {
     required String storagePath,
     required String mimeType,
   }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {}
 }
 
 Future<void> _pump(WidgetTester tester, ProductRepository repository) async {
@@ -145,36 +152,32 @@ void main() {
     },
   );
 
-  testWidgets(
-    'Toplu akış içindeyken (showSkipButton) kaydetme kendi damgasını '
-    'göstermez — akış sonunda tek seferlik gösterim home_screen\'de',
-    (tester) async {
-      final repository = _FakeRepository();
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('tr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light,
-          home: AddProductScreen(
-            repository: repository,
-            showSkipButton: true,
-          ),
-        ),
-      );
-      await tester.pump();
+  testWidgets('Toplu akış içindeyken (showSkipButton) kaydetme kendi damgasını '
+      'göstermez — akış sonunda tek seferlik gösterim home_screen\'de', (
+    tester,
+  ) async {
+    final repository = _FakeRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: AddProductScreen(repository: repository, showSkipButton: true),
+      ),
+    );
+    await tester.pump();
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'Ürün');
-      await tester.enterText(find.byType(TextFormField).at(1), 'Mağaza');
-      await tester.enterText(find.byType(TextFormField).at(2), '100');
+    await tester.enterText(find.byType(TextFormField).at(0), 'Ürün');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Mağaza');
+    await tester.enterText(find.byType(TextFormField).at(2), '100');
 
-      await tester.tap(find.text('Kasaya ekle'));
-      await tester.pump();
-      await tester.pump();
+    await tester.tap(find.text('Kasaya ekle'));
+    await tester.pump();
+    await tester.pump();
 
-      expect(find.byKey(const Key('sealStampOverlaySvg')), findsNothing);
-    },
-  );
+    expect(find.byKey(const Key('sealStampOverlaySvg')), findsNothing);
+  });
 
   testWidgets('Repository hata atarsa form açık kalır ve hata gösterilir', (
     tester,

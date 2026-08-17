@@ -27,13 +27,27 @@ class _DocumentUpdate {
   });
 }
 
+class _MaintenanceUpdate {
+  final String id;
+  final int? maintenanceIntervalMonths;
+  final DateTime? lastMaintenanceAt;
+
+  const _MaintenanceUpdate({
+    required this.id,
+    required this.maintenanceIntervalMonths,
+    required this.lastMaintenanceAt,
+  });
+}
+
 class _FakeRepository implements ProductRepository {
   final List<String> deleted = [];
   final List<NotificationPrefs> prefsUpdates = [];
   final List<_DocumentUpdate> documentUpdates = [];
+  final List<_MaintenanceUpdate> maintenanceUpdates = [];
   Object? errorToThrow;
   Object? prefsErrorToThrow;
   Object? documentErrorToThrow;
+  Object? maintenanceErrorToThrow;
 
   @override
   Stream<List<Product>> watchProducts() => Stream.value(const []);
@@ -65,6 +79,22 @@ class _FakeRepository implements ProductRepository {
     if (documentErrorToThrow != null) throw documentErrorToThrow!;
     documentUpdates.add(
       _DocumentUpdate(id: id, storagePath: storagePath, mimeType: mimeType),
+    );
+  }
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {
+    if (maintenanceErrorToThrow != null) throw maintenanceErrorToThrow!;
+    maintenanceUpdates.add(
+      _MaintenanceUpdate(
+        id: id,
+        maintenanceIntervalMonths: maintenanceIntervalMonths,
+        lastMaintenanceAt: lastMaintenanceAt,
+      ),
     );
   }
 }
@@ -808,6 +838,223 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(Image), findsNothing);
       expect(find.text('PDF belge'), findsOneWidget);
+    },
+  );
+
+  // --- Periyodik bakım ---------------------------------------------------
+  //
+  // Sabit purchaseDate kullanan ayrı bir fixture: _product()'ın purchaseDate'i
+  // DateTime.now() olduğundan "Sıradaki bakım: dd.MM.yyyy" metnini
+  // deterministik biçimde doğrulayabilmek için burada sabit bir tarih gerekir.
+  Product maintenanceProduct({
+    int? intervalMonths,
+    DateTime? lastMaintenanceAt,
+  }) {
+    final now = DateTime.now();
+    return Product(
+      id: 'p1',
+      name: 'Kombi',
+      brand: 'Vaillant',
+      store: 'Yetkili Bayi',
+      categoryId: 'appliance',
+      purchaseDate: DateTime(2026, 1, 10),
+      amountValue: 25000,
+      warrantyMonths: 24,
+      maintenanceIntervalMonths: intervalMonths,
+      lastMaintenanceAt: lastMaintenanceAt,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  testWidgets(
+    'Bakım kapalıyken "Kapalı" çipi seçili gösterilir, sıradaki tarih/eylem '
+    'yok — eski (alan içermeyen) ürünlerle aynı davranış',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProductDetailScreen(
+            product: maintenanceProduct(),
+            repository: _FakeRepository(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('PERİYODİK BAKIM'), findsOneWidget);
+      expect(find.text('Kapalı'), findsOneWidget);
+      expect(find.text('6 ay'), findsOneWidget);
+      expect(find.text('12 ay'), findsOneWidget);
+      expect(find.text('24 ay'), findsOneWidget);
+      expect(find.textContaining('Sıradaki bakım'), findsNothing);
+      expect(find.text('Bakımı bugün yaptırdım'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Aralık çipi seçilince repository.updateMaintenance çağrılır ve sıradaki '
+    'bakım tarihi + eylem butonu belirir',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _FakeRepository();
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProductDetailScreen(
+            product: maintenanceProduct(),
+            repository: repository,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('12 ay'));
+      await tester.pumpAndSettle();
+
+      expect(repository.maintenanceUpdates, hasLength(1));
+      expect(repository.maintenanceUpdates.single.id, 'p1');
+      expect(
+        repository.maintenanceUpdates.single.maintenanceIntervalMonths,
+        12,
+      );
+      expect(repository.maintenanceUpdates.single.lastMaintenanceAt, isNull);
+      // purchaseDate 10.01.2026 + 12 ay (hiç bakım yapılmadı, taban
+      // purchaseDate) = 10.01.2027.
+      expect(find.text('Sıradaki bakım: 10.01.2027'), findsOneWidget);
+      expect(find.text('Bakımı bugün yaptırdım'), findsOneWidget);
+    },
+  );
+
+  testWidgets('"Bakımı bugün yaptırdım": lastMaintenanceAt bugüne çekilir, '
+      'onay SnackBar\'ı gösterilir', (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repository = _FakeRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: ProductDetailScreen(
+          product: maintenanceProduct(intervalMonths: 6),
+          repository: repository,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Bakımı bugün yaptırdım'));
+    await tester.pumpAndSettle();
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    expect(repository.maintenanceUpdates, hasLength(1));
+    expect(repository.maintenanceUpdates.single.maintenanceIntervalMonths, 6);
+    expect(repository.maintenanceUpdates.single.lastMaintenanceAt, today);
+    expect(find.text('Bakım tarihi güncellendi'), findsOneWidget);
+  });
+
+  testWidgets(
+    'updateMaintenance hata verirse seçim eski haline döner ve SnackBar '
+    'gösterilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _FakeRepository()
+        ..maintenanceErrorToThrow = Exception('ağ hatası');
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProductDetailScreen(
+            product: maintenanceProduct(),
+            repository: repository,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('12 ay'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Bakım ayarı kaydedilemedi'), findsOneWidget);
+      // Geri alındı: hâlâ "Kapalı" seçili, sıradaki tarih/eylem yok.
+      expect(find.textContaining('Sıradaki bakım'), findsNothing);
+      expect(find.text('Bakımı bugün yaptırdım'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Bakım AÇIKKEN 360dp genişlikte, 1.3x textScaler ve koyu temada taşma '
+    'olmadan render edilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 900),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.dark,
+            home: ProductDetailScreen(
+              product: maintenanceProduct(
+                intervalMonths: 24,
+                lastMaintenanceAt: DateTime(2026, 1, 10),
+              ),
+              repository: _FakeRepository(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+
+      // Kart, kısa viewport'ta ListView'ın tembel inşa ettiği alanın altında
+      // kalabilir (henüz bulunamaz) — bakım kartına kadar kaydırıp orada da
+      // taşma/istisna olmadığını doğrula.
+      await tester.scrollUntilVisible(
+        find.text('Bakımı bugün yaptırdım'),
+        200,
+        scrollable: find.byType(Scrollable),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Bakımı bugün yaptırdım'), findsOneWidget);
     },
   );
 }

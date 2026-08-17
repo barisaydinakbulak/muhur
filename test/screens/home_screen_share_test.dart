@@ -45,6 +45,13 @@ class _FakeRepository implements ProductRepository {
     required String storagePath,
     required String mimeType,
   }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {}
 }
 
 class _FakeUploader implements ReceiptUploader {
@@ -165,9 +172,7 @@ void main() {
               authService: fakeAuthService(),
               receiptIntakeController: _fakeController(),
               pendingShare: ShareIntentResult(
-                files: [
-                  SharedFile(path: pdfPath, mimeType: 'application/pdf'),
-                ],
+                files: [SharedFile(path: pdfPath, mimeType: 'application/pdf')],
               ),
             ),
           ),

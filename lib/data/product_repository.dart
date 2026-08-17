@@ -26,4 +26,15 @@ abstract class ProductRepository {
     required String storagePath,
     required String mimeType,
   });
+
+  /// Periyodik bakım aralığını ve son bakım tarihini günceller. İkisi de
+  /// `required` ama nullable — çağıran taraf HER ZAMAN istenen nihai değeri
+  /// açıkça geçer (`null` = kapalı/yok), belirsiz "değiştirme" durumu olmaz.
+  /// Sunucudaki `onProductWritten` trigger'ı bu değişikliği okuyup bakım
+  /// bildirimini (7 gün kala + bakım tarihinde) yeniden planlar.
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  });
 }

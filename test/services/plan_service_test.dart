@@ -31,6 +31,13 @@ class _FakeRepository implements ProductRepository {
     required String storagePath,
     required String mimeType,
   }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
+  }) async {}
 }
 
 Product _product(String id) => Product(
@@ -141,5 +148,12 @@ class _StreamRepository implements ProductRepository {
     String id, {
     required String storagePath,
     required String mimeType,
+  }) async {}
+
+  @override
+  Future<void> updateMaintenance(
+    String id, {
+    required int? maintenanceIntervalMonths,
+    required DateTime? lastMaintenanceAt,
   }) async {}
 }
