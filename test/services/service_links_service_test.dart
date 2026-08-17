@@ -33,10 +33,13 @@ void main() {
       expect(match.phone, isNotEmpty);
     });
 
-    test('tabloda olmayan marka için null döner (Beko — bilinçli dışarıda)', () {
-      // DURUM.md: Beko bot korumasına takıldığı için tabloya EKLENMEDİ —
-      // gerçek üründeki "eşleşme yok" durumunu temsil eden iyi bir örnek.
-      final match = ServiceLinksService.instance.lookup('Beko');
+    test('tabloda olmayan marka için null döner', () {
+      // Bilerek UYDURMA bir marka adı kullanılıyor. Önceden burada "Beko"
+      // vardı (o gün tabloda yoktu) ve tabloya Beko eklenince test kırıldı —
+      // yani test, veri dosyasının içeriğine bağımlı hale gelmişti. Gerçekte
+      // asla eklenmeyecek bir ad, "eşleşme yok" davranışını marka listesi
+      // büyüdükçe kırılmadan sınar.
+      final match = ServiceLinksService.instance.lookup('Zzz Olmayan Marka');
       expect(match, isNull);
     });
 
@@ -62,7 +65,11 @@ void main() {
       for (final row in rows) {
         final map = row as Map<String, dynamic>;
         expect(map['brand'], isA<String>());
-        expect((map['brand'] as String).isNotEmpty, isTrue, reason: 'brand boş: $map');
+        expect(
+          (map['brand'] as String).isNotEmpty,
+          isTrue,
+          reason: 'brand boş: $map',
+        );
         expect(
           map['brandNormalized'],
           WarrantyDefaultsService.normalizeBrand(map['brand'] as String),
