@@ -297,11 +297,13 @@
 
   "serviceDirectoryTitle": "{brand} Authorized Service",
   "@serviceDirectoryTitle": {"placeholders": {"brand": {"type": "String"}}},
-  "serviceDirectoryOfficialSupportLabel": "OFFICIAL BRAND SUPPORT",
+  "serviceDirectoryOfficialSupportLabel": "OFFICIAL BRAND SUPPORT CHANNELS",
   "serviceDirectoryNoSupportLine": "No registered support line for this brand.",
   "serviceDirectoryCallButton": "Call",
   "serviceDirectoryWhatsappButton": "WhatsApp",
-  "serviceDirectoryNearbyLabel": "NEARBY SERVICES",
+  "serviceDirectoryVerifyHereLabel": "Verify your authorized service here",
+  "serviceDirectoryNearbyLabel": "NEARBY SERVICES (SEARCH RESULTS)",
+  "serviceDirectoryNearbyExpandHint": "Tap to view the list.",
   "serviceDirectoryCityFieldPlaceholder": "Select a city",
   "serviceDirectoryCityPickerTitle": "Select a city",
   "serviceDirectorySearchCityHint": "Search city",
@@ -312,7 +314,6 @@
   "serviceDirectoryQuotaExceeded": "Today's service search quota is full. Please try again later.",
   "serviceDirectoryConfigError": "This search is temporarily unavailable due to a configuration issue. Please try again later.",
   "serviceDirectoryNetworkError": "Couldn't load nearby services. Check your connection and try again.",
-  "serviceDirectoryOfficialLinkSectionLabel": "BRAND'S OFFICIAL LIST",
 
   "thhCreatePetitionButton": "Create THH petition draft",
   "thhScreenTitle": "THH Petition Draft",

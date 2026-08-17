@@ -111,7 +111,22 @@ Future<void> _pumpScreen(
 /// kalan bir il (ör. İzmir, 41. sırada) filtrelenmeden `find.byKey` ile
 /// asla BULUNAMAZ (bkz. product_detail_screen_verification_card_test.dart'taki
 /// aynı sınıf hata). Filtre gerçek kullanıcı akışını da yansıtır.
+/// "Yakındaki servisler" bölümü VARSAYILAN KAPALI gelir (bkz.
+/// service_directory_screen.dart'taki gerekçe) — şehir alanına dokunmadan
+/// önce bölüm zaten açık değilse açar.
+Future<void> _expandNearby(WidgetTester tester) async {
+  if (find
+      .byKey(const Key('serviceDirectoryCityField'))
+      .evaluate()
+      .isNotEmpty) {
+    return;
+  }
+  await tester.tap(find.byKey(const Key('serviceDirectoryNearbyToggle')));
+  await tester.pumpAndSettle();
+}
+
 Future<void> _pickCity(WidgetTester tester, String city) async {
+  await _expandNearby(tester);
   await tester.tap(find.byKey(const Key('serviceDirectoryCityField')));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextField), city);
@@ -254,13 +269,61 @@ void main() {
     );
   });
 
+  group('Yakındaki servisler — varsayılan kapalı bölüm', () {
+    testWidgets(
+      'Bölüm başlangıçta kapalıdır: şehir alanı ve uyarı şeridi görünmez, '
+      'başlıkta "yetkili" GEÇMEZ',
+      (tester) async {
+        await _pumpScreen(tester, brand: 'LG');
+        await tester.pump();
+
+        expect(
+          find.byKey(const Key('serviceDirectoryCityField')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('serviceDirectoryWarningBanner')),
+          findsNothing,
+        );
+        // Nearby başlığı KENDİSİ "yetkili" içermemeli (sayfanın başka
+        // yerinde -bölüm 1'in resmî bağlantısında- geçmesi sorun DEĞİL,
+        // yalnız arama-sonucu bölümünün başlığı bunu ima ETMEMELİ).
+        const nearbyLabel = 'YAKINDAKİ SERVİSLER (ARAMA SONUCU)';
+        expect(nearbyLabel.toLowerCase().contains('yetkili'), isFalse);
+        expect(find.text(nearbyLabel), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Bölüme dokununca açılır: şehir alanı ve uyarı şeridi (kalın/ikonlu) görünür',
+      (tester) async {
+        await _pumpScreen(tester, brand: 'LG');
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('serviceDirectoryNearbyToggle')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('serviceDirectoryCityField')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('serviceDirectoryWarningBanner')),
+          findsOneWidget,
+        );
+        expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      },
+    );
+  });
+
   group('Yakındaki servisler — şehir seçimi', () {
     testWidgets('Şehir seçilmeden nearbyServices sorgusu yapılmaz', (
       tester,
     ) async {
       final service = _FakeNearbyServicesService(result: _response());
       await _pumpScreen(tester, brand: 'LG', nearbyServicesService: service);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await _expandNearby(tester);
 
       expect(service.calls, isEmpty);
       expect(
@@ -269,17 +332,19 @@ void main() {
       );
     });
 
-    testWidgets('Uyarı şeridi şehir seçilmeden önce de görünür', (
-      tester,
-    ) async {
-      await _pumpScreen(tester, brand: 'LG');
-      await tester.pump();
+    testWidgets(
+      'Uyarı şeridi şehir seçilmeden önce de görünür (bölüm açıkken)',
+      (tester) async {
+        await _pumpScreen(tester, brand: 'LG');
+        await tester.pump();
+        await _expandNearby(tester);
 
-      expect(
-        find.byKey(const Key('serviceDirectoryWarningBanner')),
-        findsOneWidget,
-      );
-    });
+        expect(
+          find.byKey(const Key('serviceDirectoryWarningBanner')),
+          findsOneWidget,
+        );
+      },
+    );
 
     testWidgets(
       'Şehir seçilince doğru brand/city ile sorgu yapılır; sonuçlar + attribution gösterilir; '
@@ -397,6 +462,7 @@ void main() {
         );
         await _pumpScreen(tester, brand: 'LG', nearbyServicesService: service);
         await tester.pump();
+        await _expandNearby(tester);
 
         await tester.tap(find.byKey(const Key('serviceDirectoryCityField')));
         await tester.pumpAndSettle();
@@ -460,6 +526,7 @@ void main() {
     testWidgets('Şehir seçici arama kutusu listeyi filtreler', (tester) async {
       await _pumpScreen(tester, brand: 'LG');
       await tester.pump();
+      await _expandNearby(tester);
 
       await tester.tap(find.byKey(const Key('serviceDirectoryCityField')));
       await tester.pumpAndSettle();

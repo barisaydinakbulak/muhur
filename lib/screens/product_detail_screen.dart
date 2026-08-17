@@ -538,7 +538,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
               ],
             ),
-            if (product.brand != null && product.brand!.trim().isNotEmpty) ...[
+            // Servis satırı yalnız dayanıklı mal kategorilerinde gösterilir —
+            // sarf malzemesinin (ör. temizlik ürünü, giyim) "yetkili servisi"
+            // olmaz (bkz. categoryHasAuthorizedService gerekçesi).
+            if (product.brand != null &&
+                product.brand!.trim().isNotEmpty &&
+                categoryHasAuthorizedService(product.categoryId)) ...[
               const SizedBox(height: 16),
               Text(
                 l10n.authorizedServiceSectionLabel,

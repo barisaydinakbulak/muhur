@@ -16,4 +16,46 @@ void main() {
       expect(categoryByKey('tools').key, 'tools');
     });
   });
+
+  group('categoryHasAuthorizedService', () {
+    test('beş dayanıklı mal kategorisinde true döner', () {
+      for (final id in [
+        'electronics',
+        'appliance',
+        'tools',
+        'auto',
+        'garden',
+      ]) {
+        expect(
+          categoryHasAuthorizedService(id),
+          isTrue,
+          reason: '$id dayanıklı mal — servis satırı görünmeli',
+        );
+      }
+    });
+
+    test('sarf/tüketim malı kategorilerinde false döner', () {
+      for (final id in [
+        'clothing',
+        'jewelry',
+        'sports',
+        'toys',
+        'furniture',
+        'other',
+      ]) {
+        expect(
+          categoryHasAuthorizedService(id),
+          isFalse,
+          reason: '$id sarf malzemesi/dayanıksız — servis satırı gizli kalmalı',
+        );
+      }
+    });
+
+    test(
+      'bilinmeyen kategori id\'sinde de false döner (varsayılan güvenli)',
+      () {
+        expect(categoryHasAuthorizedService('gecersiz-kategori'), isFalse);
+      },
+    );
+  });
 }

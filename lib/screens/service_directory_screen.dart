@@ -14,11 +14,18 @@ const String _lastCityPrefKey = 'muhur_service_directory_last_city';
 /// Ürün detayındaki "Yetkili servis" satırından açılır. Kendi [Scaffold]'u
 /// vardır — push edilen ekranlarda Material atası eksikse tema gelmez.
 ///
-/// Üç bölüm (yukarıdan aşağı):
-/// 1. Markanın resmî destek hattı (ARA + şartlı WHATSAPP).
-/// 2. Yakındaki servisler — şehir seçimi + `nearbyServices` callable'ı
-///    (KONUM İZNİ YOK, kullanıcı şehri elle seçer).
-/// 3. Markanın resmî yetkili servis sayfasına bağlantı.
+/// Bilgi hiyerarşisi BİLİNÇLİ olarak dürüsttür (bkz. kullanıcı şikâyeti:
+/// arama sonuçlarının "yetkili" sanılması yetkisiz serviste onarım ->
+/// garanti kaybı riski taşır):
+/// 1. BİRİNCİL, en üstte, HER ZAMAN açık — markanın resmî kanalları: destek
+///    hattı (ARA), şartlı WHATSAPP ve markanın resmî yetkili servis
+///    sorgulama sayfasına bağlantı. Bu tek bölümün ("MARKANIN RESMİ DESTEK
+///    KANALLARI") kendisi doğrulanmış kaynaktır, "yetkili" ima etmesi doğru.
+/// 2. İKİNCİL, başlığında "yetkili" GEÇMEYEN "YAKINDAKİ SERVİSLER (ARAMA
+///    SONUCU)" bölümü — Google Places sorgusu (KONUM İZNİ YOK, kullanıcı
+///    şehri elle seçer) tamircilerin kendini "yetkili" diye tanıtmasından
+///    ETKİLENEBİLİR, bu yüzden varsayılan KAPALI gelir; kullanıcı bilerek
+///    açar, açılınca güçlü uyarı şeridiyle karşılaşır.
 class ServiceDirectoryScreen extends StatefulWidget {
   final String brand;
 
@@ -88,6 +95,13 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
   NearbyServicesResponse? _result;
   String? _searchError;
 
+  // "Yakındaki servisler" bölümü VARSAYILAN KAPALI gelir — arama sonuçları
+  // yetkisiz dükkânları da içerebilir, kullanıcı bilerek açmalı (bkz. sınıf
+  // dokümanındaki gerekçe). Son şehir hatırlanıp otomatik arama başlarsa
+  // (aşağıda initState'te) anlamlı içerik zaten var demektir, o durumda
+  // bölüm otomatik açılır.
+  bool _nearbyExpanded = false;
+
   // Yarışan sorguları eler: kullanıcı bir arama sürerken şehir değiştirirse,
   // eski (yavaş) yanıt geldiğinde ekranı GÜNCELLEMEMELİ — yalnız EN SON
   // başlatılan sorgunun sonucu yazılır.
@@ -106,7 +120,12 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
     _loadLastCity()
         .then((city) {
           if (!mounted || city == null || city.trim().isEmpty) return;
-          setState(() => _selectedCity = city);
+          setState(() {
+            _selectedCity = city;
+            // Hatırlanan şehirle otomatik arama başlıyor — bölüm zaten
+            // anlamlı içerik göstereceğinden kapalı BAŞLAMAMALI.
+            _nearbyExpanded = true;
+          });
           _search();
         })
         .catchError((Object _) {
@@ -220,6 +239,9 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           children: [
+            // Bölüm 1 (BİRİNCİL, her zaman açık) — markanın DOĞRULANMIŞ
+            // resmî kanalları: destek hattı + WhatsApp + resmî yetkili
+            // servis sayfası bağlantısı BİR ARADA.
             Text(
               l10n.serviceDirectoryOfficialSupportLabel,
               style: _sectionLabelStyle(colors),
@@ -231,76 +253,123 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
               match: match,
               onLaunch: _launch,
             ),
-            const SizedBox(height: 20),
-            Text(
-              l10n.serviceDirectoryNearbyLabel,
-              style: _sectionLabelStyle(colors),
-            ),
-            const SizedBox(height: 10),
-            _CityPickerField(
-              colors: colors,
-              city: _selectedCity,
-              onTap: _pickCity,
-            ),
             const SizedBox(height: 12),
-            // ZORUNLU uyarı şeridi — sonuç listesinin/boş durumun HER ZAMAN
-            // üstünde, koşulsuz.
-            _WarningBanner(
-              colors: colors,
-              text: l10n.serviceDirectoryDisclaimerBanner,
-            ),
-            const SizedBox(height: 12),
-            if (_selectedCity == null)
-              Text(
-                l10n.serviceDirectoryEmptyCityPrompt,
-                style: TextStyle(color: colors.sectionLabel),
-              )
-            else if (_searching)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_searchError != null)
-              _ErrorCard(
-                colors: colors,
-                message: _searchError!,
-                onRetry: _search,
-              )
-            else if (_result != null) ...[
-              if (_result!.results.isEmpty)
-                Text(
-                  l10n.serviceDirectoryNoResults,
-                  style: TextStyle(color: colors.sectionLabel),
-                )
-              else
-                for (final r in _result!.results)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _ResultCard(
-                      colors: colors,
-                      result: r,
-                      onLaunch: _launch,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.verified_outlined, size: 15, color: colors.brandInk),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.serviceDirectoryVerifyHereLabel,
+                    style: TextStyle(
+                      color: colors.brandInk,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12.5,
                     ),
                   ),
-              if (_result!.attribution.isNotEmpty) ...[
-                const SizedBox(height: 4),
-                Text(
-                  _result!.attribution,
-                  style: TextStyle(fontSize: 10.5, color: colors.sectionLabel),
                 ),
               ],
-            ],
-            const SizedBox(height: 20),
-            Text(
-              l10n.serviceDirectoryOfficialLinkSectionLabel,
-              style: _sectionLabelStyle(colors),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             _OfficialLinkRow(
               colors: colors,
               label: officialLabel,
               onTap: () => _launch(officialUri),
             ),
+            const SizedBox(height: 20),
+            // Bölüm 2 (İKİNCİL, varsayılan KAPALI) — arama motoru sonucu.
+            // Başlıkta "yetkili" GEÇMEZ; kullanıcı bilerek açar (bkz. sınıf
+            // dokümanındaki gerekçe).
+            InkWell(
+              key: const Key('serviceDirectoryNearbyToggle'),
+              onTap: () => setState(() => _nearbyExpanded = !_nearbyExpanded),
+              borderRadius: BorderRadius.circular(8),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        l10n.serviceDirectoryNearbyLabel,
+                        style: _sectionLabelStyle(colors),
+                      ),
+                    ),
+                    Icon(
+                      _nearbyExpanded ? Icons.expand_less : Icons.expand_more,
+                      color: colors.sectionLabel,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (!_nearbyExpanded)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  l10n.serviceDirectoryNearbyExpandHint,
+                  style: TextStyle(color: colors.sectionLabel, fontSize: 12.5),
+                ),
+              )
+            else ...[
+              const SizedBox(height: 10),
+              _CityPickerField(
+                colors: colors,
+                city: _selectedCity,
+                onTap: _pickCity,
+              ),
+              const SizedBox(height: 12),
+              // ZORUNLU uyarı şeridi — bölüm açılınca sonuç listesinin/boş
+              // durumun HER ZAMAN üstünde, koşulsuz.
+              _WarningBanner(
+                colors: colors,
+                text: l10n.serviceDirectoryDisclaimerBanner,
+              ),
+              const SizedBox(height: 12),
+              if (_selectedCity == null)
+                Text(
+                  l10n.serviceDirectoryEmptyCityPrompt,
+                  style: TextStyle(color: colors.sectionLabel),
+                )
+              else if (_searching)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_searchError != null)
+                _ErrorCard(
+                  colors: colors,
+                  message: _searchError!,
+                  onRetry: _search,
+                )
+              else if (_result != null) ...[
+                if (_result!.results.isEmpty)
+                  Text(
+                    l10n.serviceDirectoryNoResults,
+                    style: TextStyle(color: colors.sectionLabel),
+                  )
+                else
+                  for (final r in _result!.results)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _ResultCard(
+                        colors: colors,
+                        result: r,
+                        onLaunch: _launch,
+                      ),
+                    ),
+                if (_result!.attribution.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    _result!.attribution,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      color: colors.sectionLabel,
+                    ),
+                  ),
+                ],
+              ],
+            ],
           ],
         ),
       ),
@@ -578,7 +647,10 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
 }
 
 /// Sonuç listesinin/boş durumun HER ZAMAN üstünde duran zorunlu uyarı
-/// şeridi — bu sonuçların Mühür tarafından doğrulanmadığını belirtir.
+/// şeridi — bu sonuçların Mühür tarafından doğrulanmadığını, yetkisiz
+/// serviste onarımın garantiyi düşürebileceğini belirtir. Göz ardı
+/// EDİLEMESİN diye ikon + kalın metin + iki kat kalın çerçeveyle vurgulanır
+/// (bkz. kullanıcı şikâyeti: arama sonuçlarının "yetkili" sanılması).
 class _WarningBanner extends StatelessWidget {
   final MuhurColors colors;
   final String text;
@@ -594,17 +666,25 @@ class _WarningBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.warningBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.warningBorder),
+        border: Border.all(color: colors.warningBorder, width: 1.5),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, size: 18, color: colors.warningText),
+          Icon(
+            Icons.warning_amber_rounded,
+            size: 20,
+            color: colors.warningText,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               text,
-              style: TextStyle(color: colors.warningText, fontSize: 12.5),
+              style: TextStyle(
+                color: colors.warningText,
+                fontSize: 12.5,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
         ],

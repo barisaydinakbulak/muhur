@@ -862,7 +862,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get serviceDirectoryOfficialSupportLabel => 'OFFICIAL BRAND SUPPORT';
+  String get serviceDirectoryOfficialSupportLabel =>
+      'OFFICIAL BRAND SUPPORT CHANNELS';
 
   @override
   String get serviceDirectoryNoSupportLine =>
@@ -875,7 +876,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceDirectoryWhatsappButton => 'WhatsApp';
 
   @override
-  String get serviceDirectoryNearbyLabel => 'NEARBY SERVICES';
+  String get serviceDirectoryVerifyHereLabel =>
+      'Verify your authorized service here';
+
+  @override
+  String get serviceDirectoryNearbyLabel => 'NEARBY SERVICES (SEARCH RESULTS)';
+
+  @override
+  String get serviceDirectoryNearbyExpandHint => 'Tap to view the list.';
 
   @override
   String get serviceDirectoryCityFieldPlaceholder => 'Select a city';
@@ -910,10 +918,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get serviceDirectoryNetworkError =>
       'Couldn\'t load nearby services. Check your connection and try again.';
-
-  @override
-  String get serviceDirectoryOfficialLinkSectionLabel =>
-      'BRAND\'S OFFICIAL LIST';
 
   @override
   String get thhCreatePetitionButton => 'Create THH petition draft';

@@ -860,7 +860,8 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get serviceDirectoryOfficialSupportLabel => 'MARKA RESMİ DESTEĞİ';
+  String get serviceDirectoryOfficialSupportLabel =>
+      'MARKANIN RESMİ DESTEK KANALLARI';
 
   @override
   String get serviceDirectoryNoSupportLine =>
@@ -873,7 +874,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get serviceDirectoryWhatsappButton => 'WhatsApp';
 
   @override
-  String get serviceDirectoryNearbyLabel => 'YAKINDAKİ SERVİSLER';
+  String get serviceDirectoryVerifyHereLabel =>
+      'Yetkili servisini buradan doğrula';
+
+  @override
+  String get serviceDirectoryNearbyLabel =>
+      'YAKINDAKİ SERVİSLER (ARAMA SONUCU)';
+
+  @override
+  String get serviceDirectoryNearbyExpandHint => 'Listeyi görmek için dokunun.';
 
   @override
   String get serviceDirectoryCityFieldPlaceholder => 'Şehir seçin';
@@ -909,10 +918,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get serviceDirectoryNetworkError =>
       'Yakındaki servisler getirilemedi. Bağlantınızı kontrol edip tekrar deneyin.';
-
-  @override
-  String get serviceDirectoryOfficialLinkSectionLabel =>
-      'MARKANIN RESMİ LİSTESİ';
 
   @override
   String get thhCreatePetitionButton => 'THH dilekçe taslağı oluştur';

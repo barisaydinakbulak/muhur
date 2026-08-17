@@ -297,11 +297,13 @@
 
   "serviceDirectoryTitle": "{brand} Yetkili Servis",
   "@serviceDirectoryTitle": {"placeholders": {"brand": {"type": "String"}}},
-  "serviceDirectoryOfficialSupportLabel": "MARKA RESMİ DESTEĞİ",
+  "serviceDirectoryOfficialSupportLabel": "MARKANIN RESMİ DESTEK KANALLARI",
   "serviceDirectoryNoSupportLine": "Bu marka için kayıtlı destek hattı yok.",
   "serviceDirectoryCallButton": "Ara",
   "serviceDirectoryWhatsappButton": "WhatsApp",
-  "serviceDirectoryNearbyLabel": "YAKINDAKİ SERVİSLER",
+  "serviceDirectoryVerifyHereLabel": "Yetkili servisini buradan doğrula",
+  "serviceDirectoryNearbyLabel": "YAKINDAKİ SERVİSLER (ARAMA SONUCU)",
+  "serviceDirectoryNearbyExpandHint": "Listeyi görmek için dokunun.",
   "serviceDirectoryCityFieldPlaceholder": "Şehir seçin",
   "serviceDirectoryCityPickerTitle": "Şehir seç",
   "serviceDirectorySearchCityHint": "Şehir ara",
@@ -312,7 +314,6 @@
   "serviceDirectoryQuotaExceeded": "Servis sorgusu kotası bugünlük doldu. Lütfen daha sonra tekrar deneyin.",
   "serviceDirectoryConfigError": "Bu arama şu anda bir yapılandırma sorunu nedeniyle kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
   "serviceDirectoryNetworkError": "Yakındaki servisler getirilemedi. Bağlantınızı kontrol edip tekrar deneyin.",
-  "serviceDirectoryOfficialLinkSectionLabel": "MARKANIN RESMİ LİSTESİ",
 
   "thhCreatePetitionButton": "THH dilekçe taslağı oluştur",
   "thhScreenTitle": "THH Dilekçe Taslağı",

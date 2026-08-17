@@ -92,3 +92,23 @@ Category categoryByKey(String key) {
     orElse: () => defaultCategories.last,
   );
 }
+
+/// "Yetkili servis" kavramının anlamlı olduğu — yani markanın resmî bir
+/// bakım/onarım ağı bulundurduğu — dayanıklı mal kategorileri. Giyim,
+/// mücevher, oyuncak, mobilya, spor ve "diğer" gibi kategorilerde ürün
+/// ya sarf malzemesidir ya da tipik olarak markaya bağlı bir yetkili
+/// servis ağı yoktur (ör. "Domestos Çamaşır Suyu" için "yetkili servis"
+/// göstermek anlamsızdır) — bu kategorilerde servis satırı GİZLENİR.
+const Set<String> categoriesWithAuthorizedService = {
+  'electronics',
+  'appliance',
+  'tools',
+  'auto',
+  'garden',
+};
+
+/// [categoryId] için "yetkili servis" satırı gösterilmeli mi? Yalnız
+/// [categoriesWithAuthorizedService] içindeki dayanıklı mal kategorilerinde
+/// `true` döner.
+bool categoryHasAuthorizedService(String categoryId) =>
+    categoriesWithAuthorizedService.contains(categoryId);

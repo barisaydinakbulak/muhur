@@ -55,14 +55,18 @@ class _FakeRepository implements ProductRepository {
   Future<void> updateProduct(Product product) async {}
 }
 
-Product _product({String? brand = 'LG'}) {
+Product _product({
+  String? brand = 'LG',
+  String categoryId = 'appliance',
+  String name = 'Buzdolabı',
+}) {
   final now = DateTime.now();
   return Product(
     id: 'p1',
-    name: 'Buzdolabı',
+    name: name,
     brand: brand,
     store: 'Vatan',
-    categoryId: 'appliance',
+    categoryId: categoryId,
     purchaseDate: now,
     amountValue: 25000,
     warrantyMonths: 24,
@@ -214,4 +218,51 @@ void main() {
       expect(find.text('Bosch yetkili servis sayfası'), findsOneWidget);
     },
   );
+
+  group('Kategori süzgeci — servis satırı yalnız dayanıklı malda görünür', () {
+    testWidgets(
+      'KRİTİK: "other" kategorili sarf malzemesinde (ör. Domestos Çamaşır '
+      'Suyu) marka dolu olsa bile servis satırı GÖRÜNMEZ',
+      (tester) async {
+        await _pumpScreen(
+          tester,
+          product: _product(
+            brand: 'Domestos',
+            categoryId: 'other',
+            name: 'Domestos Çamaşır Suyu',
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('YETKİLİ SERVİS'), findsNothing);
+        expect(find.textContaining('yetkili servis'), findsNothing);
+      },
+    );
+
+    testWidgets('"clothing" kategorili üründe de servis satırı GÖRÜNMEZ', (
+      tester,
+    ) async {
+      await _pumpScreen(
+        tester,
+        product: _product(brand: 'Nike', categoryId: 'clothing'),
+      );
+      await tester.pump();
+
+      expect(find.text('YETKİLİ SERVİS'), findsNothing);
+    });
+
+    testWidgets(
+      '"electronics" kategorili dayanıklı malda servis satırı GÖRÜNÜR',
+      (tester) async {
+        await _pumpScreen(
+          tester,
+          product: _product(brand: 'LG', categoryId: 'electronics'),
+        );
+        await tester.pump();
+
+        expect(find.text('YETKİLİ SERVİS'), findsOneWidget);
+        expect(find.text('LG yetkili servis sayfası'), findsOneWidget);
+      },
+    );
+  });
 }

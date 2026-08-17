@@ -1457,7 +1457,7 @@ abstract class AppLocalizations {
   /// No description provided for @serviceDirectoryOfficialSupportLabel.
   ///
   /// In tr, this message translates to:
-  /// **'MARKA RESMİ DESTEĞİ'**
+  /// **'MARKANIN RESMİ DESTEK KANALLARI'**
   String get serviceDirectoryOfficialSupportLabel;
 
   /// No description provided for @serviceDirectoryNoSupportLine.
@@ -1478,11 +1478,23 @@ abstract class AppLocalizations {
   /// **'WhatsApp'**
   String get serviceDirectoryWhatsappButton;
 
+  /// No description provided for @serviceDirectoryVerifyHereLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yetkili servisini buradan doğrula'**
+  String get serviceDirectoryVerifyHereLabel;
+
   /// No description provided for @serviceDirectoryNearbyLabel.
   ///
   /// In tr, this message translates to:
-  /// **'YAKINDAKİ SERVİSLER'**
+  /// **'YAKINDAKİ SERVİSLER (ARAMA SONUCU)'**
   String get serviceDirectoryNearbyLabel;
+
+  /// No description provided for @serviceDirectoryNearbyExpandHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Listeyi görmek için dokunun.'**
+  String get serviceDirectoryNearbyExpandHint;
 
   /// No description provided for @serviceDirectoryCityFieldPlaceholder.
   ///
@@ -1543,12 +1555,6 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Yakındaki servisler getirilemedi. Bağlantınızı kontrol edip tekrar deneyin.'**
   String get serviceDirectoryNetworkError;
-
-  /// No description provided for @serviceDirectoryOfficialLinkSectionLabel.
-  ///
-  /// In tr, this message translates to:
-  /// **'MARKANIN RESMİ LİSTESİ'**
-  String get serviceDirectoryOfficialLinkSectionLabel;
 
   /// No description provided for @thhCreatePetitionButton.
   ///
