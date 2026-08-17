@@ -1,4 +1,41 @@
-# Mühür — Durum (17 Ağustos 2026 — KAPALI TEST HAZIRLIĞI devri)
+# Mühür — Durum (18 Ağustos 2026)
+
+## 📋 ONAYLI YOL HARİTASI (kullanıcı 18 Ağu'da sıraladı)
+
+### P0 — bozuk, önce bunlar
+1. **Pro çıkmazı**: ücretsiz limit 15, kullanıcının kasasında 18 ürün var ve Pro SATIN ALINAMIYOR
+   (RevenueCat bağlı değil) → ürün eklemek tamamen kilitli, çıkışı yok. Testçilerde de aynı duvar
+   olacak. Abonelik canlı olana kadar limiti yükselt (ör. 50) YA DA paywall'a "şimdilik devam et".
+   (Davranış bilinçliydi: `home_screen.dart` `_ensureCanAddProduct` → `showProScreen(trigger:'limit')`.)
+2. **Yaklaşan garanti kartları tıklanamıyor** — `_WarrantyRingCard`'da dokunma davranışı YOK,
+   detay ekranı açılmalı.
+
+### P1 — küçük ve hızlı
+3. **Tema seçimi**: Sistem (varsayılan) / Açık / Koyu, profilde, cihazda saklanır.
+4. **Bakım yapıldı tarihi elle girilebilsin** (şu an yalnız "bugün").
+5. **İstanbul Anadolu/Avrupa ayrımı** — ilçe listesi yakaya göre gruplansın.
+
+### P2 — konum (SUNUCU TARAFI BİTTİ)
+6. Arayüz: ilçe seçimi + "Konumuma göre sırala" + satırlarda mesafe. İzin YALNIZ o düğmeye
+   basınca istenir; izin yoksa seçilen ilçenin merkezi referans (koordinatlar veride hazır).
+7. **ZORUNLU**: konum topladığımız için Play veri güvenliği beyanı (`legal/veri-guvenligi-formu.md`)
+   ve gizlilik politikası (`legal/` + `hosting/`, yeniden yayınla) güncellenmeli. Yanlış beyan
+   uygulamanın kaldırılma sebebidir. Kullanıcı gizlilik duruşu değişikliğini onayladı (18 Ağu).
+
+### P3 — bakım ekosistemi (asıl büyüme işi)
+8. **Ürüne çoklu adlandırılmış hatırlatıcı**: bugün ürün başına TEK aralık var; araba için
+   "Muayene · 2 yıl", "Kasko · 1 yıl", "Bakım · 1 yıl" ayrı ayrı gerekiyor.
+9. **Ev eşyası bakım kataloğu + otomatik öneri**: kombi yıllık, klima yıllık, su arıtma filtresi
+   6 ay, davlumbaz filtresi 6 ay, çamaşır/bulaşık kireç yıllık, yangın tüpü yıllık, araç muayene
+   2 yıl. Ürün eklenirken kategoriden tanıyıp "bakım hatırlatıcısı kuralım mı?" diye sorsun.
+
+### Claude'un önerdikleri (kullanıcı onayı bekliyor)
+- Kasada **arama/filtre** (limit 50'ye çıkarsa zorunlu)
+- Kasayı **dışa aktarma** (PDF/CSV) — yedek + gerçek bir Pro satış argümanı
+- Bakım bildiriminden **tek dokunuşla "yapıldı"** işaretleme
+- **Ana ekran widget'ı** — en yakın biten garanti
+
+## Eski devir notu (17 Ağustos 2026 — KAPALI TEST HAZIRLIĞI)
 
 ## ✅ ÇÖZÜLDÜ (17 Ağu 10:15) — Play sürümünde Google girişi
 Belirti: mağazadan inen sürümde hesap seçiliyor, sonra sessizce boş dönüyordu (hata YOK).
