@@ -22,13 +22,20 @@ Yol boyu çözülen iki tuzak (tekrarlarsa):
   `tools:node="remove"` ile kaldırıldı (Play Fotoğraf/Video İzinleri Politikası hatası veriyordu)
 - `com.google.android.gms.permission.AD_ID` Analytics'ten geliyor → forma "Evet, yalnız Analiz" beyanı
 
-## ⚡ GECE PROGRAMI (17 Ağu, kullanıcı uyurken — sırayla, ajanlarla)
-1. **Uygulama içi hesap silme** (ACİL: bu gece Google'a "var" diye beyan edildi, kodda yoktu)
-2. **İkinci el Doğrulama Kartı** (fatura + kalan garanti → paylaşılabilir PDF; viral aday)
-3. **Yetkili servis rehberi + aksiyonlu bildirimler** (marka tablosuna servis linki; 60/30 gün
-   bildirimine eylem önerisi)
-4. **THH dilekçe taslağı** (AI ile Tüketici Hakem Heyeti başvuru metni)
-5. Sonunda testci (bağımsız doğrulama) + denetci (özellikle hesap silme yetki incelemesi)
+## ⚡ GECE PROGRAMI (17 Ağu, kullanıcı uyurken)
+1. ✅ **Uygulama içi hesap silme** — `deleteAccount` fonksiyonu (Storage→Firestore recursive→kök
+   feedback→Auth) + profil ekranında iki aşamalı onay ("SİL" yazdırma). uid yalnız `request.auth`'tan;
+   `request.data` hiç okunmuyor. Alias token'ı kullanıcı belgesinin içinde olduğu için ayrı silme
+   gerekmiyor (doğrulandı). **DEPLOY BEKLİYOR:** `firebase deploy --only functions:deleteAccount`
+2. ✅ **Aksiyonlu bildirimler** — 60/30/7 için ayrı metinler (60: garanti sürerken ücretsiz onarım
+   hakkı, 30: yetkili servise başvur, 7: son hafta). Bildirime tıklayınca ürün detayı zaten açılıyor.
+3. ✅ **Yetkili servis verisi** — `assets/data/service_links.json`, 17 marka doğrulanmış.
+   EKSİK: Arçelik, Beko, Philips, Xiaomi, Grundig, Profilo, Fakir, Lenovo, HP, Sony, Tchibo, Electrolux,
+   Acer bot korumasına takıldı — uydurulmadı. Bilinmeyen markada arayüz web aramasına düşecek;
+   kullanıcı isterse bu linkleri kendi tarayıcısından 2 dakikada ekler.
+4. 🔄 **İkinci el Doğrulama Kartı** (çalışıyor) · 🔄 **THH dilekçesi sunucu tarafı** (çalışıyor;
+   kimlik verisi — ad/TCKN/adres — sunucuya ve AI'a ASLA gitmiyor, metinde yer tutucu bırakılıyor)
+5. Kalan: THH arayüzü · periyodik bakım hatırlatıcıları · testci + denetci geçişi
 Kural: hiçbiri deploy EDİLMEZ, push EDİLMEZ — sabah kullanıcıyla birlikte.
 
 ## Kapalı test artıkları (görev #16) — kalanlar
