@@ -878,6 +878,14 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yetkili servisini buradan doğrula';
 
   @override
+  String serviceDirectoryFinderActionLabel(String brand, String city) {
+    return '$brand yetkili servisleri — $city';
+  }
+
+  @override
+  String get serviceDirectoryFinderPickCityLabel => 'Şehir seç';
+
+  @override
   String get serviceDirectoryNearbyLabel =>
       'YAKINDAKİ SERVİSLER (ARAMA SONUCU)';
 

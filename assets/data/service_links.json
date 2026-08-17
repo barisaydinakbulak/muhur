@@ -51,21 +51,29 @@
     "phoneVerifiedAt": "2026-08-17",
     "phoneSource": "https://www.vestel.com.tr/iletisim",
     "whatsappSource": "https://www.vestel.com.tr/",
-    "verifiedAt": "2026-08-17"
+    "verifiedAt": "2026-08-17",
+    "serviceFinderTemplate": "https://www.vestel.com.tr/content/{sehir}-servisleri",
+    "sehirBicimi": "slug",
+    "serviceFinderVerifiedAt": "2026-08-18"
   },
   {
     "brand": "Bosch",
     "brandNormalized": "bosch",
-    "serviceUrl": "https://www.bosch-homecomfort.com/tr/tr/residential/servis-hizmetleri/yetkili-servislerimiz/",
-    "phone": "444 2474",
-    "verifiedAt": "2026-08-17"
+    "serviceUrl": "https://www.bosch-home.com.tr/musteri-hizmetleri",
+    "phone": "444 6 333",
+    "verifiedAt": "2026-08-18",
+    "phoneSource": "https://www.bosch-home.com.tr/musteri-hizmetleri",
+    "phoneVerifiedAt": "2026-08-18"
   },
   {
     "brand": "Siemens",
     "brandNormalized": "siemens",
     "serviceUrl": "https://yetkiliservis.siemens-home.bsh-group.com/",
     "phone": "444 66 88",
-    "verifiedAt": "2026-08-17"
+    "verifiedAt": "2026-08-17",
+    "serviceFinderTemplate": "https://yetkiliservis.siemens-home.bsh-group.com/{sehir}",
+    "sehirBicimi": "slug",
+    "serviceFinderVerifiedAt": "2026-08-18"
   },
   {
     "brand": "Casper",
@@ -81,7 +89,10 @@
     "brandNormalized": "regal",
     "serviceUrl": "https://www.regal-tr.com/content/servisler",
     "phone": "444 4863",
-    "verifiedAt": "2026-08-17"
+    "verifiedAt": "2026-08-17",
+    "serviceFinderTemplate": "https://www.regal-tr.com/content/{sehir}-servisleri",
+    "sehirBicimi": "slug",
+    "serviceFinderVerifiedAt": "2026-08-18"
   },
   {
     "brand": "Arzum",
@@ -152,7 +163,10 @@
     "whatsappVerifiedAt": "2026-08-17",
     "whatsappSource": "kullanici wa.me isletme profilinden dogruladi",
     "verifiedAt": "2026-08-17",
-    "whatsappVerified": true
+    "whatsappVerified": true,
+    "serviceFinderTemplate": "https://www.arcelik.com.tr/{sehir}-yetkili-servis",
+    "sehirBicimi": "slug",
+    "serviceFinderVerifiedAt": "2026-08-18"
   },
   {
     "brand": "Beko",
@@ -165,7 +179,10 @@
     "whatsappVerifiedAt": "2026-08-17",
     "whatsappSource": "Arcelik ile ortak hat — kullanici onayladi",
     "verifiedAt": "2026-08-17",
-    "whatsappVerified": true
+    "whatsappVerified": true,
+    "serviceFinderTemplate": "https://www.beko.com.tr/{sehir}-yetkili-servis",
+    "sehirBicimi": "slug",
+    "serviceFinderVerifiedAt": "2026-08-18"
   },
   {
     "brand": "Grundig",
@@ -174,7 +191,10 @@
     "phone": "444 0 888",
     "phoneVerifiedAt": "2026-08-17",
     "phoneSource": "https://www.grundig.com.tr/iletisim",
-    "verifiedAt": "2026-08-17"
+    "verifiedAt": "2026-08-17",
+    "serviceFinderTemplate": "https://www.grundig.com.tr/{sehir}-yetkili-servis",
+    "sehirBicimi": "slug",
+    "serviceFinderVerifiedAt": "2026-08-18"
   },
   {
     "brand": "Philips",
@@ -197,9 +217,12 @@
   {
     "brand": "Profilo",
     "brandNormalized": "profilo",
-    "serviceUrl": "https://www.profilo.com.tr/",
+    "serviceUrl": "https://www.profilo-yetkiliservisi.com/",
     "phone": "",
-    "verifiedAt": "2026-08-17"
+    "verifiedAt": "2026-08-18",
+    "serviceFinderTemplate": "https://www.profilo-yetkiliservisi.com/{sehir}",
+    "sehirBicimi": "slug",
+    "serviceFinderVerifiedAt": "2026-08-18"
   },
   {
     "brand": "Baymak",

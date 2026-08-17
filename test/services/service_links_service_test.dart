@@ -102,6 +102,57 @@ void main() {
     });
   });
 
+  group('serviceFinderTemplate / sehirBicimi (opsiyonel alanlar)', () {
+    test(
+      'kalıbı OLAN gerçek kayıtlarda alanlar doğru okunur (ör. Arçelik)',
+      () {
+        final match = ServiceLinksService.instance.lookup('Arçelik');
+        expect(match, isNotNull);
+        expect(
+          match!.serviceFinderTemplate,
+          'https://www.arcelik.com.tr/{sehir}-yetkili-servis',
+        );
+        expect(match.sehirBicimi, 'slug');
+      },
+    );
+
+    test(
+      'kalıbı OLMAYAN kayıtlarda her iki alan da null döner (ör. Samsung)',
+      () {
+        final match = ServiceLinksService.instance.lookup('Samsung');
+        expect(match, isNotNull);
+        expect(match!.serviceFinderTemplate, isNull);
+        expect(match.sehirBicimi, isNull);
+      },
+    );
+
+    test('ServiceLinkEntry.fromMap alanlar eksikken null\'a düşer', () {
+      final entry = ServiceLinkEntry.fromMap(const {
+        'brand': 'TestMarka',
+        'brandNormalized': 'testmarka',
+        'serviceUrl': 'https://example.com/servis',
+        'phone': '0000',
+        'verifiedAt': '2026-01-01',
+      });
+      expect(entry.serviceFinderTemplate, isNull);
+      expect(entry.sehirBicimi, isNull);
+    });
+
+    test('ServiceLinkEntry.fromMap alanlar doluyken doğru ayrıştırır', () {
+      final entry = ServiceLinkEntry.fromMap(const {
+        'brand': 'TestMarka',
+        'brandNormalized': 'testmarka',
+        'serviceUrl': 'https://example.com/servis',
+        'phone': '0000',
+        'verifiedAt': '2026-01-01',
+        'serviceFinderTemplate': 'https://example.com/{sehir}-servis',
+        'sehirBicimi': 'slug',
+      });
+      expect(entry.serviceFinderTemplate, 'https://example.com/{sehir}-servis');
+      expect(entry.sehirBicimi, 'slug');
+    });
+  });
+
   group('ServiceLinksService.loadFromEntries', () {
     test('enjekte edilen kayıtlarla lookup çalışır', () {
       ServiceLinksService.instance.loadFromEntries(const [

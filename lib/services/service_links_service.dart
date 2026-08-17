@@ -28,6 +28,18 @@ class ServiceLinkEntry {
   /// düğmesi GÖSTERİLMEZ (yanlış numaraya yönlendirme riski).
   final bool whatsappVerified;
 
+  /// Markanın resmî "şehre göre yetkili servis" sorgulama sayfası — `{sehir}`
+  /// yer tutucusu barındırır (ör. `https://www.arcelik.com.tr/{sehir}-yetkili-servis`).
+  /// Kayıtta yoksa `null` — bugün yalnız kalıbı doğrulanmış 7 markada dolu
+  /// (bkz. `assets/data/service_links.json`), diğerlerinde
+  /// [ServiceDirectoryScreen] genel [serviceUrl] bağlantısına düşer.
+  final String? serviceFinderTemplate;
+
+  /// [serviceFinderTemplate]'teki `{sehir}` yer tutucusunun beklediği biçim.
+  /// Bugün doğrulanmış tüm kayıtlarda `"slug"` (aksansız, boşluksuz, küçük
+  /// harf) — ileride farklı bir biçim eklenirse ayırt etmek için tutulur.
+  final String? sehirBicimi;
+
   const ServiceLinkEntry({
     required this.brand,
     required this.brandNormalized,
@@ -36,6 +48,8 @@ class ServiceLinkEntry {
     required this.verifiedAt,
     this.whatsapp,
     this.whatsappVerified = false,
+    this.serviceFinderTemplate,
+    this.sehirBicimi,
   });
 
   factory ServiceLinkEntry.fromMap(Map<String, dynamic> map) {
@@ -47,6 +61,8 @@ class ServiceLinkEntry {
       verifiedAt: map['verifiedAt'] as String,
       whatsapp: map['whatsapp'] as String?,
       whatsappVerified: map['whatsappVerified'] as bool? ?? false,
+      serviceFinderTemplate: map['serviceFinderTemplate'] as String?,
+      sehirBicimi: map['sehirBicimi'] as String?,
     );
   }
 }

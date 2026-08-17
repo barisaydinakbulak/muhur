@@ -880,6 +880,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Verify your authorized service here';
 
   @override
+  String serviceDirectoryFinderActionLabel(String brand, String city) {
+    return '$brand authorized services — $city';
+  }
+
+  @override
+  String get serviceDirectoryFinderPickCityLabel => 'Select a city';
+
+  @override
   String get serviceDirectoryNearbyLabel => 'NEARBY SERVICES (SEARCH RESULTS)';
 
   @override

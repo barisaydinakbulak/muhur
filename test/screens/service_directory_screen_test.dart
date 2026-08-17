@@ -699,6 +699,119 @@ void main() {
     });
   });
 
+  group('Bölüm 1 — yetkili servis bulucu eylemi (serviceFinderTemplate)', () {
+    setUp(() {
+      // setUp() (dosyanın en üstü) LG/Dyson/Bosch'u YÜKLER; bu iç setUp
+      // İkincisi çalışıp listeyi Arçelik'e (kalıplı) DEĞİŞTİRİR — testWidgets
+      // her ikisini de sırayla (dıştan içe) çalıştırır.
+      ServiceLinksService.instance.loadFromEntries(const [
+        ServiceLinkEntry(
+          brand: 'Arçelik',
+          brandNormalized: 'arcelik',
+          serviceUrl: 'https://www.arcelik.com.tr/tr/iletisim',
+          phone: '0850 210 0888',
+          verifiedAt: '2026-08-17',
+          serviceFinderTemplate:
+              'https://www.arcelik.com.tr/{sehir}-yetkili-servis',
+          sehirBicimi: 'slug',
+        ),
+      ]);
+    });
+
+    testWidgets(
+      'Şehir henüz seçilmediğinde birincil eylem yerine "Şehir seç" yönlendirmesi görünür',
+      (tester) async {
+        await _pumpScreen(tester, brand: 'Arçelik');
+        await tester.pump();
+
+        expect(
+          find.byKey(const Key('serviceDirectoryFinderPickCityButton')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('serviceDirectoryFinderButton')),
+          findsNothing,
+        );
+        expect(find.text('Şehir seç'), findsWidgets);
+      },
+    );
+
+    testWidgets(
+      'Şehir seçiliyken (Arçelik/İstanbul) doğru tam adresle harici tarayıcı açılır',
+      (tester) async {
+        Uri? opened;
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(
+          tester,
+          brand: 'Arçelik',
+          nearbyServicesService: service,
+          openExternalLink: (uri) async {
+            opened = uri;
+            return true;
+          },
+        );
+        await tester.pump();
+
+        // "Şehir seç" yönlendirmesi -> mevcut şehir seçiciyi açar.
+        await tester.tap(
+          find.byKey(const Key('serviceDirectoryFinderPickCityButton')),
+        );
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'İstanbul');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('cityOption_İstanbul')));
+        await tester.pumpAndSettle();
+
+        // Şehir seçilince birincil eylem görünür, doğru etiketi taşır.
+        expect(
+          find.byKey(const Key('serviceDirectoryFinderButton')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('serviceDirectoryFinderPickCityButton')),
+          findsNothing,
+        );
+        expect(
+          find.text('Arçelik yetkili servisleri — İstanbul'),
+          findsOneWidget,
+        );
+
+        await tester.tap(find.byKey(const Key('serviceDirectoryFinderButton')));
+        await tester.pumpAndSettle();
+
+        expect(
+          opened,
+          Uri.parse('https://www.arcelik.com.tr/istanbul-yetkili-servis'),
+        );
+      },
+    );
+  });
+
+  group('Bölüm 1 — kalıbı OLMAYAN markada eski davranış korunur', () {
+    testWidgets(
+      'serviceFinderTemplate yoksa (LG) birincil bulucu eylemi hiç render edilmez, '
+      'genel serviceUrl bağlantısı olduğu gibi kalır',
+      (tester) async {
+        await _pumpScreen(tester, brand: 'LG');
+        await tester.pump();
+
+        expect(
+          find.byKey(const Key('serviceDirectoryFinderButton')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('serviceDirectoryFinderPickCityButton')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('serviceDirectoryOfficialLinkRow')),
+          findsOneWidget,
+        );
+        expect(find.text('LG yetkili servis sayfası'), findsOneWidget);
+      },
+    );
+  });
+
   testWidgets(
     '360dp genişlikte, 1.3x textScaler, koyu temada, uzun marka adı + uzun adresle taşma olmadan render edilir',
     (tester) async {

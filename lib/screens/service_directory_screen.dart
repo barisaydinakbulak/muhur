@@ -8,6 +8,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../services/nearby_services_service.dart';
 import '../services/service_links_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/city_slug.dart';
 
 const String _lastCityPrefKey = 'muhur_service_directory_last_city';
 
@@ -21,6 +22,12 @@ const String _lastCityPrefKey = 'muhur_service_directory_last_city';
 ///    hattı (ARA), şartlı WHATSAPP ve markanın resmî yetkili servis
 ///    sorgulama sayfasına bağlantı. Bu tek bölümün ("MARKANIN RESMİ DESTEK
 ///    KANALLARI") kendisi doğrulanmış kaynaktır, "yetkili" ima etmesi doğru.
+///    Kayıtta `serviceFinderTemplate` VARSA (bugün 7 marka: Arçelik, Beko,
+///    Grundig, Vestel, Regal, Siemens, Profilo) bölümün EN ÖNE ÇIKAN eylemi
+///    olarak "`<Marka>` yetkili servisleri — `<Şehir>`" düğmesi eklenir — Google
+///    araması yetkili olup olmadığını bilmez, markanın kendi şehir bazlı
+///    sorgu sayfası tek güvenilir kaynak. Şehir seçilmemişse düğme yerine
+///    "Şehir seç" yönlendirmesi gösterilir (bkz. [_ServiceFinderAction]).
 /// 2. İKİNCİL, başlığında "yetkili" GEÇMEYEN "YAKINDAKİ SERVİSLER (ARAMA
 ///    SONUCU)" bölümü — Google Places sorgusu (KONUM İZNİ YOK, kullanıcı
 ///    şehri elle seçer) tamircilerin kendini "yetkili" diye tanıtmasından
@@ -196,6 +203,13 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
     _search();
   }
 
+  /// `serviceFinderTemplate`'teki `{sehir}` yer tutucusunu [city]'nin
+  /// slug'ıyla değiştirip tam URL üretir (ör. `Arçelik` + `İstanbul` ->
+  /// `https://www.arcelik.com.tr/istanbul-yetkili-servis`).
+  Uri _serviceFinderUri(String template, String city) {
+    return Uri.parse(template.replaceAll('{sehir}', citySlug(city)));
+  }
+
   Future<void> _launch(Uri uri) async {
     bool success;
     try {
@@ -253,6 +267,25 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
               match: match,
               onLaunch: _launch,
             ),
+            // Kalıbı olan markalarda (bkz. sınıf dokümanı) bölümün EN ÖNE
+            // ÇIKAN eylemi: şehre göre resmî yetkili servis sorgusu. Kalıp
+            // YOKSA hiçbir şey eklenmez — davranış değişmez, aşağıdaki genel
+            // serviceUrl bağlantısı (bkz. _OfficialLinkRow) olduğu gibi kalır.
+            if (match?.serviceFinderTemplate != null) ...[
+              const SizedBox(height: 12),
+              _ServiceFinderAction(
+                colors: colors,
+                brand: match!.brand,
+                city: _selectedCity,
+                onOpenFinder: () => _launch(
+                  _serviceFinderUri(
+                    match.serviceFinderTemplate!,
+                    _selectedCity!,
+                  ),
+                ),
+                onPickCity: _pickCity,
+              ),
+            ],
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -488,6 +521,66 @@ class _OfficialSupportCard extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// Bölüm 1'in EN ÖNE ÇIKAN eylemi — yalnız kayıtta `serviceFinderTemplate`
+/// varsa gösterilir (bkz. sınıf dokümanındaki gerekçe: Google araması bir
+/// dükkânın yetkili olup olmadığını bilmez, markanın kendi şehir bazlı
+/// sorgu sayfası tek güvenilir kaynak).
+///
+/// [city] seçiliyse dolu (FilledButton — sayfadaki en vurgulu buton stili)
+/// "`<Marka>` yetkili servisleri — `<Şehir>`" düğmesi [onOpenFinder]'ı tetikler.
+/// [city] `null`sa yerine "Şehir seç" yönlendirmesi gösterilir ve
+/// [onPickCity] MEVCUT şehir seçici alt sayfayı açar (bkz.
+/// [_ServiceDirectoryScreenState._pickCity]) — burada seçilen şehir Bölüm
+/// 2'nin "yakındaki servisler" aramasıyla da PAYLAŞILIR.
+class _ServiceFinderAction extends StatelessWidget {
+  final MuhurColors colors;
+  final String brand;
+  final String? city;
+  final VoidCallback onOpenFinder;
+  final VoidCallback onPickCity;
+
+  const _ServiceFinderAction({
+    required this.colors,
+    required this.brand,
+    required this.city,
+    required this.onOpenFinder,
+    required this.onPickCity,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final selectedCity = city;
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        key: Key(
+          selectedCity == null
+              ? 'serviceDirectoryFinderPickCityButton'
+              : 'serviceDirectoryFinderButton',
+        ),
+        onPressed: selectedCity == null ? onPickCity : onOpenFinder,
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+          alignment: Alignment.center,
+        ),
+        icon: Icon(
+          selectedCity == null ? Icons.location_city_outlined : Icons.verified,
+          size: 18,
+        ),
+        label: Text(
+          selectedCity == null
+              ? l10n.serviceDirectoryFinderPickCityLabel
+              : l10n.serviceDirectoryFinderActionLabel(brand, selectedCity),
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
     );
   }

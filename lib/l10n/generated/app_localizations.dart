@@ -1484,6 +1484,18 @@ abstract class AppLocalizations {
   /// **'Yetkili servisini buradan doğrula'**
   String get serviceDirectoryVerifyHereLabel;
 
+  /// No description provided for @serviceDirectoryFinderActionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'{brand} yetkili servisleri — {city}'**
+  String serviceDirectoryFinderActionLabel(String brand, String city);
+
+  /// No description provided for @serviceDirectoryFinderPickCityLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şehir seç'**
+  String get serviceDirectoryFinderPickCityLabel;
+
   /// No description provided for @serviceDirectoryNearbyLabel.
   ///
   /// In tr, this message translates to:
