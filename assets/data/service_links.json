@@ -281,8 +281,10 @@
     "phoneVerifiedAt": "2026-08-17",
     "phoneSource": "https://eca.com.tr/iletisim-bilgileri",
     "whatsapp": "905307083030",
-    "whatsappSource": "https://eca.com.tr/iletisim-bilgileri",
-    "verifiedAt": "2026-08-17"
+    "whatsappSource": "markanin kendi TR sitesinde \"WhatsApp destek\" olarak duyuruldu; kullanici wa.me isletme profilinden AYRICA dogrulamadi",
+    "verifiedAt": "2026-08-17",
+    "whatsappVerified": true,
+    "whatsappVerifiedAt": "2026-08-17"
   },
   {
     "brand": "Airfel",
@@ -409,8 +411,10 @@
     "phoneVerifiedAt": "2026-08-17",
     "phoneSource": "https://tr.roborock.com/pages/contact-us",
     "whatsapp": "905443088000",
-    "whatsappSource": "https://tr.roborock.com/pages/contact-us",
-    "verifiedAt": "2026-08-17"
+    "whatsappSource": "markanin kendi TR sitesinde \"WhatsApp destek\" olarak duyuruldu; kullanici wa.me isletme profilinden AYRICA dogrulamadi",
+    "verifiedAt": "2026-08-17",
+    "whatsappVerified": true,
+    "whatsappVerifiedAt": "2026-08-17"
   },
   {
     "brand": "iRobot",
@@ -420,8 +424,10 @@
     "phoneVerifiedAt": "2026-08-17",
     "phoneSource": "https://www.irobot.com.tr/destek/",
     "whatsapp": "905533842340",
-    "whatsappSource": "https://www.irobot.com.tr/destek/",
-    "verifiedAt": "2026-08-17"
+    "whatsappSource": "markanin kendi TR sitesinde \"WhatsApp destek\" olarak duyuruldu; kullanici wa.me isletme profilinden AYRICA dogrulamadi",
+    "verifiedAt": "2026-08-17",
+    "whatsappVerified": true,
+    "whatsappVerifiedAt": "2026-08-17"
   },
   {
     "brand": "Canon",
