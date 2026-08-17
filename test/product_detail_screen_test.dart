@@ -312,6 +312,15 @@ void main() {
   testWidgets('Bildirim toggle\'ları varsayılan olarak açık gösterilir', (
     tester,
   ) async {
+    // "Doğrulama Kartı oluştur" düğmesi eklendiğinden liste uzadı — bildirim
+    // tercihleri artık varsayılan (800x600) test görüntü alanı + önbellek
+    // payının dışında kalabiliyor (bkz. bu dosyadaki diğer testlerin aynı
+    // nedenle kullandığı Size(400, 1400)).
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('tr'),

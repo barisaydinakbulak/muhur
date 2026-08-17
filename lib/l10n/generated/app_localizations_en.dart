@@ -754,4 +754,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String aiFeedbackContextMessage(String model) {
     return 'The AI result was wrong on the Confirm Receipt screen. Model: $model\n\nDetails:\n';
   }
+
+  @override
+  String get verificationCardCreateButton => 'Create Verification Card';
+
+  @override
+  String get verificationCardSheetTitle => 'Verification Card';
+
+  @override
+  String get verificationCardSheetSubtitle =>
+      'Share it in a resale listing — shows the buyer invoice-based info and remaining warranty.';
+
+  @override
+  String get verificationCardShowAmountLabel => 'Show amount';
+
+  @override
+  String get verificationCardShowSerialLabel => 'Show serial number';
+
+  @override
+  String verificationCardGenerateFailed(String error) {
+    return 'Couldn\'t create the card: $error';
+  }
+
+  @override
+  String get verificationCardBrandTag => 'Recorded with Mühür';
+
+  @override
+  String get verificationCardRemainingWarrantyLabel => 'WARRANTY REMAINING';
+
+  @override
+  String get verificationCardWatermark => 'Made with Mühür';
+
+  @override
+  String verificationCardColophon(String date) {
+    return 'This card was generated from the invoice in the user\'s Mühür vault. Created: $date';
+  }
 }

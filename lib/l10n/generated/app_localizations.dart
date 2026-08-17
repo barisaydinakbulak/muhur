@@ -1273,6 +1273,66 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Fatura Onayı ekranında AI sonucu hatalıydı. Model: {model}\n\nDetay:\n'**
   String aiFeedbackContextMessage(String model);
+
+  /// No description provided for @verificationCardCreateButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama Kartı oluştur'**
+  String get verificationCardCreateButton;
+
+  /// No description provided for @verificationCardSheetTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Doğrulama Kartı'**
+  String get verificationCardSheetTitle;
+
+  /// No description provided for @verificationCardSheetSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'İkinci el satışta paylaş — alıcıya faturaya göre bilgi ve kalan garantiyi gösterir.'**
+  String get verificationCardSheetSubtitle;
+
+  /// No description provided for @verificationCardShowAmountLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tutarı göster'**
+  String get verificationCardShowAmountLabel;
+
+  /// No description provided for @verificationCardShowSerialLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seri numarasını göster'**
+  String get verificationCardShowSerialLabel;
+
+  /// No description provided for @verificationCardGenerateFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kart oluşturulamadı: {error}'**
+  String verificationCardGenerateFailed(String error);
+
+  /// No description provided for @verificationCardBrandTag.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mühür ile kayıt altında'**
+  String get verificationCardBrandTag;
+
+  /// No description provided for @verificationCardRemainingWarrantyLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'KALAN GARANTİ'**
+  String get verificationCardRemainingWarrantyLabel;
+
+  /// No description provided for @verificationCardWatermark.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mühür ile oluşturuldu'**
+  String get verificationCardWatermark;
+
+  /// No description provided for @verificationCardColophon.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kart, kullanıcının Mühür kasasındaki faturadan üretilmiştir. Oluşturma: {date}'**
+  String verificationCardColophon(String date);
 }
 
 class _AppLocalizationsDelegate

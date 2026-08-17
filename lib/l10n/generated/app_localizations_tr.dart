@@ -752,4 +752,39 @@ class AppLocalizationsTr extends AppLocalizations {
   String aiFeedbackContextMessage(String model) {
     return 'Fatura Onayı ekranında AI sonucu hatalıydı. Model: $model\n\nDetay:\n';
   }
+
+  @override
+  String get verificationCardCreateButton => 'Doğrulama Kartı oluştur';
+
+  @override
+  String get verificationCardSheetTitle => 'Doğrulama Kartı';
+
+  @override
+  String get verificationCardSheetSubtitle =>
+      'İkinci el satışta paylaş — alıcıya faturaya göre bilgi ve kalan garantiyi gösterir.';
+
+  @override
+  String get verificationCardShowAmountLabel => 'Tutarı göster';
+
+  @override
+  String get verificationCardShowSerialLabel => 'Seri numarasını göster';
+
+  @override
+  String verificationCardGenerateFailed(String error) {
+    return 'Kart oluşturulamadı: $error';
+  }
+
+  @override
+  String get verificationCardBrandTag => 'Mühür ile kayıt altında';
+
+  @override
+  String get verificationCardRemainingWarrantyLabel => 'KALAN GARANTİ';
+
+  @override
+  String get verificationCardWatermark => 'Mühür ile oluşturuldu';
+
+  @override
+  String verificationCardColophon(String date) {
+    return 'Bu kart, kullanıcının Mühür kasasındaki faturadan üretilmiştir. Oluşturma: $date';
+  }
 }

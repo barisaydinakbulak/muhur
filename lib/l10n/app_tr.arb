@@ -255,5 +255,18 @@
   "feedbackSentSnackbar": "Geri bildirimin için teşekkürler",
   "aiResultWrongLink": "Sonuç hatalı mıydı?",
   "aiFeedbackContextMessage": "Fatura Onayı ekranında AI sonucu hatalıydı. Model: {model}\n\nDetay:\n",
-  "@aiFeedbackContextMessage": {"placeholders": {"model": {"type": "String"}}}
+  "@aiFeedbackContextMessage": {"placeholders": {"model": {"type": "String"}}},
+
+  "verificationCardCreateButton": "Doğrulama Kartı oluştur",
+  "verificationCardSheetTitle": "Doğrulama Kartı",
+  "verificationCardSheetSubtitle": "İkinci el satışta paylaş — alıcıya faturaya göre bilgi ve kalan garantiyi gösterir.",
+  "verificationCardShowAmountLabel": "Tutarı göster",
+  "verificationCardShowSerialLabel": "Seri numarasını göster",
+  "verificationCardGenerateFailed": "Kart oluşturulamadı: {error}",
+  "@verificationCardGenerateFailed": {"placeholders": {"error": {"type": "String"}}},
+  "verificationCardBrandTag": "Mühür ile kayıt altında",
+  "verificationCardRemainingWarrantyLabel": "KALAN GARANTİ",
+  "verificationCardWatermark": "Mühür ile oluşturuldu",
+  "verificationCardColophon": "Bu kart, kullanıcının Mühür kasasındaki faturadan üretilmiştir. Oluşturma: {date}",
+  "@verificationCardColophon": {"placeholders": {"date": {"type": "String"}}}
 }

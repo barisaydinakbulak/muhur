@@ -13,12 +13,15 @@ import '../models/product.dart';
 import '../services/analytics_service.dart';
 import '../services/document_picker.dart';
 import '../services/pdf_thumbnail.dart';
+import '../services/plan_service.dart';
 import '../services/receipt_document_service.dart';
 import '../services/receipt_uploader.dart';
+import '../services/verification_card_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/image_compression.dart';
 import '../utils/store_display.dart';
 import '../widgets/document_viewer_screen.dart';
+import '../widgets/verification_card.dart';
 import '../widgets/warranty_ring.dart';
 
 /// Ürün satırına dokununca açılan basit detay ekranı. Kendi [Scaffold]'u
@@ -62,6 +65,11 @@ class ProductDetailScreen extends StatefulWidget {
   /// üzerinden çalışan uygulama tembel oluşturulur.
   final AnalyticsService? analyticsService;
 
+  /// "Doğrulama Kartı oluştur" akışının render+paylaşım mantığı. Testler
+  /// için enjekte edilebilir; verilmezse gerçek RepaintBoundary render'ı ve
+  /// share_plus üzerinden çalışan uygulama tembel oluşturulur.
+  final VerificationCardService? verificationCardService;
+
   const ProductDetailScreen({
     super.key,
     required this.product,
@@ -74,6 +82,7 @@ class ProductDetailScreen extends StatefulWidget {
     this.openFile,
     this.shareFile,
     this.analyticsService,
+    this.verificationCardService,
   });
 
   @override
@@ -103,6 +112,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   late final AnalyticsService _analytics =
       widget.analyticsService ?? AnalyticsService();
+
+  late final VerificationCardService _verificationCardService =
+      widget.verificationCardService ?? VerificationCardService();
 
   static Future<void> _defaultOpenFile(String path) =>
       OpenFilex.open(path).then((_) {});
@@ -293,6 +305,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
+  /// "Doğrulama Kartı oluştur" — gizlilik seçenekleri + canlı önizleme
+  /// içeren bottom sheet'i açar (bkz. [_VerificationCardSheet]).
+  Future<void> _openVerificationCardSheet() {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _VerificationCardSheet(
+        product: _product,
+        planService: PlanService(repository: widget.repository),
+        cardService: _verificationCardService,
+        analytics: _analytics,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
@@ -408,6 +436,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               onShare: _shareDocument,
               attachingDocument: _attachingDocument,
               onAttach: widget.uid == null ? null : _attachDocument,
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _openVerificationCardSheet,
+                icon: const Icon(Icons.verified_outlined, size: 16),
+                label: Text(l10n.verificationCardCreateButton),
+              ),
             ),
             const SizedBox(height: 16),
             _NotificationPrefsCard(
@@ -839,6 +876,191 @@ class _ToggleRow extends StatelessWidget {
         ),
         Switch(value: value, onChanged: onChanged),
       ],
+    );
+  }
+}
+
+/// "Doğrulama Kartı oluştur" ile açılan gizlilik seçenekleri + canlı
+/// önizleme sayfası. Kullanıcı tutar/seri no görünürlüğünü ayarlar; "Paylaş"
+/// dokununca [VerificationCardService] kartı PNG'ye çevirip cihazın
+/// paylaşım sayfasını açar. Pro durumu [PlanService.watchStatus] üzerinden
+/// canlı okunur — Pro henüz canlı değil (herkes ücretsiz) ama kod hazır:
+/// RevenueCat bağlanınca filigran otomatik kalkar.
+class _VerificationCardSheet extends StatefulWidget {
+  final Product product;
+  final PlanService planService;
+  final VerificationCardService cardService;
+  final AnalyticsService analytics;
+
+  const _VerificationCardSheet({
+    required this.product,
+    required this.planService,
+    required this.cardService,
+    required this.analytics,
+  });
+
+  @override
+  State<_VerificationCardSheet> createState() =>
+      _VerificationCardSheetState();
+}
+
+class _VerificationCardSheetState extends State<_VerificationCardSheet> {
+  // Varsayılanlar kullanıcı lehine: tutar açık, seri no kapalı (görev
+  // notundaki GİZLİLİK kararı).
+  bool _showAmount = true;
+  bool _showSerialNumber = false;
+  bool _sharing = false;
+
+  bool get _hasSerial =>
+      widget.product.serialNumber != null &&
+      widget.product.serialNumber!.trim().isNotEmpty;
+
+  Future<void> _share(bool isPro) async {
+    if (_sharing) return;
+    setState(() => _sharing = true);
+    try {
+      await widget.cardService.shareCard(
+        context,
+        card: VerificationCard(
+          product: widget.product,
+          showAmount: _showAmount,
+          showSerialNumber: _showSerialNumber,
+          isPro: isPro,
+          generatedAt: DateTime.now(),
+        ),
+        productId: widget.product.id,
+        shareText: widget.product.name,
+      );
+      if (!mounted) return;
+      unawaited(
+        widget.analytics.verificationCardShared(
+          showAmount: _showAmount,
+          showSerialNumber: _showSerialNumber,
+          isPro: isPro,
+        ),
+      );
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).verificationCardGenerateFailed('$e'),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  // `late final` — YALNIZ BİR KEZ oluşturulur. `build()` içinde
+  // `watchStatus()` çağırmak HER rebuild'de (ör. switch değişince) YENİ bir
+  // Stream nesnesi üretir; StreamBuilder kimliği DEĞİŞEN her stream'e yeniden
+  // abone olur, o da emit edince yeniden rebuild tetikler — kartopu gibi
+  // SONSUZ rebuild döngüsüne girer (repro: `pumpAndSettle timed out`).
+  late final Stream<PlanStatus> _planStatus = widget.planService.watchStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = MuhurColors.of(context);
+
+    return StreamBuilder<PlanStatus>(
+      stream: _planStatus,
+      builder: (context, snapshot) {
+        final isPro = snapshot.data?.isPro ?? false;
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: colors.cardBorder),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                          color: colors.cardBorder,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      l10n.verificationCardSheetTitle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      l10n.verificationCardSheetSubtitle,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: colors.sectionLabel,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Center(
+                      child: VerificationCard(
+                        product: widget.product,
+                        showAmount: _showAmount,
+                        showSerialNumber: _showSerialNumber,
+                        isPro: isPro,
+                        generatedAt: DateTime.now(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _ToggleRow(
+                      label: l10n.verificationCardShowAmountLabel,
+                      value: _showAmount,
+                      onChanged: (v) => setState(() => _showAmount = v),
+                    ),
+                    if (_hasSerial)
+                      _ToggleRow(
+                        label: l10n.verificationCardShowSerialLabel,
+                        value: _showSerialNumber,
+                        onChanged: (v) =>
+                            setState(() => _showSerialNumber = v),
+                      ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton.icon(
+                        onPressed: _sharing ? null : () => _share(isPro),
+                        icon: _sharing
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                ),
+                              )
+                            : const Icon(Icons.share_outlined, size: 18),
+                        label: Text(l10n.shareLabel),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

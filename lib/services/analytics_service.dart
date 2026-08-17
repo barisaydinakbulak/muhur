@@ -72,4 +72,17 @@ class AnalyticsService {
   /// Bildirim izni akışı sonuçlandığında — [granted]: izin verildi mi.
   Future<void> notificationPermission({required bool granted}) =>
       _safeLog('notification_permission', {'granted': granted});
+
+  /// İkinci El Doğrulama Kartı paylaşıldığında — [showAmount]/
+  /// [showSerialNumber]: kullanıcının gizlilik tercihleri, [isPro]:
+  /// filigransız mı gönderildi.
+  Future<void> verificationCardShared({
+    required bool showAmount,
+    required bool showSerialNumber,
+    required bool isPro,
+  }) => _safeLog('verification_card_shared', {
+    'show_amount': showAmount,
+    'show_serial_number': showSerialNumber,
+    'is_pro': isPro,
+  });
 }

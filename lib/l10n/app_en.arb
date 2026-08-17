@@ -255,5 +255,18 @@
   "feedbackSentSnackbar": "Thanks for your feedback",
   "aiResultWrongLink": "Was this result wrong?",
   "aiFeedbackContextMessage": "The AI result was wrong on the Confirm Receipt screen. Model: {model}\n\nDetails:\n",
-  "@aiFeedbackContextMessage": {"placeholders": {"model": {"type": "String"}}}
+  "@aiFeedbackContextMessage": {"placeholders": {"model": {"type": "String"}}},
+
+  "verificationCardCreateButton": "Create Verification Card",
+  "verificationCardSheetTitle": "Verification Card",
+  "verificationCardSheetSubtitle": "Share it in a resale listing — shows the buyer invoice-based info and remaining warranty.",
+  "verificationCardShowAmountLabel": "Show amount",
+  "verificationCardShowSerialLabel": "Show serial number",
+  "verificationCardGenerateFailed": "Couldn't create the card: {error}",
+  "@verificationCardGenerateFailed": {"placeholders": {"error": {"type": "String"}}},
+  "verificationCardBrandTag": "Recorded with Mühür",
+  "verificationCardRemainingWarrantyLabel": "WARRANTY REMAINING",
+  "verificationCardWatermark": "Made with Mühür",
+  "verificationCardColophon": "This card was generated from the invoice in the user's Mühür vault. Created: {date}",
+  "@verificationCardColophon": {"placeholders": {"date": {"type": "String"}}}
 }
