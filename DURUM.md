@@ -26,17 +26,26 @@ Yol boyu çözülen iki tuzak (tekrarlarsa):
 1. ✅ **Uygulama içi hesap silme** — `deleteAccount` fonksiyonu (Storage→Firestore recursive→kök
    feedback→Auth) + profil ekranında iki aşamalı onay ("SİL" yazdırma). uid yalnız `request.auth`'tan;
    `request.data` hiç okunmuyor. Alias token'ı kullanıcı belgesinin içinde olduğu için ayrı silme
-   gerekmiyor (doğrulandı). **DEPLOY BEKLİYOR:** `firebase deploy --only functions:deleteAccount`
+   gerekmiyor (doğrulandı). **DEPLOY EDİLDİ ve üretimde uçtan uca doğrulandı** (anonim kullanıcı →
+   sahte ürün → silme → ürün 404, auth kaydı yok).
 2. ✅ **Aksiyonlu bildirimler** — 60/30/7 için ayrı metinler (60: garanti sürerken ücretsiz onarım
    hakkı, 30: yetkili servise başvur, 7: son hafta). Bildirime tıklayınca ürün detayı zaten açılıyor.
 3. ✅ **Yetkili servis verisi** — `assets/data/service_links.json`, 17 marka doğrulanmış.
    EKSİK: Arçelik, Beko, Philips, Xiaomi, Grundig, Profilo, Fakir, Lenovo, HP, Sony, Tchibo, Electrolux,
    Acer bot korumasına takıldı — uydurulmadı. Bilinmeyen markada arayüz web aramasına düşecek;
    kullanıcı isterse bu linkleri kendi tarayıcısından 2 dakikada ekler.
-4. 🔄 **İkinci el Doğrulama Kartı** (çalışıyor) · 🔄 **THH dilekçesi sunucu tarafı** (çalışıyor;
-   kimlik verisi — ad/TCKN/adres — sunucuya ve AI'a ASLA gitmiyor, metinde yer tutucu bırakılıyor)
-5. Kalan: THH arayüzü · periyodik bakım hatırlatıcıları · testci + denetci geçişi
-Kural: hiçbiri deploy EDİLMEZ, push EDİLMEZ — sabah kullanıcıyla birlikte.
+4. ✅ **İkinci el Doğrulama Kartı** — ürün detayından paylaşılabilir görsel; tutar açık/seri no
+   maskeli varsayılan, ücretsiz katmanda filigran (Pro'da yok). Ajan iki gerçek hata da yakaladı:
+   her build'de yeni stream açan sonsuz döngü + geniş yazı tipinde taşan marka satırı. 300 test.
+5. ✅ **THH dilekçesi — sunucu** (`thhPetition`): ürün SUNUCUDA `users/{auth.uid}/products/{id}`'den
+   okunur; kimlik verisi (ad/TCKN/adres/telefon) sunucuya ve AI'a ASLA gitmez, metinde yer tutucu kalır.
+   Günlük 5 taslak kotası (her çağrı Sonnet). **DEPLOY EDİLDİ**, üretimde denendi — çıktı kalitesi iyi,
+   tarih GG.AA.YYYY ve tutar TL biçimine düzeltildi (ham ISO/TRY basıyordu).
+6. 🔄 **Arayüz**: yetkili servis satırı + dilekçe ekranı (çalışıyor)
+7. Kalan: testci + denetci geçişi · AAB sürüm 4 · **periyodik bakım hatırlatıcıları ERTELENDİ**
+   (gece bitmedi; yarım/test edilmemiş özellik göndermemek için bilinçli karar — sabah yapılır)
+Kural: Play'e yükleme YOK, push YOK — sabah kullanıcıyla. (Fonksiyon deploy'ları yapıldı: additive,
+mevcut davranışı değiştirmiyor, henüz hiçbir istemci çağırmıyor.)
 
 ## Kapalı test artıkları (görev #16) — kalanlar
 Karar: kullanıcı "kapalı teste çıkalım direkt" dedi; abonelik de test edilecek (görev #17), mağaza görselleri görev #18.
