@@ -230,31 +230,44 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     if (result.files.isEmpty) return;
-    if (!await _ensureCanAddProduct()) return;
+    final gate = await _ensureCanAddProduct();
+    if (!gate.allowed) return;
     if (!mounted) return;
     final inputs = [
       for (final shared in result.files)
         await _fileInput(File(shared.path), shared.mimeType),
     ];
     if (!mounted) return;
-    unawaited(_startBatchScan(inputs, source: 'share'));
+    unawaited(
+      _startBatchScan(inputs, source: 'share', bypassLimit: gate.bypassed),
+    );
   }
 
   /// Yeni ürün ekleme akışını (elle/AI tarama/paylaşım) başlatmadan önce
   /// ücretsiz katman limitini kontrol eder. Limit dolmuşsa Pro ekranını açar;
-  /// kullanıcı satın almadan kapatırsa `false` döner (akış başlamaz), ama
-  /// GEÇİCİ olarak "Şimdilik devam et" seçtiyse `true` döner ve ekleme akışı
-  /// devam eder (RevenueCat canlıya alınınca bu kaçış yolu kaldırılacak —
-  /// bkz. `pro_screen.dart`).
-  Future<bool> _ensureCanAddProduct() async {
+  /// kullanıcı satın almadan kapatırsa `allowed: false` döner (akış
+  /// başlamaz), ama GEÇİCİ olarak "Şimdilik devam et" seçtiyse
+  /// `allowed: true, bypassed: true` döner ve ekleme akışı devam eder
+  /// (RevenueCat canlıya alınınca bu kaçış yolu kaldırılacak — bkz.
+  /// `pro_screen.dart`). `bypassed`, çağıranın (toplu tarama akışında
+  /// [_startBatchScan]) o TEK işlem için kalan-hak hesabını limitten muaf
+  /// tutabilmesi içindir — aksi halde bypass'a rağmen limit yeniden
+  /// hesaplanınca 0 çıkar ve hiçbir dosya işlenmez.
+  Future<({bool allowed, bool bypassed})> _ensureCanAddProduct() async {
     final status = await _planService.watchStatus().first;
-    if (!status.isAtLimit) return true;
-    if (!mounted) return false;
-    return showProScreen(context, uid: widget.uid, trigger: 'limit');
+    if (!status.isAtLimit) return (allowed: true, bypassed: false);
+    if (!mounted) return (allowed: false, bypassed: false);
+    final bypassed = await showProScreen(
+      context,
+      uid: widget.uid,
+      trigger: 'limit',
+    );
+    return (allowed: bypassed, bypassed: bypassed);
   }
 
   Future<void> _onAddPressed() async {
-    if (!await _ensureCanAddProduct()) return;
+    final gate = await _ensureCanAddProduct();
+    if (!gate.allowed) return;
     if (!mounted) return;
     final choice = await showReceiptScanSheet(context);
     if (choice == null || !mounted) return;
@@ -264,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    await _scanAndReview(choice);
+    await _scanAndReview(choice, bypassLimit: gate.bypassed);
   }
 
   Future<void> _openManualAdd() async {
@@ -333,7 +346,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// verir; kamera doğası gereği tek karedir. Sonuç, kaynağı ne olursa olsun
   /// (1 ya da N dosya) tek bir kuyruğa ([_startBatchScan]) verilir —
   /// KOPYALANMAZ.
-  Future<void> _scanAndReview(ReceiptScanChoice choice) async {
+  Future<void> _scanAndReview(
+    ReceiptScanChoice choice, {
+    bool bypassLimit = false,
+  }) async {
     if (widget.uid == null) {
       // Kamera/galeriyi hiç açmadan erken çık — [_startBatchScan] da aynı
       // kontrolü yapar, ama burada picker'ı gereksiz tetiklememek için önce
@@ -404,7 +420,7 @@ class _HomeScreenState extends State<HomeScreen> {
       ReceiptScanChoice.pdf => 'pdf',
       ReceiptScanChoice.manual => 'manual',
     };
-    await _startBatchScan(inputs, source: source);
+    await _startBatchScan(inputs, source: source, bypassLimit: bypassLimit);
   }
 
   /// Yerel dosya baytlarını okuyup [BatchScanInput.documentBytes]'a koyar —
@@ -429,6 +445,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _startBatchScan(
     List<BatchScanInput> inputs, {
     required String source,
+    bool bypassLimit = false,
   }) async {
     if (inputs.isEmpty || !mounted) return;
     final uid = widget.uid;
@@ -448,15 +465,24 @@ class _HomeScreenState extends State<HomeScreen> {
     // daha darsa o geçerli olur; aşan kısım [BatchScanItemStatus.limitSkipped]
     // olur ve mevcut "batch_limit" Pro ekranı akışı (aşağıda) DEĞİŞMEDEN
     // devreye girer.
+    //
+    // [bypassLimit]: çağıran ([_ensureCanAddProduct]) bu tek işlem için
+    // kullanıcının GEÇİCİ "Şimdilik devam et" ile devam ettiğini
+    // bildirdiyse, bu tarama Pro kullanıcı gibi davranır — limit burada
+    // TEKRAR uygulanmaz. Aksi halde kullanıcı paywall'ı bilinçli olarak
+    // erteledikten hemen sonra allowance yeniden 0 çıkar ve bypass etkisiz
+    // kalırdı (RevenueCat canlıya alınınca [bypassLimit] ve bu satır
+    // KALDIRILACAK — bkz. `pro_screen.dart`).
     final status = await _planService.watchStatus().first;
     if (!mounted) return;
-    final remainingProductSlots = status.isPro
+    final unlimited = status.isPro || bypassLimit;
+    final remainingProductSlots = unlimited
         ? inputs.length
         : (PlanService.freeProductLimit - status.activeProductCount).clamp(
             0,
             inputs.length,
           );
-    final allowance = status.isPro
+    final allowance = unlimited
         ? remainingProductSlots
         : remainingProductSlots.clamp(0, PlanService.freeBatchScanLimit);
 

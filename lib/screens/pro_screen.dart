@@ -19,8 +19,9 @@ import '../theme/app_theme.dart';
 /// şeridi olarak gösterilir.
 ///
 /// Döndürdüğü `bool`: kullanıcı "Şimdilik devam et" seçtiyse `true` — yalnız
-/// `trigger: 'limit'` durumunda ekranda görünür (bkz. [ProScreen]). Kapatma
-/// (X) veya arka plana dokunma gibi diğer tüm çıkışlarda `false`.
+/// geçici-duvar tetikleyicilerinde (`limit`/`batch_limit`/`export`/`report`,
+/// bkz. `_kBypassableTriggers`) ekranda görünür. Kapatma (X) veya arka plana
+/// dokunma gibi diğer tüm çıkışlarda `false`.
 Future<bool> showProScreen(
   BuildContext context, {
   String? uid,
@@ -36,6 +37,13 @@ Future<bool> showProScreen(
   );
   return result ?? false;
 }
+
+/// RevenueCat bağlanana kadar "Şimdilik devam et" kaçış butonunun
+/// göründüğü tetikleyiciler — satın alma yolu olmadığı için kullanıcının
+/// tıkanmaması gereken TÜM geçici Pro duvarları (bkz. yukarıdaki yorum).
+/// `hero`/`profile` gibi kullanıcının kendi isteğiyle açtığı, duvara
+/// toslamadığı girişler kapsam dışıdır.
+const _kBypassableTriggers = {'limit', 'batch_limit', 'export', 'report'};
 
 enum _ProPlan { monthly, yearly }
 
@@ -266,12 +274,14 @@ class _ProScreenState extends State<ProScreen> {
                       textAlign: TextAlign.center,
                     ),
                     // GEÇİCİ KAÇIŞ YOLU — RevenueCat henüz bağlı değil, Pro
-                    // satın alınamıyor. Yalnız limit duvarında (trigger ==
-                    // 'limit') görünür; kullanıcı paywall'ı bilinçli olarak
-                    // erteler, sessiz limit yükseltmesi DEĞİLDİR (DURUM.md,
-                    // 18 Ağu kararı). Abonelik canlıya alınınca bu buton ve
-                    // [_onContinueForNowPressed] KALDIRILACAK.
-                    if (widget.trigger == 'limit') ...[
+                    // satın alınamıyor. Tüm geçici-duvar tetikleyicilerinde
+                    // (limit/batch_limit/export/report) görünür; kullanıcı
+                    // paywall'ı bilinçli olarak erteler, sessiz limit
+                    // yükseltmesi DEĞİLDİR (DURUM.md, 18 Ağu kararı — aynı
+                    // ilke tüm Pro duvarlarına uygulanır). Abonelik canlıya
+                    // alınınca bu buton ve [_onContinueForNowPressed]
+                    // KALDIRILACAK.
+                    if (_kBypassableTriggers.contains(widget.trigger)) ...[
                       const SizedBox(height: 10),
                       SizedBox(
                         width: double.infinity,

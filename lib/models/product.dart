@@ -365,7 +365,12 @@ class Product {
       'receiptMimeType': receiptMimeType,
       'status': status.key,
       'notificationPrefs': notificationPrefs.toMap(),
+      // İstemci UI'ı zaten [maxMaintenanceReminders]'ı aşan ekleme sunmuyor,
+      // ama savunma amaçlı burada da kırpılır — aksi halde sunucu tarafı
+      // (extractMaintenanceReminders) sessizce kırpardı ve istemci farkı
+      // hiç göremezdi (maliyet riski yok, yalnız öngörülebilirlik).
       'maintenanceReminders': maintenanceReminders
+          .take(maxMaintenanceReminders)
           .map((r) => r.toMap())
           .toList(),
       // ESKİ tek-aralıklı şemanın tombstone'ları: tam yazımda (`.set()`)

@@ -195,6 +195,74 @@ void main() {
     expect(find.text('Şimdilik devam et'), findsNothing);
   });
 
+  testWidgets('trigger "profile" iken "Şimdilik devam et" görünmez', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: const ProScreen(uid: 'u1', trigger: 'profile'),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Şimdilik devam et'), findsNothing);
+  });
+
+  // Regresyon: denetci bulgusu — dışa aktarma ve harcama raporu Pro
+  // duvarları "Şimdilik devam et" butonu olmadan açılıyordu; satın alma
+  // yolu (RevenueCat) bağlı olmadığından bu iki özellik fiilen HİÇBİR
+  // kullanıcı tarafından açılamıyordu. `export`/`report`/`batch_limit`
+  // tetikleyicilerinin de `limit` ile aynı GEÇİCİ kaçışa sahip olması
+  // gerekir (bkz. `_kBypassableTriggers`, pro_screen.dart).
+  for (final trigger in ['export', 'report', 'batch_limit']) {
+    testWidgets(
+      'trigger "$trigger" iken "Şimdilik devam et" görünür, dokununca true '
+      'ile kapanır',
+      (tester) async {
+        bool? popped;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      popped = await showProScreen(
+                        context,
+                        uid: 'u1',
+                        trigger: trigger,
+                      );
+                    },
+                    child: const Text('Aç'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Aç'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Şimdilik devam et'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('proContinueForNow')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mühür Pro'), findsNothing);
+        expect(popped, isTrue);
+      },
+    );
+  }
+
   testWidgets('kapat butonu (X) false ile döner, "devam et" ile karışmaz', (
     tester,
   ) async {

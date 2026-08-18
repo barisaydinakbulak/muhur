@@ -64,7 +64,12 @@ class FirestoreProductRepository implements ProductRepository {
     List<MaintenanceReminder> reminders,
   ) async {
     await _collection.doc(id).update({
-      'maintenanceReminders': reminders.map((r) => r.toMap()).toList(),
+      // Bkz. Product.toMap() aynı gerekçe: istemcide de kırp, sunucunun
+      // sessizce kırpmasına güvenme.
+      'maintenanceReminders': reminders
+          .take(Product.maxMaintenanceReminders)
+          .map((r) => r.toMap())
+          .toList(),
       // Eski tek-aralıklı şemanın tombstone'ları — bkz. ProductRepository
       // dokümanı: ilk dokunuşta belge yeni şemaya göçer, okuma tarafı
       // `maintenanceReminders` anahtarı varken eski alanları yok sayar.

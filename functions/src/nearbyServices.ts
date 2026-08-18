@@ -158,8 +158,14 @@ export const nearbyServices = onCall(
         } catch (error) {
           // Önbellek okunamazsa Places'e düşülür (fail-open) — bir Firestore
           // okuma hatası kullanıcının aramasını engellemez.
+          // NOT: uid buraya BİLEREK eklenmez — cacheKey konum verildiyse
+          // yuvarlanmış GPS içerir (~1.1km ızgara, bkz. dosya başı yorumu);
+          // uid + konum-içerikli cacheKey AYNI log satırında olursa Cloud
+          // Logging'de kimlik<->yaklaşık konum eşleşmesi oluşur — gizlilik
+          // politikasıyla ("konum hesabınızla ilişkilendirilip saklanmaz")
+          // çelişir. cacheKey kullanıcıya özgü DEĞİL (bölgedeki herkes aynı
+          // cache'i paylaşır) — yalnız o teşhis için loglanır.
           logger.error("nearbyServices: önbellek okunamadı", {
-            uid,
             cacheKey: key,
             message: (error as Error)?.message,
           });
@@ -178,8 +184,9 @@ export const nearbyServices = onCall(
         } catch (error) {
           // Yazma hatası kullanıcıya yansımaz — sonuç zaten üretildi; yalnız
           // bir sonraki çağrı önbellekten değil tekrar Places'ten dönecek.
+          // NOT: uid burada da BİLEREK yok — yukarıdaki readCache hata
+          // yorumuna bkz. (uid + konum-içerikli cacheKey birlikte loglanmaz).
           logger.error("nearbyServices: önbellek yazılamadı", {
-            uid,
             cacheKey: key,
             message: (error as Error)?.message,
           });

@@ -247,6 +247,84 @@ void main() {
       await controller.close();
     },
   );
+
+  testWidgets(
+    // Regresyon: denetci bulgusu — kullanıcı ürün limitinde (15/15) iken
+    // "Şimdilik devam et" ile bypass ettiğinde, [_startBatchScan] kalan
+    // hakkı BAĞIMSIZ olarak yeniden hesaplıyordu
+    // (`PlanService.freeProductLimit - activeProductCount`), bu da hep 0
+    // çıkıyor ve bypass'a rağmen HİÇBİR dosya işlenmiyordu. Artık bypass
+    // kararı [_startBatchScan]'a taşınıyor ve o TEK işlem için Pro
+    // kullanıcı gibi davranıyor.
+    'ürün limitinde "Şimdilik devam et" ile bypass edilirse, paylaşılan '
+    'TÜM dosyalar işlenir (kalan hak yeniden 0 çıkmaz)',
+    (tester) async {
+      final uploader = _FakeUploader();
+      final paths = <String>[];
+      for (var i = 0; i < 3; i++) {
+        final path = '${tempDir.path}/bypass$i.pdf';
+        File(path).writeAsBytesSync([1, 2, 3]);
+        paths.add(path);
+      }
+      final controller = StreamController<ShareIntentResult>();
+
+      // Tam limitte (15/15) — normalde kalan hak 0, hiçbir dosya
+      // işlenmezdi.
+      final repository = _RepositoryWithProducts(15);
+
+      await tester.pumpWidget(
+        MuhurApp(
+          locale: const Locale('tr'),
+          home: HomeScreen(
+            repository: repository,
+            uid: 'u1',
+            authService: fakeAuthService(),
+            receiptIntakeController: ReceiptIntakeController(
+              uploader: uploader,
+              parser: _FakeParser(),
+              compressImage: (file) async => file,
+            ),
+            shareEvents: controller.stream,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      controller.add(
+        ShareIntentResult(
+          files: [
+            for (final path in paths)
+              SharedFile(path: path, mimeType: 'application/pdf'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Paylaşım, ürün eklemeden önceki genel limit gate'ine takılır
+      // (trigger: 'limit') — henüz hiçbir dosya ağa gitmedi.
+      expect(find.text('Mühür Pro'), findsOneWidget);
+      expect(uploader.uploadCount, 0);
+
+      await tester.tap(find.byKey(const Key('proContinueForNow')));
+      await tester.pump();
+
+      await tester.runAsync(() async {
+        await _waitUntil(tester, () => uploader.uploadCount >= 3);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await tester.pump();
+      });
+      await tester.pumpAndSettle();
+
+      // Bypass, bu tek işlem için Pro gibi davranmalı — 3 dosyanın 3'ü de
+      // işlendi, kalan hak yeniden 0'a düşüp akışı durdurmadı.
+      expect(uploader.uploadCount, 3);
+      // Hiç dosya atlanmadığı için "batch_limit" Pro ekranı tekrar
+      // açılmaz.
+      expect(find.text('Mühür Pro'), findsNothing);
+
+      await controller.close();
+    },
+  );
 }
 
 class _RepositoryWithProducts implements ProductRepository {
