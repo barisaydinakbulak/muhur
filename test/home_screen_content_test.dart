@@ -294,6 +294,45 @@ void main() {
     },
   );
 
+  testWidgets(
+    'Yaklaşan garanti kartına dokununca ilgili ürünün detay ekranı açılır',
+    (tester) async {
+      final products = [
+        _product(
+          id: 'p1',
+          name: 'Yaklaşan Ürün',
+          remainingDays: 10,
+          warrantyMonths: 12,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: HomeScreen(
+            repository: _FakeRepository(products),
+            uid: 'u1',
+            authService: fakeAuthService(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('warrantyRingCard_p1')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProductDetailScreen), findsOneWidget);
+      final detail = tester.widget<ProductDetailScreen>(
+        find.byType(ProductDetailScreen),
+      );
+      expect(detail.product.id, 'p1');
+      expect(detail.uid, 'u1');
+    },
+  );
+
   testWidgets('Örnek veri deposu 360dp genişlikte, 1.3x textScaler ve koyu '
       'temada taşma olmadan render edilir', (tester) async {
     tester.view.physicalSize = const Size(360, 800);

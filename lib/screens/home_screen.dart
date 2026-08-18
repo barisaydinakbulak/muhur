@@ -216,14 +216,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Yeni ürün ekleme akışını (elle/AI tarama/paylaşım) başlatmadan önce
-  /// ücretsiz katman limitini kontrol eder. Limit dolmuşsa akışı hiç
-  /// başlatmadan Pro ekranını açar ve `false` döner.
+  /// ücretsiz katman limitini kontrol eder. Limit dolmuşsa Pro ekranını açar;
+  /// kullanıcı satın almadan kapatırsa `false` döner (akış başlamaz), ama
+  /// GEÇİCİ olarak "Şimdilik devam et" seçtiyse `true` döner ve ekleme akışı
+  /// devam eder (RevenueCat canlıya alınınca bu kaçış yolu kaldırılacak —
+  /// bkz. `pro_screen.dart`).
   Future<bool> _ensureCanAddProduct() async {
     final status = await _planService.watchStatus().first;
     if (!status.isAtLimit) return true;
     if (!mounted) return false;
-    await showProScreen(context, uid: widget.uid, trigger: 'limit');
-    return false;
+    return showProScreen(context, uid: widget.uid, trigger: 'limit');
   }
 
   Future<void> _onAddPressed() async {
@@ -817,7 +819,12 @@ class _VaultContent extends StatelessWidget {
                 children: [
                   for (var i = 0; i < upcoming.length; i++) ...[
                     if (i > 0) const SizedBox(width: 10),
-                    _WarrantyRingCard(product: upcoming[i], colors: colors),
+                    _WarrantyRingCard(
+                      product: upcoming[i],
+                      colors: colors,
+                      repository: repository,
+                      uid: uid,
+                    ),
                   ],
                 ],
               ),
@@ -1354,8 +1361,15 @@ class _SectionLabel extends StatelessWidget {
 class _WarrantyRingCard extends StatelessWidget {
   final Product product;
   final MuhurColors colors;
+  final ProductRepository repository;
+  final String? uid;
 
-  const _WarrantyRingCard({required this.product, required this.colors});
+  const _WarrantyRingCard({
+    required this.product,
+    required this.colors,
+    required this.repository,
+    this.uid,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1367,38 +1381,53 @@ class _WarrantyRingCard extends StatelessWidget {
         ? colors.ringRed
         : colors.ringAmber;
 
-    return Container(
-      width: 128,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          WarrantyRing(
-            remainingDays: remaining,
-            totalWarrantyDays: totalDays,
-            ringColor: ringColor,
-            trackColor: colors.cardBorder,
+    return InkWell(
+      key: Key('warrantyRingCard_${product.id}'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ProductDetailScreen(
+              product: product,
+              repository: repository,
+              uid: uid,
+            ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            product.name,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '${displayStoreName(product.store)} · ${product.purchaseDate.year}',
-            style: TextStyle(fontSize: 10.5, color: colors.sectionLabel),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+        );
+      },
+      child: Container(
+        width: 128,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            WarrantyRing(
+              remainingDays: remaining,
+              totalWarrantyDays: totalDays,
+              ringColor: ringColor,
+              trackColor: colors.cardBorder,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              product.name,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '${displayStoreName(product.store)} · ${product.purchaseDate.year}',
+              style: TextStyle(fontSize: 10.5, color: colors.sectionLabel),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
     );
   }

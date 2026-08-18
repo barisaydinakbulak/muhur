@@ -706,6 +706,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelAnytimeNote => 'Cancel anytime · via Google Play';
 
   @override
+  String get proContinueForNowButton => 'Continue for now';
+
+  @override
   String get notifPermissionTitle =>
       'Let us remind you before your warranty ends?';
 

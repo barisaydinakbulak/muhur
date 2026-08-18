@@ -1184,6 +1184,12 @@ abstract class AppLocalizations {
   /// **'İstediğin an iptal · Google Play üzerinden'**
   String get cancelAnytimeNote;
 
+  /// No description provided for @proContinueForNowButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şimdilik devam et'**
+  String get proContinueForNowButton;
+
   /// No description provided for @notifPermissionTitle.
   ///
   /// In tr, this message translates to:

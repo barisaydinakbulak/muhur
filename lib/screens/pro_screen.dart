@@ -17,19 +17,24 @@ import '../theme/app_theme.dart';
 /// [infoMessage] verilirse (ör. toplu tarama akışında "3 belge işlendi, 4
 /// tanesi için limit doldu") üstte, kapatma butonunun altında bir bilgi
 /// şeridi olarak gösterilir.
-Future<void> showProScreen(
+///
+/// Döndürdüğü `bool`: kullanıcı "Şimdilik devam et" seçtiyse `true` — yalnız
+/// `trigger: 'limit'` durumunda ekranda görünür (bkz. [ProScreen]). Kapatma
+/// (X) veya arka plana dokunma gibi diğer tüm çıkışlarda `false`.
+Future<bool> showProScreen(
   BuildContext context, {
   String? uid,
   String trigger = 'unknown',
   String? infoMessage,
-}) {
-  return Navigator.of(context).push<void>(
+}) async {
+  final result = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) =>
           ProScreen(uid: uid, trigger: trigger, infoMessage: infoMessage),
     ),
   );
+  return result ?? false;
 }
 
 enum _ProPlan { monthly, yearly }
@@ -101,6 +106,13 @@ class _ProScreenState extends State<ProScreen> {
     } catch (_) {
       // Niyet kaydı başarısız olsa da kullanıcı akışını bozmayalım.
     }
+  }
+
+  // GEÇİCİ — bkz. yukarıdaki buton yorumu. RevenueCat canlıya alınınca bu
+  // metot ve çağıran buton birlikte kaldırılacak.
+  void _onContinueForNowPressed() {
+    unawaited(_analytics.proLimitBypass());
+    Navigator.of(context).pop(true);
   }
 
   @override
@@ -253,6 +265,28 @@ class _ProScreenState extends State<ProScreen> {
                       ),
                       textAlign: TextAlign.center,
                     ),
+                    // GEÇİCİ KAÇIŞ YOLU — RevenueCat henüz bağlı değil, Pro
+                    // satın alınamıyor. Yalnız limit duvarında (trigger ==
+                    // 'limit') görünür; kullanıcı paywall'ı bilinçli olarak
+                    // erteler, sessiz limit yükseltmesi DEĞİLDİR (DURUM.md,
+                    // 18 Ağu kararı). Abonelik canlıya alınınca bu buton ve
+                    // [_onContinueForNowPressed] KALDIRILACAK.
+                    if (widget.trigger == 'limit') ...[
+                      const SizedBox(height: 4),
+                      TextButton(
+                        key: const Key('proContinueForNow'),
+                        onPressed: _onContinueForNowPressed,
+                        child: Text(
+                          AppLocalizations.of(context).proContinueForNowButton,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppPalette.proInk,
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

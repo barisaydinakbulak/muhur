@@ -120,6 +120,42 @@ void main() {
   );
 
   testWidgets(
+    '15 ürün: "Şimdilik devam et" sonrası ekleme akışı devam eder (GEÇİCİ '
+    'kaçış yolu — RevenueCat bağlanınca kaldırılacak)',
+    (tester) async {
+      final repository = _FakeRepository(
+        List.generate(15, (i) => _product('p$i')),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: HomeScreen(
+            repository: repository,
+            uid: 'u1',
+            authService: fakeAuthService(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mühür Pro'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('proContinueForNow')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mühür Pro'), findsNothing);
+      expect(find.text('Elle ekle'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     '12 ürün: hero kartın "12/15" rozeti görünür ama eski uyarı şeridi yok',
     (tester) async {
       final repository = _FakeRepository(

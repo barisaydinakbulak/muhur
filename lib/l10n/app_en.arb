@@ -239,6 +239,7 @@
   "planYearly": "Yearly",
   "upgradeToProButton": "Upgrade to Pro",
   "cancelAnytimeNote": "Cancel anytime · via Google Play",
+  "proContinueForNowButton": "Continue for now",
 
   "notifPermissionTitle": "Let us remind you before your warranty ends?",
   "notifPermissionBody": "We'll notify you 60, 30, and 7 days before your warranty expires. You can turn this off anytime from Profile.",

@@ -136,6 +136,103 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'trigger "limit" iken "Şimdilik devam et" görünür, dokununca true ile kapanır',
+    (tester) async {
+      bool? popped;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () async {
+                    popped = await showProScreen(
+                      context,
+                      uid: 'u1',
+                      trigger: 'limit',
+                    );
+                  },
+                  child: const Text('Aç'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Aç'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Şimdilik devam et'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('proContinueForNow')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mühür Pro'), findsNothing);
+      expect(popped, isTrue);
+    },
+  );
+
+  testWidgets('trigger "hero" iken "Şimdilik devam et" görünmez', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: const ProScreen(uid: 'u1', trigger: 'hero'),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Şimdilik devam et'), findsNothing);
+  });
+
+  testWidgets('kapat butonu (X) false ile döner, "devam et" ile karışmaz', (
+    tester,
+  ) async {
+    bool? popped;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () async {
+                  popped = await showProScreen(
+                    context,
+                    uid: 'u1',
+                    trigger: 'limit',
+                  );
+                },
+                child: const Text('Aç'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Aç'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+
+    expect(popped, isFalse);
+  });
+
   testWidgets('kapat butonu ekranı geri kapatır', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -195,4 +292,33 @@ void main() {
       expect(find.text('Mühür Pro'), findsOneWidget);
     },
   );
+
+  testWidgets('trigger "limit", 360dp genişlikte, 1.3x textScaler, koyu temada '
+      '"Şimdilik devam et" dahil taşma olmadan render edilir', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(360, 800),
+          textScaler: TextScaler.linear(1.3),
+        ),
+        child: MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.dark,
+          home: const ProScreen(uid: 'u1', trigger: 'limit'),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Şimdilik devam et'), findsOneWidget);
+  });
 }

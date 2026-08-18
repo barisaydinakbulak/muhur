@@ -69,6 +69,11 @@ class AnalyticsService {
   /// Kullanıcı "Pro'ya geç" butonuna dokunduğunda.
   Future<void> proInterest() => _safeLog('pro_interest', null);
 
+  /// Kullanıcı limit duvarında "Şimdilik devam et" ile paywall'ı erteleyip
+  /// ücretsiz limitin üstünde ürün eklemeye devam ettiğinde. GEÇİCİ —
+  /// RevenueCat canlıya alınınca bu olay ve tetikleyen kaçış yolu kaldırılır.
+  Future<void> proLimitBypass() => _safeLog('pro_limit_bypass', null);
+
   /// Bildirim izni akışı sonuçlandığında — [granted]: izin verildi mi.
   Future<void> notificationPermission({required bool granted}) =>
       _safeLog('notification_permission', {'granted': granted});
