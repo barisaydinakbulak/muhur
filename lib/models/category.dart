@@ -11,6 +11,11 @@ class Category {
     required this.nameEn,
     required this.defaultWarrantyMonths,
   });
+
+  /// [languageCode] için görüntülenecek ad — `MaintenanceTemplate.nameForLanguage`
+  /// ile aynı desen (bkz. `lib/data/maintenance_catalog.dart`).
+  String nameForLanguage(String languageCode) =>
+      languageCode == 'tr' ? nameTr : nameEn;
 }
 
 /// Öntanımlı kategori listesi. Elektronik ve beyaz eşyada TR varsayılanı 24 ay,

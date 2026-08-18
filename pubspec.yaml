@@ -137,6 +137,20 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
+  # PDF dışa aktarma (vault_export_service.dart) için gömülü yazı tipi: Noto
+  # Sans, Türkçe (ş/ğ/ı/İ/ç/ö/ü) ve ₺ dahil geniş Unicode kapsıyor. Google
+  # Fonts / Noto Project — SIL Open Font License 1.1, ticari kullanım ve
+  # yeniden dağıtım serbest. Lisans metni: assets/fonts/OFL.txt. Kaynak:
+  # https://github.com/notofonts/noto-fonts (hinted/ttf/NotoSans, statik
+  # Regular/Bold örnekleri — pdf paketi değişken (variable) fontu
+  # desteklemediği için statik ağırlık seçildi).
+  fonts:
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+
 # Marka: K1 "Mum Mühür" — bkz. assets/brand/*.svg (kaynaklar) ve
 # assets/brand/*_1024.png / *_512.png (rasterize edilmiş üretim girdileri).
 # Üretmek için: flutter pub run flutter_launcher_icons ve

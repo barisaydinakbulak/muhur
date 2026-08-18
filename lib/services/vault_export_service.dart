@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -15,42 +16,25 @@ import '../utils/money.dart';
 /// Kasa dışa aktarma biçimi.
 enum VaultExportFormat { csv, pdf }
 
-/// [text] içindeki Türkçeye özgü aksanlı harfleri sadeleştirir (ş→s, ğ→g,
-/// ı→i, İ→I, Ş→S, Ğ→G). YALNIZ [buildPdf] çıktısı için kullanılır: `pdf`
-/// paketinin gömülü temel yazı tipi (Helvetica/WinAnsi kodlaması) bu
-/// harfleri İÇERMEZ — basılmadan boş kutu çıkardı. Repoda Türkçeyi eksiksiz
-/// kapsayan (OFL/Apache gibi dağıtılabilir lisanslı) gömülü bir yazı tipi
-/// YOK; böyle bir font eklemek ayrı bir karar (lisans + paket boyutu) —
-/// bilinçli bir uzlaşma: okunabilirlik, eksiksiz aksandan önce gelir. [ç],
-/// [ö], [ü] Latin-1/WinAnsi kapsamında old. için DOKUNULMAZ. CSV bu sorunu
-/// hiç YAŞAMAZ (düz UTF-8 metin, harf kaybı yok) — bkz. [buildCsv].
-String pdfSafeText(String text) {
-  const replacements = {
-    'ş': 's',
-    'Ş': 'S',
-    'ğ': 'g',
-    'Ğ': 'G',
-    'ı': 'i',
-    'İ': 'I',
-    // Em/en dash ve düz olmayan tırnaklar da gömülü temel yazı tipinin
-    // (Helvetica) `pdf` paketindeki kodlama tablosunda YOK — boş kutuya
-    // düşmesinler diye ASCII karşılıklarına indirgenir. Bu, uygulamanın
-    // KENDİ ürettiği metinlerde (ör. PDF başlığı) görülen karakterleri
-    // kapsar; kullanıcının ürün adına yazdığı KEYFİ Unicode (emoji, CJK,
-    // başka dillerin aksanları) için garanti YOK — bkz. dosya başı notu.
-    '—': '-',
-    '–': '-',
-    '’': "'",
-    '‘': "'",
-    '“': '"',
-    '”': '"',
-    '…': '...',
-  };
-  var result = text;
-  replacements.forEach((from, to) {
-    result = result.replaceAll(from, to);
-  });
-  return result;
+/// [buildVaultPdf]'te gömülü yazı tipi olarak kullanılan Noto Sans TTF'leri
+/// `rootBundle`'dan bir kez okuyup önbelleğe alır. Noto Sans, `pdf`
+/// paketinin varsayılan temel yazı tipinin (Helvetica/WinAnsi) aksine
+/// Türkçeye özgü ş/ğ/ı/İ/ç/ö/ü ve ₺ işaretini kapsar — bkz.
+/// `assets/fonts/OFL.txt` (SIL Open Font License 1.1, ticari kullanım ve
+/// yeniden dağıtım serbest).
+class _VaultPdfFonts {
+  static pw.Font? _regular;
+  static pw.Font? _bold;
+
+  static Future<(pw.Font, pw.Font)> load() async {
+    final regular = _regular ??= pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Regular.ttf'),
+    );
+    final bold = _bold ??= pw.Font.ttf(
+      await rootBundle.load('assets/fonts/NotoSans-Bold.ttf'),
+    );
+    return (regular, bold);
+  }
 }
 
 /// Tek bir CSV alanını RFC 4180'e yakın biçimde kaçışlar: alan virgül,
@@ -103,49 +87,38 @@ String buildVaultCsv(List<Product> products, AppLocalizations l10n) {
   return buffer.toString();
 }
 
-/// [formatProductAmount]'ın ürettiği bazı para birimi SEMBOLLERİ (₺ Türk
-/// Lirası, ₽ Ruble) `pdf` paketinin gömülü temel yazı tipinde YOK — boş
-/// kutuya düşerdi. PDF'te bu yüzden [formatProductAmount] KULLANILMAZ:
-/// tutar her zaman `formatProductAmount`ın "bilinmeyen kod" dalıyla aynı
-/// biçimde — sayı + ISO kodu ("1.250 TRY") — basılır. Sembol yerine kod
-/// göstermek, hangi para birimi olursa olsun tek tip ve GARANTİ okunaklı
-/// (tamamı ASCII); CSV bu sorunu yaşamaz, orada gerçek sembol kalır (bkz.
-/// [buildVaultCsv]).
-String _pdfSafeAmount(double value, String currency) {
-  final kod = currency.trim().toUpperCase();
-  final sayi = NumberFormat.decimalPattern('tr_TR').format(value);
-  return '$sayi $kod';
-}
-
 /// [products]'ı basit, okunabilir bir tablo olarak PDF'e basar (ad,
 /// kategori, tutar, garanti bitişi). Görsel şölen hedeflenmez — tek amaç
-/// yedek/paylaşım için doğru ve okunaklı bir döküm. Türkçe aksan kaybı için
-/// bkz. [pdfSafeText] üstündeki not, tutar biçimi için bkz. [_pdfSafeAmount].
+/// yedek/paylaşım için doğru ve okunaklı bir döküm. Gömülü Noto Sans yazı
+/// tipi sayesinde Türkçe karakterler ve ₺ sembolü sadeleştirilmeden,
+/// [formatProductAmount]'ın ürettiği biçimle aynen basılır — bkz.
+/// [_VaultPdfFonts].
 Future<Uint8List> buildVaultPdf(
   List<Product> products,
   AppLocalizations l10n,
 ) async {
   final languageCode = l10n.localeName;
   final dateFormat = DateFormat('dd.MM.yyyy');
-  final doc = pw.Document();
+  final (regularFont, boldFont) = await _VaultPdfFonts.load();
+  final doc = pw.Document(
+    theme: pw.ThemeData.withFont(base: regularFont, bold: boldFont),
+  );
 
   final headers = [
     l10n.exportColumnName,
     l10n.exportColumnCategory,
     l10n.exportColumnAmount,
     l10n.exportColumnWarrantyEnd,
-  ].map(pdfSafeText).toList();
+  ];
 
   final data = [
     for (final product in products)
       [
-        pdfSafeText(product.name),
-        pdfSafeText(
-          languageCode == 'tr'
-              ? categoryByKey(product.categoryId).nameTr
-              : categoryByKey(product.categoryId).nameEn,
-        ),
-        _pdfSafeAmount(product.amountValue, product.amountCurrency),
+        product.name,
+        languageCode == 'tr'
+            ? categoryByKey(product.categoryId).nameTr
+            : categoryByKey(product.categoryId).nameEn,
+        formatProductAmount(product.amountValue, product.amountCurrency),
         dateFormat.format(product.warrantyEndDate),
       ],
   ];
@@ -155,14 +128,12 @@ Future<Uint8List> buildVaultPdf(
       pageFormat: PdfPageFormat.a4,
       build: (context) => [
         pw.Text(
-          pdfSafeText(l10n.exportPdfTitle),
+          l10n.exportPdfTitle,
           style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
         ),
         pw.SizedBox(height: 4),
         pw.Text(
-          pdfSafeText(
-            l10n.exportPdfGeneratedAt(dateFormat.format(DateTime.now())),
-          ),
+          l10n.exportPdfGeneratedAt(dateFormat.format(DateTime.now())),
           style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey700),
         ),
         pw.SizedBox(height: 16),

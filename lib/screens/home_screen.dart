@@ -12,6 +12,7 @@ import '../data/inbox_repository.dart';
 import '../data/product_repository.dart';
 import '../data/sample_products.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../models/category.dart';
 import '../models/inbox_item.dart';
 import '../models/parsed_receipt.dart';
 import '../models/product.dart';
@@ -52,6 +53,30 @@ const int ringDangerThresholdDays = 15;
 /// kadar satırında oynar — sonrakiler animasyonsuz belirir (uzun kasalarda
 /// gecikme birikmesin diye).
 const int staggeredListEntranceLimit = 10;
+
+/// Kasa listesindeki "garanti durumu" filtresinin seçenekleri —
+/// [Product.remainingWarrantyDays]'ten türetilir, ayrı bir alan tutulmaz.
+enum VaultWarrantyFilter { upcoming, expired, active }
+
+bool _matchesWarrantyFilter(Product product, VaultWarrantyFilter? filter) {
+  if (filter == null) return true;
+  final remaining = product.remainingWarrantyDays;
+  return switch (filter) {
+    VaultWarrantyFilter.expired => remaining < 0,
+    VaultWarrantyFilter.upcoming =>
+      remaining >= 0 && remaining <= upcomingWarrantyThresholdDays,
+    VaultWarrantyFilter.active => remaining > upcomingWarrantyThresholdDays,
+  };
+}
+
+bool _matchesSearchQuery(Product product, String query) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return true;
+  return product.name.toLowerCase().contains(q) ||
+      product.store.toLowerCase().contains(q) ||
+      (product.brand?.toLowerCase().contains(q) ?? false) ||
+      (product.model?.toLowerCase().contains(q) ?? false);
+}
 
 /// "Kasa" ekranı — alt gezinme ve ortada ekle butonu.
 class HomeScreen extends StatefulWidget {
@@ -716,7 +741,7 @@ class _VaultBodyState extends State<_VaultBody> {
   }
 }
 
-class _VaultContent extends StatelessWidget {
+class _VaultContent extends StatefulWidget {
   final VoidCallback? onAvatarTap;
   final List<Product> products;
   final ProductRepository repository;
@@ -750,10 +775,97 @@ class _VaultContent extends StatelessWidget {
   });
 
   @override
+  State<_VaultContent> createState() => _VaultContentState();
+}
+
+class _VaultContentState extends State<_VaultContent> {
+  /// Arama/filtre paneli varsayılan KAPALI — yoğun bir kasada her zaman açık
+  /// bir arama kutusu üst kısmı gereksiz yer kaplardı. Bir ikonla açılıp
+  /// kapanır (bkz. [_SearchToggleButton]).
+  bool _searchPanelOpen = false;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String? _categoryFilter;
+  VaultWarrantyFilter? _warrantyFilter;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// Paneli açar/kapatır. Kapatınca arama metni ve seçili filtreler de
+  /// SIFIRLANIR: panel kapalıyken ekranda hiçbir filtre göstergesi
+  /// bulunmadığından, kapalı panelin arkasında "gizli" bir filtre aktif
+  /// kalması kafa karıştırıcı olurdu. Yeniden açmak her zaman temiz bir
+  /// aramayla başlar.
+  void _toggleSearchPanel() {
+    setState(() {
+      _searchPanelOpen = !_searchPanelOpen;
+      if (!_searchPanelOpen) {
+        _searchController.clear();
+        _searchQuery = '';
+        _categoryFilter = null;
+        _warrantyFilter = null;
+      }
+    });
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+  }
+
+  void _onCategoryFilterTap(String key) {
+    setState(() {
+      _categoryFilter = _categoryFilter == key ? null : key;
+    });
+  }
+
+  void _onWarrantyFilterTap(VaultWarrantyFilter filter) {
+    setState(() {
+      _warrantyFilter = _warrantyFilter == filter ? null : filter;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = MuhurColors.of(context);
     final l10n = AppLocalizations.of(context);
+    final products = widget.products;
+    final onAvatarTap = widget.onAvatarTap;
+    final repository = widget.repository;
+    final authService = widget.authService;
+    final uid = widget.uid;
+    final inboxItems = widget.inboxItems;
+    final onInboxItemTap = widget.onInboxItemTap;
+    final failedInboxItems = widget.failedInboxItems;
+    final inboxRepository = widget.inboxRepository;
+    final guestBannerDismissed = widget.guestBannerDismissed;
+    final onGuestBannerConnectTap = widget.onGuestBannerConnectTap;
+    final onGuestBannerDismiss = widget.onGuestBannerDismiss;
 
+    final hasActiveFilter =
+        _searchQuery.trim().isNotEmpty ||
+        _categoryFilter != null ||
+        _warrantyFilter != null;
+    final filteredProducts = hasActiveFilter
+        ? products
+              .where(
+                (p) =>
+                    _matchesSearchQuery(p, _searchQuery) &&
+                    (_categoryFilter == null ||
+                        p.categoryId == _categoryFilter) &&
+                    _matchesWarrantyFilter(p, _warrantyFilter),
+              )
+              .toList()
+        : products;
+
+    // NOT (tasarım kararı): "yaklaşan garantiler" şeridi ve üst uyarı/güven
+    // kartı arama/filtre AKTİFKEN de her zaman görünür kalır — bunlar kasanın
+    // GENELİNİN sağlığını özetler (tüm ürünlere göre), aramanın daralttığı
+    // liste değil. Geçici bir arama sırasında bu genel görünümün kaybolması
+    // kullanıcının "büyük resmi" kaybetmesine yol açardı; bu yüzden hep
+    // `products` üzerinden hesaplanır, `filteredProducts` üzerinden DEĞİL.
     final upcoming =
         products
             .where(
@@ -844,21 +956,108 @@ class _VaultContent extends StatelessWidget {
             const SizedBox(height: 20),
           ],
         ],
-        _SectionLabel(
-          text: l10n.allProductsLabelBase,
-          badgeCount: products.length,
-          colors: colors,
+        Row(
+          children: [
+            Expanded(
+              child: _SectionLabel(
+                text: l10n.allProductsLabelBase,
+                badgeCount: filteredProducts.length,
+                colors: colors,
+              ),
+            ),
+            _SearchToggleButton(
+              isOpen: _searchPanelOpen,
+              colors: colors,
+              tooltip: l10n.vaultSearchTooltip,
+              closeTooltip: l10n.closeAction,
+              onTap: _toggleSearchPanel,
+            ),
+          ],
         ),
+        if (_searchPanelOpen) ...[
+          const SizedBox(height: 10),
+          _VaultSearchField(
+            colors: colors,
+            controller: _searchController,
+            placeholder: l10n.vaultSearchPlaceholder,
+            onChanged: _onSearchChanged,
+          ),
+          const SizedBox(height: 12),
+          _FilterChipRow(
+            colors: colors,
+            children: [
+              _FilterChip(
+                key: const Key('vaultCategoryFilter_all'),
+                label: l10n.vaultFilterAllChip,
+                selected: _categoryFilter == null,
+                colors: colors,
+                onTap: () => setState(() => _categoryFilter = null),
+              ),
+              for (final category in defaultCategories)
+                _FilterChip(
+                  key: Key('vaultCategoryFilter_${category.key}'),
+                  label: category.nameForLanguage(
+                    Localizations.localeOf(context).languageCode,
+                  ),
+                  icon: categoryIcon(category.key),
+                  selected: _categoryFilter == category.key,
+                  colors: colors,
+                  onTap: () => _onCategoryFilterTap(category.key),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _SectionLabel(text: l10n.vaultWarrantyStatusLabel, colors: colors),
+          const SizedBox(height: 8),
+          _FilterChipRow(
+            colors: colors,
+            children: [
+              _FilterChip(
+                key: const Key('vaultWarrantyFilter_all'),
+                label: l10n.vaultFilterAllChip,
+                selected: _warrantyFilter == null,
+                colors: colors,
+                onTap: () => setState(() => _warrantyFilter = null),
+              ),
+              _FilterChip(
+                key: const Key('vaultWarrantyFilter_upcoming'),
+                label: l10n.vaultWarrantyStatusUpcoming,
+                selected: _warrantyFilter == VaultWarrantyFilter.upcoming,
+                colors: colors,
+                bucket: DayBucket.amber,
+                onTap: () => _onWarrantyFilterTap(VaultWarrantyFilter.upcoming),
+              ),
+              _FilterChip(
+                key: const Key('vaultWarrantyFilter_expired'),
+                label: l10n.vaultWarrantyStatusExpired,
+                selected: _warrantyFilter == VaultWarrantyFilter.expired,
+                colors: colors,
+                bucket: DayBucket.red,
+                onTap: () => _onWarrantyFilterTap(VaultWarrantyFilter.expired),
+              ),
+              _FilterChip(
+                key: const Key('vaultWarrantyFilter_active'),
+                label: l10n.vaultWarrantyStatusActive,
+                selected: _warrantyFilter == VaultWarrantyFilter.active,
+                colors: colors,
+                bucket: DayBucket.green,
+                onTap: () => _onWarrantyFilterTap(VaultWarrantyFilter.active),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 10),
         if (products.isEmpty)
           _EmptyState(colors: colors, l10n: l10n)
+        else if (filteredProducts.isEmpty)
+          _EmptySearchState(colors: colors, l10n: l10n)
         else
-          for (var i = 0; i < products.length; i++) ...[
+          for (var i = 0; i < filteredProducts.length; i++) ...[
             if (i < staggeredListEntranceLimit)
               _StaggeredListItem(
                 index: i,
                 child: _ProductRow(
-                  product: products[i],
+                  product: filteredProducts[i],
                   colors: colors,
                   repository: repository,
                   uid: uid,
@@ -866,7 +1065,7 @@ class _VaultContent extends StatelessWidget {
               )
             else
               _ProductRow(
-                product: products[i],
+                product: filteredProducts[i],
                 colors: colors,
                 repository: repository,
                 uid: uid,
@@ -944,6 +1143,247 @@ class _EmptyState extends StatelessWidget {
                     textAlign: TextAlign.center,
                   ),
                 ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Sonuç bulunamadı" durumu — [_EmptyState] ile AYNI kart/gradient deseni,
+/// ama farklı ikon/metin: kasa tamamen boş DEĞİL, yalnız arama/filtre hiçbir
+/// ürünle eşleşmiyor. İkisi karıştırılmasın diye ayrı bir widget (aynı
+/// metinlere sahip tek bir parametrik widget yerine — anlam farkı nettir).
+class _EmptySearchState extends StatelessWidget {
+  final MuhurColors colors;
+  final AppLocalizations l10n;
+
+  const _EmptySearchState({required this.colors, required this.l10n});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('vaultSearchEmptyState'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.cardBorder),
+        boxShadow: colors.cardShadow,
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.search_off_rounded, size: 34, color: colors.sectionLabel),
+          const SizedBox(height: 10),
+          Text(
+            l10n.vaultSearchEmptyTitle,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.vaultSearchEmptySubtitle,
+            style: TextStyle(color: colors.sectionLabel, fontSize: 12.5),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Kasa listesinin arama/filtre panelini açıp kapatan ikon düğmesi — panel
+/// kapalıyken büyüteç, açıkken kapatma ikonu gösterir (durumu görsel olarak
+/// yansıtır).
+class _SearchToggleButton extends StatelessWidget {
+  final bool isOpen;
+  final MuhurColors colors;
+  final String tooltip;
+  final String closeTooltip;
+  final VoidCallback onTap;
+
+  const _SearchToggleButton({
+    required this.isOpen,
+    required this.colors,
+    required this.tooltip,
+    required this.closeTooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      key: const Key('vaultSearchToggle'),
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Tooltip(
+        message: isOpen ? closeTooltip : tooltip,
+        child: Container(
+          width: 30,
+          height: 30,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isOpen ? AppPalette.primary : colors.iconBoxBg,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            isOpen ? Icons.close_rounded : Icons.search_rounded,
+            size: 17,
+            color: isOpen ? Colors.white : AppPalette.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Kasa arama kutusu — mevcut kart/degrade dilini kullanır, ham
+/// [Material] `SearchBar` yerine tema token'larıyla tutarlı özel bir kutu.
+class _VaultSearchField extends StatelessWidget {
+  final MuhurColors colors;
+  final TextEditingController controller;
+  final String placeholder;
+  final ValueChanged<String> onChanged;
+
+  const _VaultSearchField({
+    required this.colors,
+    required this.controller,
+    required this.placeholder,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: colors.cardGradient,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: TextField(
+        key: const Key('vaultSearchField'),
+        controller: controller,
+        autofocus: true,
+        onChanged: onChanged,
+        style: const TextStyle(fontSize: 13),
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: placeholder,
+          hintStyle: TextStyle(color: colors.sectionLabel, fontSize: 13),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            size: 18,
+            color: colors.sectionLabel,
+          ),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 4,
+            vertical: 12,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Filtre çip grubu için yatay kaydırmalı satır — kategori listesi 11 öğeye
+/// çıktığında (bkz. [defaultCategories]) bir [Wrap] dikeyde çok yer
+/// kaplardı; mevcut "yaklaşan garantiler" şeridiyle aynı yatay kaydırma
+/// deseni burada da kullanılıyor.
+class _FilterChipRow extends StatelessWidget {
+  final MuhurColors colors;
+  final List<Widget> children;
+
+  const _FilterChipRow({required this.colors, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Tek bir filtre çipi — [bucket] verilmezse nötr (kategori filtresi gibi)
+/// tona sahiptir; verilirse (garanti durumu filtresi) seçiliyken
+/// [DayBucket] renk kovasına göre boyanır — ürün satırındaki gün çipiyle
+/// AYNI anlamsal renk dilini kullanır (bkz. `_ProductRow`).
+class _FilterChip extends StatelessWidget {
+  final String label;
+  final IconData? icon;
+  final bool selected;
+  final MuhurColors colors;
+  final DayBucket? bucket;
+  final VoidCallback onTap;
+
+  const _FilterChip({
+    super.key,
+    required this.label,
+    this.icon,
+    required this.selected,
+    required this.colors,
+    this.bucket,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bucket = this.bucket;
+    final Color bg;
+    final Color fg;
+    if (!selected) {
+      bg = colors.iconBoxBg;
+      fg = colors.sectionLabel;
+    } else if (bucket != null) {
+      bg = colors.chipBg(bucket);
+      fg = colors.chipText(bucket);
+    } else {
+      bg = AppPalette.primary;
+      fg = Colors.white;
+    }
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: selected ? bg : colors.cardBorder),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 14, color: fg),
+              const SizedBox(width: 6),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: fg,
               ),
             ),
           ],

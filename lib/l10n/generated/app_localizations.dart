@@ -452,6 +452,60 @@ abstract class AppLocalizations {
   /// **'TÜM ÜRÜNLER'**
   String get allProductsLabelBase;
 
+  /// No description provided for @vaultSearchTooltip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ara'**
+  String get vaultSearchTooltip;
+
+  /// No description provided for @vaultSearchPlaceholder.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürün, mağaza veya marka ara'**
+  String get vaultSearchPlaceholder;
+
+  /// No description provided for @vaultFilterAllChip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümü'**
+  String get vaultFilterAllChip;
+
+  /// No description provided for @vaultWarrantyStatusLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'GARANTİ DURUMU'**
+  String get vaultWarrantyStatusLabel;
+
+  /// No description provided for @vaultWarrantyStatusUpcoming.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yaklaşan'**
+  String get vaultWarrantyStatusUpcoming;
+
+  /// No description provided for @vaultWarrantyStatusExpired.
+  ///
+  /// In tr, this message translates to:
+  /// **'Süresi dolmuş'**
+  String get vaultWarrantyStatusExpired;
+
+  /// No description provided for @vaultWarrantyStatusActive.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aktif'**
+  String get vaultWarrantyStatusActive;
+
+  /// No description provided for @vaultSearchEmptyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç bulunamadı'**
+  String get vaultSearchEmptyTitle;
+
+  /// No description provided for @vaultSearchEmptySubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Farklı bir arama terimi deneyin veya filtreleri temizleyin.'**
+  String get vaultSearchEmptySubtitle;
+
   /// No description provided for @daysRemainingChip.
   ///
   /// In tr, this message translates to:

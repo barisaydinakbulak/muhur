@@ -272,17 +272,31 @@ class _ProScreenState extends State<ProScreen> {
                     // 18 Ağu kararı). Abonelik canlıya alınınca bu buton ve
                     // [_onContinueForNowPressed] KALDIRILACAK.
                     if (widget.trigger == 'limit') ...[
-                      const SizedBox(height: 4),
-                      TextButton(
-                        key: const Key('proContinueForNow'),
-                        onPressed: _onContinueForNowPressed,
-                        child: Text(
-                          AppLocalizations.of(context).proContinueForNowButton,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppPalette.proInk,
-                            decoration: TextDecoration.underline,
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: OutlinedButton(
+                          key: const Key('proContinueForNow'),
+                          onPressed: _onContinueForNowPressed,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppPalette.proInk,
+                            side: const BorderSide(
+                              color: AppPalette.proSubtitle,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            AppLocalizations.of(
+                              context,
+                            ).proContinueForNowButton,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: AppPalette.proInk,
+                            ),
                           ),
                         ),
                       ),

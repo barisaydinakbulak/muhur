@@ -259,6 +259,34 @@ class AppLocalizationsTr extends AppLocalizations {
   String get allProductsLabelBase => 'TÜM ÜRÜNLER';
 
   @override
+  String get vaultSearchTooltip => 'Ara';
+
+  @override
+  String get vaultSearchPlaceholder => 'Ürün, mağaza veya marka ara';
+
+  @override
+  String get vaultFilterAllChip => 'Tümü';
+
+  @override
+  String get vaultWarrantyStatusLabel => 'GARANTİ DURUMU';
+
+  @override
+  String get vaultWarrantyStatusUpcoming => 'Yaklaşan';
+
+  @override
+  String get vaultWarrantyStatusExpired => 'Süresi dolmuş';
+
+  @override
+  String get vaultWarrantyStatusActive => 'Aktif';
+
+  @override
+  String get vaultSearchEmptyTitle => 'Sonuç bulunamadı';
+
+  @override
+  String get vaultSearchEmptySubtitle =>
+      'Farklı bir arama terimi deneyin veya filtreleri temizleyin.';
+
+  @override
   String daysRemainingChip(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

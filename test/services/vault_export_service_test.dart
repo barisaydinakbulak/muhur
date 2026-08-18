@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/pdf.dart';
 
 import 'package:muhur/l10n/generated/app_localizations.dart';
 import 'package:muhur/l10n/generated/app_localizations_en.dart';
@@ -33,17 +35,55 @@ Product _product({
 }
 
 void main() {
+  // `buildVaultPdf` gömülü yazı tipini `rootBundle.load` ile okuyor —
+  // bare `test()` altında bu, ServicesBinding kurulmadığı için
+  // "Binding has not yet been initialized" ile fırlar. `flutter_test`in
+  // asıl bağlamayı (varlık paketi dahil) kurması için tek satır yeter;
+  // `pdf_thumbnail_test.dart`daki `testWidgets` kaçınma gerekçesi (pdfx'in
+  // platform kanalı) burada geçerli DEĞİL — TTF ayrıştırma saf Dart.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   final AppLocalizations trL10n = AppLocalizationsTr();
   final AppLocalizations enL10n = AppLocalizationsEn();
 
-  group('pdfSafeText', () {
-    test('Türkçeye özgü harfleri sadeleştirir, diğerlerine dokunmaz', () {
-      expect(
-        pdfSafeText('Şarj Cihazı — Güç Kaynağı İyi Çalışıyor öüç'),
-        // ç/Ç, ö, ü Latin-1/WinAnsi kapsamında old. için DOKUNULMAZ; yalnız
-        // ş/ğ/ı/İ ve em dash sadeleşir ("Güç" içindeki ü/ç'ye dokunulmaz).
-        'Sarj Cihazi - Güç Kaynagi Iyi Çalisiyor öüç',
-      );
+  group('gömülü PDF yazı tipi (assets/fonts/NotoSans-*.ttf)', () {
+    // Uygulamanın PDF'e basabileceği TÜM karakterleri (Türkçe aksanlar +
+    // formatProductAmount'ın kullandığı tüm para birimi sembolleri) burada
+    // sabitliyoruz: font dosyası ileride yanlışlıkla değişirse (ör. yanlış
+    // varyant/alt küme) bu test önce kırılsın, sessiz boş kutuya düşmesin.
+    const gerekliKarakterler =
+        'şŞğĞıİçÇöÖüÜ' // Türkçe'ye özgü + tam Latin aksan seti
+        '₺\$€£¥₽'; // formatProductAmount sembolleri
+
+    Future<TtfParser> loadFont(String asset) async {
+      final data = await rootBundle.load(asset);
+      return TtfParser(data);
+    }
+
+    test('Regular ağırlık gerekli tüm karakterlerin glifini içerir', () async {
+      final font = await loadFont('assets/fonts/NotoSans-Regular.ttf');
+      for (final char in gerekliKarakterler.runes) {
+        expect(
+          font.charToGlyphIndexMap.containsKey(char),
+          isTrue,
+          reason:
+              'U+${char.toRadixString(16)} (${String.fromCharCode(char)}) '
+              'NotoSans-Regular.ttf içinde YOK',
+        );
+      }
+    });
+
+    test('Bold ağırlık gerekli tüm karakterlerin glifini içerir', () async {
+      final font = await loadFont('assets/fonts/NotoSans-Bold.ttf');
+      for (final char in gerekliKarakterler.runes) {
+        expect(
+          font.charToGlyphIndexMap.containsKey(char),
+          isTrue,
+          reason:
+              'U+${char.toRadixString(16)} (${String.fromCharCode(char)}) '
+              'NotoSans-Bold.ttf içinde YOK',
+        );
+      }
     });
   });
 
@@ -111,6 +151,24 @@ void main() {
         expect(bytes.length, greaterThan(100));
         // PDF dosyaları "%PDF-" ile başlar.
         expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
+      },
+    );
+
+    test(
+      'tam Türkçe aksan seti + tüm para birimi sembolleriyle fırlatmadan '
+      'üretir (gömülü fonttan ÖNCE bunlar pdfSafeText ile sadeleştiriliyordu)',
+      () async {
+        final products = [
+          for (final currency in ['TRY', 'USD', 'EUR', 'GBP', 'JPY', 'RUB'])
+            _product(
+              id: currency,
+              name: 'Şarj Ünitesi ğüşıöçĞÜŞİÖÇ — $currency',
+              amountCurrency: currency,
+            ),
+        ];
+        final bytes = await buildVaultPdf(products, trL10n);
+        expect(utf8.decode(bytes.sublist(0, 5)), '%PDF-');
+        expect(bytes.length, greaterThan(100));
       },
     );
 

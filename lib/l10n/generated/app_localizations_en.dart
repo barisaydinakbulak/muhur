@@ -259,6 +259,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get allProductsLabelBase => 'ALL PRODUCTS';
 
   @override
+  String get vaultSearchTooltip => 'Search';
+
+  @override
+  String get vaultSearchPlaceholder => 'Search product, store, or brand';
+
+  @override
+  String get vaultFilterAllChip => 'All';
+
+  @override
+  String get vaultWarrantyStatusLabel => 'WARRANTY STATUS';
+
+  @override
+  String get vaultWarrantyStatusUpcoming => 'Upcoming';
+
+  @override
+  String get vaultWarrantyStatusExpired => 'Expired';
+
+  @override
+  String get vaultWarrantyStatusActive => 'Active';
+
+  @override
+  String get vaultSearchEmptyTitle => 'No results found';
+
+  @override
+  String get vaultSearchEmptySubtitle =>
+      'Try a different search term or clear the filters.';
+
+  @override
   String daysRemainingChip(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
