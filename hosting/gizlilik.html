@@ -22,7 +22,7 @@
 <body>
 
 <h1>Mühür — Gizlilik Politikası</h1>
-<p class="yururluk">Yürürlük tarihi: 17 Ağustos 2026</p>
+<p class="yururluk">Yürürlük tarihi: 18 Ağustos 2026</p>
 
 <p>
 Bu Gizlilik Politikası, Mühür mobil uygulamasını ("Mühür", "Uygulama") kullanırken hangi
@@ -53,16 +53,28 @@ sorumlusudur. İletişim: <a href="mailto:barisaydinak@gmail.com">barisaydinak@g
   <td>Uygulama çökme (crash) kayıtları, kullanım/analitik verileri ve bildirim
   gönderebilmek için cihazınıza ait bildirim (push) kaydı/token bilgisi.</td>
 </tr>
+<tr>
+  <td>Konum verisi (opsiyonel)</td>
+  <td>Yetkili servis rehberinde "Konumuma göre sırala" düğmesine bastığınızda, cihazınızın
+  yaklaşık konumu (hassas konum değil). Yalnızca bu düğmeye basarsanız istenir; başka
+  hiçbir yerde ve arka planda konum alınmaz. Bu konum, en yakın yetkili servisleri
+  bulmak için tek bir sorguda kullanılır, cihazınızda veya sunucularımızda
+  <strong>kaydedilmez</strong>. İzin vermezseniz, seçtiğiniz il/ilçenin merkezi referans
+  alınarak sıralama yine çalışır.</td>
+</tr>
 </table>
 
 <h2>3. İşleme Amaçları</h2>
 <ul>
   <li>Paylaştığınız belgeleri yapay zeka ile okuyup fatura kaydı oluşturmak,</li>
-  <li>Garanti süresi dolmadan önce (60/30/7 gün kala) size bildirim göndermek,</li>
+  <li>Garanti süresi dolmadan önce (60/30/7 gün kala) ve bakım hatırlatıcılarında
+      size bildirim göndermek,</li>
   <li>Hesabınızı doğrulamak ve kasanızı cihazlar arasında senkronize tutmak,</li>
   <li>Uygulama hatalarını tespit edip gidermek ve hizmet kalitesini ölçmek,</li>
   <li>Siz talep ettiğinizde, ürününüz için Tüketici Hakem Heyeti başvuru dilekçesi
-      taslağı oluşturmak.</li>
+      taslağı oluşturmak,</li>
+  <li>Siz talep ettiğinizde ("Konumuma göre sırala"), yaklaşık konumunuzu kullanarak
+      size en yakın yetkili servisleri sıralamak.</li>
 </ul>
 
 <p><strong>Dilekçe taslağı özelliğinde kimlik verileriniz kullanılmaz:</strong> ad-soyad,
@@ -79,6 +91,9 @@ kendi amaçları için kullanmaz, yalnızca Mühür adına işler:</p>
 <tr><td>Google Firebase</td><td>Barındırma, kimlik doğrulama, analitik, çökme raporlama.</td></tr>
 <tr><td>Anthropic (Claude API)</td><td>Fatura/fiş belgelerinin yapay zeka ile ayrıştırılması; talep etmeniz hâlinde dilekçe taslağı oluşturulması (ürün kaydı ve arıza açıklamanız işlenir, kimlik bilgileriniz gönderilmez).</td></tr>
 <tr><td>Mailgun</td><td>Kişiye özel e-posta adresine yönlendirilen faturaların alınması.</td></tr>
+<tr><td>Google Maps Platform (Places API)</td><td>Yetkili servis rehberinde marka ve
+il/ilçe (talep ederseniz yaklaşık konumunuz) bilgisiyle size en yakın/ilgili yetkili
+servisleri bulmak.</td></tr>
 </table>
 
 <h2>5. Verinin Saklandığı Yer</h2>
@@ -132,13 +147,18 @@ Bu politikayla ilgili sorularınız için: <a href="mailto:barisaydinak@gmail.co
 Mühür collects: (1) account data (email, name) when you sign in with Google; (2) content
 you add — invoice/receipt photos and PDFs, plus the store, item, date, amount, and
 warranty period extracted from them; (3) technical data — crash and analytics logs and
-a device push-notification token used to remind you before a warranty expires.
+a device push-notification token used to remind you before a warranty expires; (4)
+approximate location, only if you tap "Sort by my location" in the authorized service
+directory — never requested elsewhere or in the background, never stored, used for a
+single lookup to rank nearby services and discarded.
 </p>
 <p>
 Data is processed by service providers acting on Mühür's behalf under contract, not for
 their own purposes: Google Firebase (hosting, auth, analytics, crash reporting),
-Anthropic's Claude API (document parsing), and Mailgun (receiving invoices forwarded by
-email). Data is stored in the EU (europe-west1) and is never used to train AI models.
+Anthropic's Claude API (document parsing), Mailgun (receiving invoices forwarded by
+email), and Google Maps Platform / Places API (finding authorized service locations by
+brand and city, or your approximate location if you opt in). Data is stored in the EU
+(europe-west1) and is never used to train AI models.
 Data is kept while your account is active and deleted when you delete your account. You
 can request access, correction, or deletion at any time by emailing
 <a href="mailto:barisaydinak@gmail.com">barisaydinak@gmail.com</a> or deleting your

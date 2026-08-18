@@ -27,15 +27,29 @@ Formu doldururken bu sırayla ilerle.
 | Tanılama (Diagnostics) | Çökme günlükleri | EVET | Analitik / hata giderme |
 | Tanılama (Diagnostics) | Performans verileri | EVET | Analitik / hata giderme |
 | Cihaz veya diğer kimlikler | Cihaz kimliği (bildirim token'ı) | EVET | Uygulama işlevi (bildirim gönderimi) |
-| Konum | — | HAYIR | — |
+| Konum | Yaklaşık konum (approximate location) | EVET, OPSİYONEL | Uygulama işlevi (yetkili servis rehberinde sonuçları konuma göre sıralamak) |
 | Mesajlar | — | HAYIR (e-posta ileten kullanıcı e-postanın kendisini gönderir; SMS/mesajlaşma verisi toplanmaz) | — |
+
+**Konum — ayrıntı (18 Ağu eklendi):** Yalnızca `ACCESS_COARSE_LOCATION` (Fine/hassas
+DEĞİL) kullanılır. İzin **yalnızca** kullanıcı Yetkili Servis ekranında "Konumuma göre
+sırala" düğmesine basınca istenir — uygulama açılışında veya arka planda ASLA istenmez.
+İzin verilmezse özellik yine çalışır: seçili il/ilçenin önceden tanımlı merkez
+koordinatı referans alınır (cihaz konumu okunmaz). Konum, yalnızca tek bir sunucu
+çağrısında (`nearbyServices` callable) mesafe hesaplamak için kullanılır; Firestore'a
+veya başka bir veritabanına KAYDEDİLMEZ, kullanıcı hesabıyla ilişkilendirilip
+saklanmaz — istek bazında, geçici (ephemeral) işlenir.
 
 ## 3. Veri Paylaşımı ("Shared with third parties")
 
 Play'in tanımına göre "paylaşım", veriyi bir üçüncü tarafa KENDİ amaçları için
 aktarmak demektir. Mühür'ün kullandığı sağlayıcılar (Google Firebase, Anthropic Claude
-API, Mailgun) veriyi yalnızca Mühür adına, sözleşmesel işleyici sıfatıyla işler —
-kendi amaçları için kullanmaz.
+API, Mailgun, **Google Maps Platform / Places API**) veriyi yalnızca Mühür adına,
+sözleşmesel işleyici sıfatıyla işler — kendi amaçları için kullanmaz.
+
+**Not (18 Ağu düzeltmesi):** Yetkili servis rehberi özelliği, marka + il/ilçe (ve artık
+opsiyonel olarak yaklaşık konum) bilgisini sunucu üzerinden Google Places API'ye
+göndererek yakındaki/ilgili servisleri arar. Bu, önceki formda eksik unutulmuş — Places
+API anahtarı yalnızca sunucuda (Secret Manager) tutulur, istemciye gömülmez.
 
 - **Bu formdaki anlamda "veri paylaşımı" var mı?** → **HAYIR** olarak işaretlenebilir
   (yalnızca hizmet sağlayıcı/işleyici aktarımı var; bunlar "service provider" istisnası
