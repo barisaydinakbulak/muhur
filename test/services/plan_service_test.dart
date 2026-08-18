@@ -4,6 +4,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/services/plan_service.dart';
+import 'package:muhur/services/revenuecat_service.dart';
+
+/// `checkIsPro()` sonucunu sabitlemek için — gerçek [RevenueCatService] key
+/// boşken zaten hep `false` döner, bu sahte sınıf "key dolduğunda `isPro`
+/// gerçekten akışa yansır mı" mimarisini test etmek için var.
+class _FakeRevenueCatService implements RevenueCatService {
+  final bool isPro;
+
+  const _FakeRevenueCatService({required this.isPro});
+
+  @override
+  Future<void> configure() async {}
+
+  @override
+  Future<bool> checkIsPro({String entitlementId = 'pro'}) async => isPro;
+}
 
 class _FakeRepository implements ProductRepository {
   final List<Product> products;
@@ -123,6 +139,44 @@ void main() {
     expect(statuses[1].activeProductCount, 15);
     expect(statuses[1].isAtLimit, isTrue);
   });
+
+  test(
+    'watchStatus() isPro her zaman false döner (RevenueCat sorgusu bilinçli olarak '
+    'akışa gömülmedi — bkz. plan_service.dart watchStatus() yorumu)',
+    () async {
+      final service = PlanService(
+        repository: _FakeRepository([_product('p0')]),
+        revenueCatService: const _FakeRevenueCatService(isPro: true),
+      );
+
+      final status = await service.watchStatus().first;
+
+      expect(status.isPro, isFalse);
+    },
+  );
+
+  test(
+    'varsayılan RevenueCatService key boşken checkIsPro() false döner (davranış bugünkü gibi)',
+    () async {
+      final service = PlanService(
+        repository: _FakeRepository([_product('p0')]),
+      );
+
+      expect(await service.checkIsPro(), isFalse);
+    },
+  );
+
+  test(
+    'RevenueCatService enjekte edilip checkIsPro() true dönebilir (mimari testi)',
+    () async {
+      final service = PlanService(
+        repository: _FakeRepository([_product('p0')]),
+        revenueCatService: const _FakeRevenueCatService(isPro: true),
+      );
+
+      expect(await service.checkIsPro(), isTrue);
+    },
+  );
 }
 
 class _StreamRepository implements ProductRepository {

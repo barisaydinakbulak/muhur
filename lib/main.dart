@@ -19,6 +19,7 @@ import 'services/notification_service.dart';
 import 'services/onboarding_service.dart';
 import 'services/pdf_thumbnail.dart';
 import 'services/receipt_document_service.dart';
+import 'services/revenuecat_service.dart';
 import 'services/service_links_service.dart';
 import 'services/share_intake_coordinator.dart';
 import 'services/share_intent_service.dart';
@@ -130,6 +131,9 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    // RevenueCat key henüz boş (bkz. revenuecat_service.dart) — bu çağrı
+    // şimdilik anında sessizce döner. Açılışı bloklamasın diye unawaited.
+    unawaited(const RevenueCatService().configure());
     // Crashlytics: yalnız release build'de rapor gönderir (kDebugMode'da
     // geliştirme sırasındaki çökmeler konsolu kirletmesin). Flutter
     // framework hataları ve zone dışı (async) hatalar buraya bağlanır —
