@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart' as url_launcher;
 
+import '../data/istanbul_districts.dart';
 import '../data/turkish_provinces.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/nearby_services_service.dart';
@@ -98,6 +99,13 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
   }
 
   String? _selectedCity;
+
+  /// Yalnız [_selectedCity] `'İstanbul'` ise ve kullanıcı ilçe belirttiyse
+  /// dolu — [_ServiceFinderAction]/[_serviceFinderUri] BUNU KULLANMAZ (marka
+  /// sayfaları ilçe bazlı değil, `citySlug` yalnız il bekler), yalnız
+  /// yakındaki servis aramasını ([_search]) ve şehir alanının GÖSTERİMİNİ
+  /// ([_displayCity]) daha isabetli hale getirir.
+  String? _selectedDistrict;
   bool _searching = false;
   NearbyServicesResponse? _result;
   String? _searchError;
@@ -141,9 +149,21 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
         });
   }
 
-  Future<void> _search() async {
+  /// [_selectedCity] + (varsa) [_selectedDistrict] birleşimi — hem şehir
+  /// alanının gösterimi hem yakındaki servis aramasının gönderdiği serbest
+  /// metin BUNU kullanır (ör. "İstanbul, Kadıköy" arama Google/AI tarafında
+  /// il adından daha isabetli sonuç verir). [_ServiceFinderAction] ve
+  /// [_serviceFinderUri] bunu KULLANMAZ — bkz. [_selectedDistrict] dokümanı.
+  String? get _displayCity {
     final city = _selectedCity;
-    if (city == null) return; // Şehir seçilmeden sorgu YAPILMAZ.
+    if (city == null) return null;
+    final district = _selectedDistrict;
+    return district == null ? city : '$city, $district';
+  }
+
+  Future<void> _search() async {
+    final searchCity = _displayCity;
+    if (searchCity == null) return; // Şehir seçilmeden sorgu YAPILMAZ.
 
     final generation = ++_searchGeneration;
     setState(() {
@@ -151,7 +171,10 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
       _searchError = null;
     });
     try {
-      final result = await _service.search(brand: widget.brand, city: city);
+      final result = await _service.search(
+        brand: widget.brand,
+        city: searchCity,
+      );
       if (!mounted || generation != _searchGeneration) return;
       setState(() {
         _result = result;
@@ -190,16 +213,21 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
   }
 
   Future<void> _pickCity() async {
-    final selected = await showModalBottomSheet<String>(
+    final selected = await showModalBottomSheet<_PickedCity>(
       context: context,
       isScrollControlled: true,
       builder: (_) => const _CityPickerSheet(),
     );
     if (selected == null || !mounted) return;
-    setState(() => _selectedCity = selected);
+    setState(() {
+      _selectedCity = selected.province;
+      _selectedDistrict = selected.district;
+    });
     // Kaydetme başarısız olsa bile (ör. test ortamı/depo hatası) arama akışı
-    // KESİLMEMELİ — yalnız "hatırlama" bir sonraki açılışta çalışmaz.
-    _saveLastCity(selected).catchError((Object _) {});
+    // KESİLMEMELİ — yalnız "hatırlama" bir sonraki açılışta çalışmaz. Yalnız
+    // il kaydedilir (ilçe kalıcı hatırlanmaz) — bir sonraki açılışta
+    // [_selectedDistrict] `null` başlar, kullanıcı isterse yeniden seçer.
+    _saveLastCity(selected.province).catchError((Object _) {});
     _search();
   }
 
@@ -348,7 +376,7 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
               const SizedBox(height: 10),
               _CityPickerField(
                 colors: colors,
-                city: _selectedCity,
+                city: _displayCity,
                 onTap: _pickCity,
               ),
               const SizedBox(height: 12),
@@ -637,8 +665,23 @@ class _CityPickerField extends StatelessWidget {
   }
 }
 
-/// 81 ili arama kutusuyla filtreleyen alt sayfa — seçilince
-/// `Navigator.pop(context, city)` ile kapanır.
+/// [_CityPickerSheet]'in döndürdüğü seçim: il her zaman dolu, ilçe yalnız
+/// İstanbul'da (ve kullanıcı bir ilçe seçtiyse) dolu.
+class _PickedCity {
+  final String province;
+  final String? district;
+
+  const _PickedCity(this.province, [this.district]);
+}
+
+/// 81 ili arama kutusuyla filtreleyen alt sayfa. İstanbul seçilince aynı
+/// sayfa ikinci bir aşamaya geçer: 39 ilçe [istanbulDistricts]'teki yaka
+/// bilgisine göre "Anadolu Yakası"/"Avrupa Yakası" başlıkları altında
+/// gruplanır (bkz. kullanıcı şikâyeti: 81 illik düz listede İstanbul'un
+/// büyüklüğü/ilçe çeşitliliği hiç yansımıyordu). Diğer 80 il için davranış
+/// DEĞİŞMEDİ — seçilince doğrudan kapanır. İlçe belirtmeden yalnız
+/// "İstanbul" ile devam etmek isteyenler için listenin başında bir seçenek
+/// var — ilçe seçimi ZORUNLU değil.
 class _CityPickerSheet extends StatefulWidget {
   const _CityPickerSheet();
 
@@ -650,10 +693,37 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
   final _controller = TextEditingController();
   String _query = '';
 
+  /// `null`: il listesi gösteriliyor. Doluysa (bugün yalnız `'İstanbul'`
+  /// olabilir, bkz. [_selectProvince]) ilçe listesine geçilmiş demektir.
+  String? _drilldownProvince;
+
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  /// İl listesinden bir satıra dokunulunca çağrılır. İlçe verisi olan tek il
+  /// bugün İstanbul — ileride başka bir il eklenirse burada
+  /// `istanbulDistricts` yerine ile göre bir kaynak seçilmesi gerekir.
+  void _selectProvince(String province) {
+    if (province == 'İstanbul') {
+      setState(() {
+        _drilldownProvince = province;
+        _controller.clear();
+        _query = '';
+      });
+      return;
+    }
+    Navigator.of(context).pop(_PickedCity(province));
+  }
+
+  void _backToProvinces() {
+    setState(() {
+      _drilldownProvince = null;
+      _controller.clear();
+      _query = '';
+    });
   }
 
   @override
@@ -661,11 +731,21 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
     final l10n = AppLocalizations.of(context);
     final colors = MuhurColors.of(context);
     final query = _query.trim().toLowerCase();
-    final filtered = query.isEmpty
+    final drilldown = _drilldownProvince;
+
+    final filteredProvinces = query.isEmpty
         ? turkishProvinces
         : turkishProvinces
               .where((p) => p.toLowerCase().contains(query))
               .toList();
+
+    final filteredDistricts = drilldown == null
+        ? const <IstanbulDistrict>[]
+        : (query.isEmpty
+              ? istanbulDistricts
+              : istanbulDistricts
+                    .where((d) => d.name.toLowerCase().contains(query))
+                    .toList());
 
     return Padding(
       padding: EdgeInsets.only(
@@ -698,41 +778,181 @@ class _CityPickerSheetState extends State<_CityPickerSheet> {
                       ),
                     ),
                   ),
-                  Text(
-                    l10n.serviceDirectoryCityPickerTitle,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                  if (drilldown == null)
+                    Text(
+                      l10n.serviceDirectoryCityPickerTitle,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    )
+                  else
+                    Row(
+                      children: [
+                        IconButton(
+                          key: const Key('districtPickerBackButton'),
+                          onPressed: _backToProvinces,
+                          icon: const Icon(Icons.arrow_back),
+                          tooltip: l10n.serviceDirectoryBackToCitiesTooltip,
+                        ),
+                        Expanded(
+                          child: Text(
+                            l10n.serviceDirectoryDistrictPickerTitle(drilldown),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        // Geri düğmesiyle simetrik boşluk — başlık gerçekten
+                        // ortalı görünsün diye.
+                        const SizedBox(width: 48),
+                      ],
                     ),
-                  ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _controller,
                     decoration: InputDecoration(
-                      hintText: l10n.serviceDirectorySearchCityHint,
+                      hintText: drilldown == null
+                          ? l10n.serviceDirectorySearchCityHint
+                          : l10n.serviceDirectorySearchDistrictHint,
                       prefixIcon: const Icon(Icons.search_outlined),
                     ),
                     onChanged: (v) => setState(() => _query = v),
                   ),
                   const SizedBox(height: 8),
                   Expanded(
-                    child: ListView.builder(
-                      itemCount: filtered.length,
-                      itemBuilder: (context, index) {
-                        final city = filtered[index];
-                        return ListTile(
-                          key: Key('cityOption_$city'),
-                          title: Text(city),
-                          onTap: () => Navigator.of(context).pop(city),
-                        );
-                      },
-                    ),
+                    child: drilldown == null
+                        ? ListView.builder(
+                            itemCount: filteredProvinces.length,
+                            itemBuilder: (context, index) {
+                              final city = filteredProvinces[index];
+                              return ListTile(
+                                key: Key('cityOption_$city'),
+                                title: Text(city),
+                                onTap: () => _selectProvince(city),
+                              );
+                            },
+                          )
+                        : _DistrictList(
+                            province: drilldown,
+                            districts: filteredDistricts,
+                            l10n: l10n,
+                            colors: colors,
+                            onWholeCity: () => Navigator.of(
+                              context,
+                            ).pop(_PickedCity(drilldown)),
+                            onDistrict: (name) => Navigator.of(
+                              context,
+                            ).pop(_PickedCity(drilldown, name)),
+                          ),
                   ),
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// İlçe listesi — üstte "ilçe belirtmeden devam et" seçeneği, ardından
+/// [istanbulDistricts]'teki yakaya göre iki grup başlığı.
+class _DistrictList extends StatelessWidget {
+  final String province;
+  final List<IstanbulDistrict> districts;
+  final AppLocalizations l10n;
+  final MuhurColors colors;
+  final VoidCallback onWholeCity;
+  final ValueChanged<String> onDistrict;
+
+  const _DistrictList({
+    required this.province,
+    required this.districts,
+    required this.l10n,
+    required this.colors,
+    required this.onWholeCity,
+    required this.onDistrict,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final anadolu = districts
+        .where((d) => d.side == IstanbulSide.anadolu)
+        .toList();
+    final avrupa = districts
+        .where((d) => d.side == IstanbulSide.avrupa)
+        .toList();
+
+    return ListView(
+      children: [
+        ListTile(
+          key: const Key('districtOption_wholeCity'),
+          leading: const Icon(Icons.location_city_outlined),
+          title: Text(l10n.serviceDirectoryWholeCityOption(province)),
+          onTap: onWholeCity,
+        ),
+        if (anadolu.isNotEmpty) ...[
+          _DistrictSideHeader(
+            label: l10n.serviceDirectorySideAnadolu,
+            colors: colors,
+          ),
+          for (final d in anadolu)
+            ListTile(
+              key: Key('districtOption_${d.name}'),
+              title: Text(d.name),
+              onTap: () => onDistrict(d.name),
+            ),
+        ],
+        if (avrupa.isNotEmpty) ...[
+          _DistrictSideHeader(
+            label: l10n.serviceDirectorySideAvrupa,
+            colors: colors,
+          ),
+          for (final d in avrupa)
+            ListTile(
+              key: Key('districtOption_${d.name}'),
+              title: Text(d.name),
+              onTap: () => onDistrict(d.name),
+            ),
+        ],
+        if (anadolu.isEmpty && avrupa.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Text(
+              l10n.serviceDirectoryNoDistrictResults,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.sectionLabel),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// [_DistrictList]'teki "Anadolu Yakası"/"Avrupa Yakası" grup başlığı —
+/// diğer bölüm etiketleriyle (ör. `_MaintenanceCard`'daki
+/// `PERİYODİK BAKIM`) aynı görsel dil.
+class _DistrictSideHeader extends StatelessWidget {
+  final String label;
+  final MuhurColors colors;
+
+  const _DistrictSideHeader({required this.label, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: colors.sectionLabel,
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.8,
         ),
       ),
     );

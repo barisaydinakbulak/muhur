@@ -282,6 +282,36 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
+  /// "Farklı tarih seç" — kullanıcı bakımı geçmişte (bugünden ÖNCE) bir
+  /// tarihte yaptırdıysa o günü elle seçebilir; [_onMarkMaintenanceDoneToday]
+  /// gibi bugüne ZORLAMAZ. Sıradaki bakım tarihi zaten [_saveMaintenance] ->
+  /// `Product.computeNextMaintenanceDate` üzerinden seçilen tarih baz
+  /// alınarak hesaplanır — burada ayrı bir hesap YOK, yalnız hangi tarihin
+  /// kaydedileceği değişiyor (bkz. add_product_screen.dart'taki
+  /// `_pickDate`/edit_product_screen.dart'taki aynı desen: firstDate 2000,
+  /// lastDate bugün — bakım gelecekte "yapılmış" olamaz).
+  Future<void> _onPickMaintenanceDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _lastMaintenanceAt ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+      locale: const Locale('tr', 'TR'),
+    );
+    if (picked == null || !mounted) return;
+    final normalized = DateTime(picked.year, picked.month, picked.day);
+    final saved = await _saveMaintenance(
+      intervalMonths: _maintenanceIntervalMonths,
+      lastMaintenanceAt: normalized,
+    );
+    if (!saved || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).maintenanceMarkDoneSnackbar),
+      ),
+    );
+  }
+
   String _documentFileExtension() {
     return (_product.receiptMimeType ?? '').contains('pdf') ? 'pdf' : 'jpg';
   }
@@ -626,6 +656,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               busy: _maintenanceSaving,
               onIntervalSelected: _onMaintenanceIntervalSelected,
               onMarkDoneToday: _onMarkMaintenanceDoneToday,
+              onPickDate: _onPickMaintenanceDate,
             ),
             const SizedBox(height: 24),
             SizedBox(
@@ -1149,6 +1180,7 @@ class _MaintenanceCard extends StatelessWidget {
   final bool busy;
   final ValueChanged<int?> onIntervalSelected;
   final VoidCallback onMarkDoneToday;
+  final VoidCallback onPickDate;
 
   const _MaintenanceCard({
     required this.colors,
@@ -1157,6 +1189,7 @@ class _MaintenanceCard extends StatelessWidget {
     required this.busy,
     required this.onIntervalSelected,
     required this.onMarkDoneToday,
+    required this.onPickDate,
   });
 
   @override
@@ -1216,6 +1249,15 @@ class _MaintenanceCard extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: busy ? null : onMarkDoneToday,
                 child: Text(l10n.maintenanceMarkDoneButton),
+              ),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: TextButton(
+                key: const Key('maintenancePickDateButton'),
+                onPressed: busy ? null : onPickDate,
+                child: Text(l10n.maintenancePickDateButton),
               ),
             ),
           ],

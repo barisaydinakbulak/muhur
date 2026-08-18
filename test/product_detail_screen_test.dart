@@ -983,6 +983,56 @@ void main() {
     expect(find.text('Bakım tarihi güncellendi'), findsOneWidget);
   });
 
+  testWidgets('"Farklı tarih seç": geçmiş bir tarih elle seçilebilir, bugüne '
+      'ZORLANMAZ — sıradaki bakım seçilen tarih baz alınarak hesaplanır', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repository = _FakeRepository();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: ProductDetailScreen(
+          // lastMaintenanceAt sabit -> showDatePicker'ın initialDate'i
+          // (dolayısıyla açılan takvim ayı) deterministik: Mart 2026.
+          product: maintenanceProduct(
+            intervalMonths: 6,
+            lastMaintenanceAt: DateTime(2026, 3, 10),
+          ),
+          repository: repository,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.text('Farklı tarih seç'));
+    await tester.pumpAndSettle();
+
+    // Takvim Mart 2026'yı gösteriyor (initialDate 10.03.2026) — 5'ine
+    // dokunup bugünden ÖNCEKİ bir tarihi seçiyoruz.
+    await tester.tap(find.text('5'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tamam'));
+    await tester.pumpAndSettle();
+
+    expect(repository.maintenanceUpdates, hasLength(1));
+    expect(repository.maintenanceUpdates.single.maintenanceIntervalMonths, 6);
+    expect(
+      repository.maintenanceUpdates.single.lastMaintenanceAt,
+      DateTime(2026, 3, 5),
+    );
+    expect(find.text('Bakım tarihi güncellendi'), findsOneWidget);
+    // purchaseDate DEĞİL, seçilen tarih (05.03.2026) + 6 ay baz alınıyor.
+    expect(find.text('Sıradaki bakım: 05.09.2026'), findsOneWidget);
+  });
+
   testWidgets(
     'updateMaintenance hata verirse seçim eski haline döner ve SnackBar '
     'gösterilir',

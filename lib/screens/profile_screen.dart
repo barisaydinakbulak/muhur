@@ -6,6 +6,7 @@ import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../services/ingest_alias_service.dart';
+import '../services/theme_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
 import 'feedback_screen.dart';
@@ -25,11 +26,17 @@ class ProfileScreen extends StatefulWidget {
   /// çalışan uygulama tembel oluşturulur.
   final IngestAliasService? ingestAliasService;
 
+  /// "GÖRÜNÜM" kartındaki tema seçimini kaydeden/uygulayan kaynak. Testler
+  /// için enjekte edilebilir (gerçek SharedPreferences'a dokunmadan); aynı
+  /// desen [ingestAliasService] ile.
+  final ThemeService? themeService;
+
   const ProfileScreen({
     super.key,
     required this.authService,
     required this.repository,
     this.ingestAliasService,
+    this.themeService,
   });
 
   @override
@@ -42,6 +49,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   late final IngestAliasService _ingestAliasService =
       widget.ingestAliasService ?? CloudFunctionsIngestAliasService();
+
+  late final ThemeService _themeService = widget.themeService ?? ThemeService();
 
   Future<void> _connectGoogle() async {
     setState(() => _busy = true);
@@ -221,7 +230,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // (_connectGoogle'daki aynı desen).
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context).deleteAccountSuccessSnackbar),
+          content: Text(
+            AppLocalizations.of(context).deleteAccountSuccessSnackbar,
+          ),
         ),
       );
     } catch (e) {
@@ -277,6 +288,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                _AppearanceCard(colors: colors, themeService: _themeService),
+                const SizedBox(height: 16),
                 if (user != null) ...[
                   // Anonim kullanıcıda alias GÖSTERİLMEZ/ÜRETİLMEZ — geçici
                   // adres hesap geçişinde sahipsiz kalıyordu. Yalnız istemci
@@ -286,7 +299,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   if (isAnonymous)
                     _EmailConnectGate(colors: colors, onTap: _connectGoogle)
                   else
-                    _EmailIngestRow(colors: colors, service: _ingestAliasService),
+                    _EmailIngestRow(
+                      colors: colors,
+                      service: _ingestAliasService,
+                    ),
                   const SizedBox(height: 16),
                 ],
                 if (isAnonymous) ...[
@@ -558,6 +574,123 @@ class _ProEntryRow extends StatelessWidget {
             ),
             Icon(Icons.chevron_right, color: colors.sectionLabel),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "GÖRÜNÜM" kartı — Sistem/Açık/Koyu tema seçimi. Seçim
+/// [ThemeService.setThemeMode] ile hem cihaza kaydedilir hem
+/// [ThemeService.modeNotifier] üzerinden tüm uygulamaya (main.dart'taki
+/// [ValueListenableBuilder]) anında yansır — bu ekranın kendisi de aynı
+/// notifier'ı dinleyip seçili çipi günceller.
+class _AppearanceCard extends StatelessWidget {
+  final MuhurColors colors;
+  final ThemeService themeService;
+
+  const _AppearanceCard({required this.colors, required this.themeService});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeService.modeNotifier,
+      builder: (context, mode, _) {
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: colors.cardBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.appearanceSectionLabel,
+                style: TextStyle(
+                  color: colors.sectionLabel,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _AppearanceChip(
+                    key: const Key('appearanceSystemChip'),
+                    label: l10n.appearanceSystemLabel,
+                    selected: mode == ThemeMode.system,
+                    colors: colors,
+                    onTap: () => themeService.setThemeMode(ThemeMode.system),
+                  ),
+                  _AppearanceChip(
+                    key: const Key('appearanceLightChip'),
+                    label: l10n.appearanceLightLabel,
+                    selected: mode == ThemeMode.light,
+                    colors: colors,
+                    onTap: () => themeService.setThemeMode(ThemeMode.light),
+                  ),
+                  _AppearanceChip(
+                    key: const Key('appearanceDarkChip'),
+                    label: l10n.appearanceDarkLabel,
+                    selected: mode == ThemeMode.dark,
+                    colors: colors,
+                    onTap: () => themeService.setThemeMode(ThemeMode.dark),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// [_AppearanceCard]'daki "Sistem"/"Açık"/"Koyu" seçenek çipi —
+/// feedback_screen.dart'taki `_CategoryChoiceChip` ile aynı görsel dil.
+class _AppearanceChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _AppearanceChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        decoration: BoxDecoration(
+          color: selected ? AppPalette.primary : colors.iconBoxBg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? AppPalette.primary : colors.cardBorder,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : colors.sectionLabel,
+          ),
         ),
       ),
     );

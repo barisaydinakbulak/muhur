@@ -176,6 +176,7 @@
   "maintenanceNextDateLabel": "Sıradaki bakım: {date}",
   "@maintenanceNextDateLabel": {"placeholders": {"date": {"type": "String"}}},
   "maintenanceMarkDoneButton": "Bakımı bugün yaptırdım",
+  "maintenancePickDateButton": "Farklı tarih seç",
   "maintenanceMarkDoneSnackbar": "Bakım tarihi güncellendi",
   "maintenanceSaveFailed": "Bakım ayarı kaydedilemedi: {error}",
   "@maintenanceSaveFailed": {"placeholders": {"error": {"type": "String"}}},
@@ -311,6 +312,15 @@
   "serviceDirectoryCityFieldPlaceholder": "Şehir seçin",
   "serviceDirectoryCityPickerTitle": "Şehir seç",
   "serviceDirectorySearchCityHint": "Şehir ara",
+  "serviceDirectoryBackToCitiesTooltip": "Şehirlere dön",
+  "serviceDirectoryDistrictPickerTitle": "{city} - ilçe seç",
+  "@serviceDirectoryDistrictPickerTitle": {"placeholders": {"city": {"type": "String"}}},
+  "serviceDirectorySearchDistrictHint": "İlçe ara",
+  "serviceDirectoryWholeCityOption": "Tüm {city} (ilçe belirtmeden)",
+  "@serviceDirectoryWholeCityOption": {"placeholders": {"city": {"type": "String"}}},
+  "serviceDirectorySideAnadolu": "Anadolu Yakası",
+  "serviceDirectorySideAvrupa": "Avrupa Yakası",
+  "serviceDirectoryNoDistrictResults": "Bu aramaya uyan ilçe yok.",
   "serviceDirectoryEmptyCityPrompt": "Sonuçları görmek için bir şehir seçin.",
   "serviceDirectoryDisclaimerBanner": "Bu sonuçlar arama motorundan derlenir; Mühür bu işletmelerin yetkili servis olduğunu doğrulamaz. Yetkisiz serviste yaptırılan tamir garantinizi düşürebilir — yetkili olduğunu markanın kendi sayfasından teyit edin.",
   "serviceDirectoryNoResults": "Bu şehirde sonuç bulunamadı.",
@@ -347,5 +357,10 @@
   "thhCourtWarningLabel": "TÜKETİCİ MAHKEMESİ UYARISI",
   "thhCourtWarningBody": "Uyuşmazlık tutarınız THH parasal sınırının üzerinde — başvurunuz Tüketici Mahkemesi'ne yönlendirilebilir.",
   "thhDraftSectionLabel": "DİLEKÇE TASLAĞI",
-  "thhInfoSectionLabel": "BAŞVURU KANALLARI"
+  "thhInfoSectionLabel": "BAŞVURU KANALLARI",
+
+  "appearanceSectionLabel": "GÖRÜNÜM",
+  "appearanceSystemLabel": "Sistem",
+  "appearanceLightLabel": "Açık",
+  "appearanceDarkLabel": "Koyu"
 }

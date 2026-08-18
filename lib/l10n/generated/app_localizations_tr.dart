@@ -528,6 +528,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get maintenanceMarkDoneButton => 'Bakımı bugün yaptırdım';
 
   @override
+  String get maintenancePickDateButton => 'Farklı tarih seç';
+
+  @override
   String get maintenanceMarkDoneSnackbar => 'Bakım tarihi güncellendi';
 
   @override
@@ -905,6 +908,31 @@ class AppLocalizationsTr extends AppLocalizations {
   String get serviceDirectorySearchCityHint => 'Şehir ara';
 
   @override
+  String get serviceDirectoryBackToCitiesTooltip => 'Şehirlere dön';
+
+  @override
+  String serviceDirectoryDistrictPickerTitle(String city) {
+    return '$city - ilçe seç';
+  }
+
+  @override
+  String get serviceDirectorySearchDistrictHint => 'İlçe ara';
+
+  @override
+  String serviceDirectoryWholeCityOption(String city) {
+    return 'Tüm $city (ilçe belirtmeden)';
+  }
+
+  @override
+  String get serviceDirectorySideAnadolu => 'Anadolu Yakası';
+
+  @override
+  String get serviceDirectorySideAvrupa => 'Avrupa Yakası';
+
+  @override
+  String get serviceDirectoryNoDistrictResults => 'Bu aramaya uyan ilçe yok.';
+
+  @override
   String get serviceDirectoryEmptyCityPrompt =>
       'Sonuçları görmek için bir şehir seçin.';
 
@@ -1017,4 +1045,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get thhInfoSectionLabel => 'BAŞVURU KANALLARI';
+
+  @override
+  String get appearanceSectionLabel => 'GÖRÜNÜM';
+
+  @override
+  String get appearanceSystemLabel => 'Sistem';
+
+  @override
+  String get appearanceLightLabel => 'Açık';
+
+  @override
+  String get appearanceDarkLabel => 'Koyu';
 }

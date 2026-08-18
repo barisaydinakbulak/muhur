@@ -22,6 +22,7 @@ import 'services/receipt_document_service.dart';
 import 'services/service_links_service.dart';
 import 'services/share_intake_coordinator.dart';
 import 'services/share_intent_service.dart';
+import 'services/theme_service.dart';
 import 'services/warranty_defaults_service.dart';
 import 'theme/app_theme.dart';
 import 'utils/locale_resolver.dart';
@@ -50,31 +51,41 @@ class MuhurApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: navigatorKey,
-      title: 'Mühür',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: locale,
-      // Cihaz dil listesinde (öncelik sırası ne olursa olsun) `tr` var mı
-      // diye bakılır; varsa TR, yoksa (boş/null dahil) EN. Flutter'ın
-      // öntanımlı çözümleyicisi eşleşme yoksa `supportedLocales`'teki İLK
-      // locale'e düşer (alfabetik: en) — bu yüzden burada elle karar
-      // veriyoruz, listedeki sıraya bağlı kalmıyoruz. [locale] set edilmişse
-      // (testlerde) bu geri çağırım hiç çağrılmaz. Mantık test edilebilir
-      // saf fonksiyon olarak `utils/locale_resolver.dart`'ta.
-      localeListResolutionCallback: (deviceLocales, supported) =>
-          resolveAppLocale(deviceLocales),
-      home:
-          home ??
-          OnboardingGate(
-            onboardingService: OnboardingService(),
-            builder: (context) => _AppBootstrap(navigatorKey: navigatorKey),
-          ),
+    // Tema tercihi (Sistem/Açık/Koyu) [ThemeService.modeNotifier] üzerinden
+    // canlı dinlenir — profil ekranındaki seçim aradaki widget ağacına
+    // (HomeScreen, tab geçişleri) hiçbir parametre taşımadan buraya ulaşır.
+    // Testlerde (home: verilmişken) notifier hiç değiştirilmez, varsayılan
+    // ThemeMode.system'de kalır.
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeService.modeNotifier,
+      builder: (context, themeMode, _) {
+        return MaterialApp(
+          navigatorKey: navigatorKey,
+          title: 'Mühür',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: locale,
+          // Cihaz dil listesinde (öncelik sırası ne olursa olsun) `tr` var mı
+          // diye bakılır; varsa TR, yoksa (boş/null dahil) EN. Flutter'ın
+          // öntanımlı çözümleyicisi eşleşme yoksa `supportedLocales`'teki İLK
+          // locale'e düşer (alfabetik: en) — bu yüzden burada elle karar
+          // veriyoruz, listedeki sıraya bağlı kalmıyoruz. [locale] set
+          // edilmişse (testlerde) bu geri çağırım hiç çağrılmaz. Mantık test
+          // edilebilir saf fonksiyon olarak `utils/locale_resolver.dart`'ta.
+          localeListResolutionCallback: (deviceLocales, supported) =>
+              resolveAppLocale(deviceLocales),
+          home:
+              home ??
+              OnboardingGate(
+                onboardingService: OnboardingService(),
+                builder: (context) => _AppBootstrap(navigatorKey: navigatorKey),
+              ),
+        );
+      },
     );
   }
 }
@@ -104,6 +115,16 @@ class _AppBootstrapState extends State<_AppBootstrap> {
   final ShareIntakeCoordinator _shareCoordinator = ShareIntakeCoordinator(
     shareIntentService: ShareIntentService(),
   );
+
+  @override
+  void initState() {
+    super.initState();
+    // Firebase'e bağlı DEĞİL, çevrimdışı SharedPreferences okuması — Firebase
+    // başlatmasını (aşağıdaki _future) bloklamadan paralel yürür.
+    // [ThemeService.modeNotifier] güncellenince [MuhurApp]'taki
+    // ValueListenableBuilder otomatik yeniden çizer.
+    unawaited(ThemeService().loadAndApply());
+  }
 
   Future<void> _initialize() async {
     await Firebase.initializeApp(

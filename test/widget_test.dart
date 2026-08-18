@@ -170,6 +170,10 @@ void main() {
 
     expect(find.text('Misafir kullanıcı'), findsOneWidget);
     expect(find.text('Google ile bağlan'), findsOneWidget);
+    // Profil'deki "GÖRÜNÜM" kartı eklenince "Çıkış yap" listenin görünür
+    // alan + önbellek payı DIŞINA düşüyor — bulmadan önce kaydırmak
+    // gerekiyor (bkz. profile_screen_test.dart'taki aynı gerekçe).
+    await tester.scrollUntilVisible(find.text('Çıkış yap'), 300);
     expect(find.text('Çıkış yap'), findsOneWidget);
   });
 

@@ -761,6 +761,12 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('cityOption_İstanbul')));
         await tester.pumpAndSettle();
+        // İstanbul artık ilçe alt-sayfasına düşer (bkz. yaka gruplaması) —
+        // ilçe belirtmeden "Tüm İstanbul" ile devam ediyoruz, davranış bu
+        // testte İSTANBUL DEĞİŞMEDEN önceki gibi kalmalı (bkz. aşağıdaki
+        // saf "İstanbul" slug beklentisi).
+        await tester.tap(find.byKey(const Key('districtOption_wholeCity')));
+        await tester.pumpAndSettle();
 
         // Şehir seçilince birincil eylem görünür, doğru etiketi taşır.
         expect(
@@ -876,4 +882,190 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  group('İstanbul ilçe seçimi (Anadolu/Avrupa yakası gruplama)', () {
+    testWidgets(
+      'İstanbul seçilince ilçeler yakaya göre iki başlık altında gösterilir',
+      (tester) async {
+        await _pumpScreen(tester, brand: 'LG');
+        await tester.pump();
+        await _expandNearby(tester);
+
+        await tester.tap(find.byKey(const Key('serviceDirectoryCityField')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'İstanbul');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('cityOption_İstanbul')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Anadolu Yakası'), findsOneWidget);
+        expect(find.text('Avrupa Yakası'), findsOneWidget);
+        expect(find.byKey(const Key('districtOption_Kadıköy')), findsOneWidget);
+        // "Tüm İstanbul" seçeneği ilçe belirtmeden devam etmeyi sağlar —
+        // ilçe seçimi ZORUNLU değil.
+        expect(
+          find.byKey(const Key('districtOption_wholeCity')),
+          findsOneWidget,
+        );
+
+        // Liste (39 ilçe) `ListView`'in görünür alanı + önbellek payı
+        // DIŞINDAKİ öğeleri inşa ETMEZ — Avrupa yakasının aşağıdaki bir
+        // ilçesini görmek için arama kutusuyla filtrelemek gerekiyor (bkz.
+        // il seçicideki aynı desenin gerekçesi, bu dosyanın başındaki
+        // `_pickCity` dokümanı). Filtrelenince Anadolu grubu boşalır (başlığı
+        // KAYBOLUR), Avrupa grubu/başlığı kalır — gruplamanın filtreyle de
+        // doğru çalıştığını kanıtlar.
+        await tester.enterText(find.byType(TextField), 'Beşiktaş');
+        await tester.pumpAndSettle();
+
+        expect(find.text('Anadolu Yakası'), findsNothing);
+        expect(find.text('Avrupa Yakası'), findsOneWidget);
+        expect(
+          find.byKey(const Key('districtOption_Beşiktaş')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'Bir ilçe seçilince arama şehir+ilçe birleşimiyle yapılır, şehir '
+      'alanında da ikisi birden gösterilir',
+      (tester) async {
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(tester, brand: 'LG', nearbyServicesService: service);
+        await tester.pump();
+        await _expandNearby(tester);
+
+        await tester.tap(find.byKey(const Key('serviceDirectoryCityField')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'İstanbul');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('cityOption_İstanbul')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('districtOption_Kadıköy')));
+        await tester.pumpAndSettle();
+
+        expect(service.calls, hasLength(1));
+        expect(service.calls.single.city, 'İstanbul, Kadıköy');
+        expect(find.text('İstanbul, Kadıköy'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '"Tüm İstanbul" seçilirse ilçe belirtilmeden yalnız il ile aranır — '
+      'davranış ilçe özelliği ÖNCESİNDEKİYLE aynı',
+      (tester) async {
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(tester, brand: 'LG', nearbyServicesService: service);
+        await tester.pump();
+        await _expandNearby(tester);
+
+        await tester.tap(find.byKey(const Key('serviceDirectoryCityField')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'İstanbul');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('cityOption_İstanbul')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('districtOption_wholeCity')));
+        await tester.pumpAndSettle();
+
+        expect(service.calls, hasLength(1));
+        expect(service.calls.single.city, 'İstanbul');
+        expect(find.text('İstanbul'), findsWidgets);
+      },
+    );
+
+    testWidgets('geri düğmesi il listesine döner, başka bir il seçilebilir', (
+      tester,
+    ) async {
+      final service = _FakeNearbyServicesService(result: _response());
+      await _pumpScreen(tester, brand: 'LG', nearbyServicesService: service);
+      await tester.pump();
+      await _expandNearby(tester);
+
+      await tester.tap(find.byKey(const Key('serviceDirectoryCityField')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'İstanbul');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('cityOption_İstanbul')));
+      await tester.pumpAndSettle();
+      expect(find.text('Anadolu Yakası'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('districtPickerBackButton')));
+      await tester.pumpAndSettle();
+      expect(find.text('Anadolu Yakası'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'İzmir');
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('cityOption_İzmir')));
+      await tester.pumpAndSettle();
+
+      expect(service.calls, hasLength(1));
+      expect(service.calls.single.city, 'İzmir');
+    });
+
+    testWidgets(
+      'diğer 80 il için davranış DEĞİŞMEDİ — seçilince doğrudan kapanır, '
+      'ilçe alt sayfası açılmaz',
+      (tester) async {
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(tester, brand: 'LG', nearbyServicesService: service);
+        await tester.pump();
+
+        await _pickCity(tester, 'İzmir');
+
+        expect(service.calls, hasLength(1));
+        expect(service.calls.single.city, 'İzmir');
+        expect(find.text('Anadolu Yakası'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'ilçe alt sayfası koyu temada ve büyük textScaler ile taşma olmadan '
+      'render edilir',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 900);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        // NOT: textScaler `MaterialApp.builder` içinden (Navigator/Overlay'in
+        // ÜSTÜNDE ama Localizations/Directionality'nin ALTINDA) enjekte
+        // edilir — MaterialApp'i DIŞARIDAN saran bir MediaQuery ile
+        // `showModalBottomSheet` etkileşimi bu ekranda güvenilir çalışmıyor
+        // (sheet içeriği inşa edilmeden kalabiliyor).
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.dark,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(1.3)),
+              child: child!,
+            ),
+            home: ServiceDirectoryScreen(
+              brand: 'LG',
+              loadLastCity: () async => null,
+              saveLastCity: (_) async {},
+            ),
+          ),
+        );
+        await tester.pump();
+        await _expandNearby(tester);
+
+        await tester.tap(find.byKey(const Key('serviceDirectoryCityField')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'İstanbul');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('cityOption_İstanbul')));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('Anadolu Yakası'), findsOneWidget);
+      },
+    );
+  });
 }

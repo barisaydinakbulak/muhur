@@ -528,6 +528,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get maintenanceMarkDoneButton => 'I had maintenance done today';
 
   @override
+  String get maintenancePickDateButton => 'Pick a different date';
+
+  @override
   String get maintenanceMarkDoneSnackbar => 'Maintenance date updated';
 
   @override
@@ -906,6 +909,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serviceDirectorySearchCityHint => 'Search city';
 
   @override
+  String get serviceDirectoryBackToCitiesTooltip => 'Back to cities';
+
+  @override
+  String serviceDirectoryDistrictPickerTitle(String city) {
+    return '$city - select a district';
+  }
+
+  @override
+  String get serviceDirectorySearchDistrictHint => 'Search district';
+
+  @override
+  String serviceDirectoryWholeCityOption(String city) {
+    return 'All of $city (no district)';
+  }
+
+  @override
+  String get serviceDirectorySideAnadolu => 'Asian Side';
+
+  @override
+  String get serviceDirectorySideAvrupa => 'European Side';
+
+  @override
+  String get serviceDirectoryNoDistrictResults =>
+      'No district matches this search.';
+
+  @override
   String get serviceDirectoryEmptyCityPrompt => 'Select a city to see results.';
 
   @override
@@ -1017,4 +1046,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get thhInfoSectionLabel => 'HOW TO APPLY';
+
+  @override
+  String get appearanceSectionLabel => 'APPEARANCE';
+
+  @override
+  String get appearanceSystemLabel => 'System';
+
+  @override
+  String get appearanceLightLabel => 'Light';
+
+  @override
+  String get appearanceDarkLabel => 'Dark';
 }

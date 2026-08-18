@@ -866,6 +866,12 @@ abstract class AppLocalizations {
   /// **'Bakımı bugün yaptırdım'**
   String get maintenanceMarkDoneButton;
 
+  /// No description provided for @maintenancePickDateButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Farklı tarih seç'**
+  String get maintenancePickDateButton;
+
   /// No description provided for @maintenanceMarkDoneSnackbar.
   ///
   /// In tr, this message translates to:
@@ -1532,6 +1538,48 @@ abstract class AppLocalizations {
   /// **'Şehir ara'**
   String get serviceDirectorySearchCityHint;
 
+  /// No description provided for @serviceDirectoryBackToCitiesTooltip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şehirlere dön'**
+  String get serviceDirectoryBackToCitiesTooltip;
+
+  /// No description provided for @serviceDirectoryDistrictPickerTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'{city} - ilçe seç'**
+  String serviceDirectoryDistrictPickerTitle(String city);
+
+  /// No description provided for @serviceDirectorySearchDistrictHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlçe ara'**
+  String get serviceDirectorySearchDistrictHint;
+
+  /// No description provided for @serviceDirectoryWholeCityOption.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tüm {city} (ilçe belirtmeden)'**
+  String serviceDirectoryWholeCityOption(String city);
+
+  /// No description provided for @serviceDirectorySideAnadolu.
+  ///
+  /// In tr, this message translates to:
+  /// **'Anadolu Yakası'**
+  String get serviceDirectorySideAnadolu;
+
+  /// No description provided for @serviceDirectorySideAvrupa.
+  ///
+  /// In tr, this message translates to:
+  /// **'Avrupa Yakası'**
+  String get serviceDirectorySideAvrupa;
+
+  /// No description provided for @serviceDirectoryNoDistrictResults.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu aramaya uyan ilçe yok.'**
+  String get serviceDirectoryNoDistrictResults;
+
   /// No description provided for @serviceDirectoryEmptyCityPrompt.
   ///
   /// In tr, this message translates to:
@@ -1735,6 +1783,30 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'BAŞVURU KANALLARI'**
   String get thhInfoSectionLabel;
+
+  /// No description provided for @appearanceSectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'GÖRÜNÜM'**
+  String get appearanceSectionLabel;
+
+  /// No description provided for @appearanceSystemLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sistem'**
+  String get appearanceSystemLabel;
+
+  /// No description provided for @appearanceLightLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık'**
+  String get appearanceLightLabel;
+
+  /// No description provided for @appearanceDarkLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Koyu'**
+  String get appearanceDarkLabel;
 }
 
 class _AppLocalizationsDelegate

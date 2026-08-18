@@ -176,6 +176,7 @@
   "maintenanceNextDateLabel": "Next maintenance: {date}",
   "@maintenanceNextDateLabel": {"placeholders": {"date": {"type": "String"}}},
   "maintenanceMarkDoneButton": "I had maintenance done today",
+  "maintenancePickDateButton": "Pick a different date",
   "maintenanceMarkDoneSnackbar": "Maintenance date updated",
   "maintenanceSaveFailed": "Couldn't save maintenance setting: {error}",
   "@maintenanceSaveFailed": {"placeholders": {"error": {"type": "String"}}},
@@ -311,6 +312,15 @@
   "serviceDirectoryCityFieldPlaceholder": "Select a city",
   "serviceDirectoryCityPickerTitle": "Select a city",
   "serviceDirectorySearchCityHint": "Search city",
+  "serviceDirectoryBackToCitiesTooltip": "Back to cities",
+  "serviceDirectoryDistrictPickerTitle": "{city} - select a district",
+  "@serviceDirectoryDistrictPickerTitle": {"placeholders": {"city": {"type": "String"}}},
+  "serviceDirectorySearchDistrictHint": "Search district",
+  "serviceDirectoryWholeCityOption": "All of {city} (no district)",
+  "@serviceDirectoryWholeCityOption": {"placeholders": {"city": {"type": "String"}}},
+  "serviceDirectorySideAnadolu": "Asian Side",
+  "serviceDirectorySideAvrupa": "European Side",
+  "serviceDirectoryNoDistrictResults": "No district matches this search.",
   "serviceDirectoryEmptyCityPrompt": "Select a city to see results.",
   "serviceDirectoryDisclaimerBanner": "These results are compiled from a search engine — Mühür doesn't verify that these businesses are authorized services. A repair done at an unauthorized service may void your warranty — confirm authorization on the brand's own page.",
   "serviceDirectoryNoResults": "No results found in this city.",
@@ -347,5 +357,10 @@
   "thhCourtWarningLabel": "CONSUMER COURT WARNING",
   "thhCourtWarningBody": "Your dispute amount is above the THH monetary limit — your case may need to go to Consumer Court instead.",
   "thhDraftSectionLabel": "PETITION DRAFT",
-  "thhInfoSectionLabel": "HOW TO APPLY"
+  "thhInfoSectionLabel": "HOW TO APPLY",
+
+  "appearanceSectionLabel": "APPEARANCE",
+  "appearanceSystemLabel": "System",
+  "appearanceLightLabel": "Light",
+  "appearanceDarkLabel": "Dark"
 }

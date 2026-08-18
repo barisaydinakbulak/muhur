@@ -7,6 +7,7 @@ import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/profile_screen.dart';
 import 'package:muhur/services/auth_service.dart';
 import 'package:muhur/services/ingest_alias_service.dart';
+import 'package:muhur/services/theme_service.dart';
 import 'package:muhur/theme/app_theme.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
 
@@ -115,6 +116,9 @@ void main() {
           if (call.method == 'Clipboard.setData') return null;
           return null;
         });
+    // ThemeService.modeNotifier BİLEREK statik (bkz. theme_service.dart) —
+    // önceki testin bıraktığı değer sızmasın diye her testten önce sıfırla.
+    ThemeService.modeNotifier.value = ThemeMode.system;
   });
 
   tearDown(() {
@@ -150,8 +154,14 @@ void main() {
 
     expect(find.text('Misafir kullanıcı'), findsOneWidget);
     expect(find.text('Google ile bağlan'), findsOneWidget);
-    expect(find.text('Çıkış yap'), findsOneWidget);
     expect(find.text('Mühür Pro'), findsOneWidget);
+    // "GÖRÜNÜM" kartı eklenince "Çıkış yap" listenin görünür alan +
+    // önbellek payı DIŞINA düşüyor (bkz. `_scrollToDeleteAccountRow` ile
+    // aynı gerekçe) — bulmadan önce kaydırmak gerekiyor. Kaydırma yukarıdaki
+    // öğeleri (ör. "Mühür Pro") ağaçtan düşürebileceği için bu kontrol EN
+    // SONA alındı.
+    await tester.scrollUntilVisible(find.text('Çıkış yap'), 300);
+    expect(find.text('Çıkış yap'), findsOneWidget);
   });
 
   testWidgets(
@@ -778,6 +788,111 @@ void main() {
         await tester.enterText(find.byType(TextField), 'SİL');
         await tester.pump();
         expect(tester.takeException(), isNull);
+      },
+    );
+  });
+
+  group('Görünüm (tema seçimi)', () {
+    Future<void> pump(
+      WidgetTester tester, {
+      required ThemeService themeService,
+      ThemeMode themeMode = ThemeMode.light,
+    }) async {
+      const user = AuthUserInfo(uid: 'u1', isAnonymous: false);
+      final service = AuthService(
+        getCurrentUser: () => user,
+        watchAuthState: () => Stream.value(user),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          home: ProfileScreen(
+            authService: service,
+            ingestAliasService: _FakeIngestAliasService(),
+            repository: _FakeRepository([]),
+            themeService: themeService,
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('üç seçenek gösterir, varsayılan olarak Sistem seçili', (
+      tester,
+    ) async {
+      final themeService = ThemeService(
+        loadThemeMode: () async => null,
+        persistThemeMode: (_) async {},
+      );
+
+      await pump(tester, themeService: themeService);
+
+      expect(find.text('GÖRÜNÜM'), findsOneWidget);
+      expect(find.text('Sistem'), findsOneWidget);
+      expect(find.text('Açık'), findsOneWidget);
+      expect(find.text('Koyu'), findsOneWidget);
+    });
+
+    testWidgets('"Koyu"ya dokununca hem kaydedilir hem uygulama genelindeki '
+        'notifier anında güncellenir', (tester) async {
+      final persisted = <ThemeMode>[];
+      final themeService = ThemeService(
+        loadThemeMode: () async => null,
+        persistThemeMode: (mode) async => persisted.add(mode),
+      );
+
+      await pump(tester, themeService: themeService);
+      expect(ThemeService.modeNotifier.value, ThemeMode.system);
+
+      await tester.tap(find.byKey(const Key('appearanceDarkChip')));
+      await tester.pump();
+
+      expect(ThemeService.modeNotifier.value, ThemeMode.dark);
+      expect(persisted, [ThemeMode.dark]);
+    });
+
+    testWidgets(
+      'karanlık temada ve büyük textScaler ile taşma olmadan render edilir',
+      (tester) async {
+        final themeService = ThemeService(
+          loadThemeMode: () async => null,
+          persistThemeMode: (_) async {},
+        );
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+            child: MaterialApp(
+              locale: const Locale('tr'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: ThemeMode.dark,
+              home: ProfileScreen(
+                authService: AuthService(
+                  getCurrentUser: () =>
+                      const AuthUserInfo(uid: 'u1', isAnonymous: false),
+                  watchAuthState: () => Stream.value(
+                    const AuthUserInfo(uid: 'u1', isAnonymous: false),
+                  ),
+                ),
+                ingestAliasService: _FakeIngestAliasService(),
+                repository: _FakeRepository([]),
+                themeService: themeService,
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('GÖRÜNÜM'), findsOneWidget);
       },
     );
   });
