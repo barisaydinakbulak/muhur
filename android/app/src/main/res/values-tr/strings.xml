@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="muhur_widget_brand_label">Mühür</string>
+    <string name="muhur_widget_description">En yakın biten garanti ve yaklaşan bakım</string>
+    <!-- %1$d: kalan gün sayısı. -->
+    <string name="muhur_widget_days_left">%1$d gün kaldı</string>
+    <!-- %1$s: bakım hatırlatıcı adı, %2$d: kalan gün sayısı. -->
+    <string name="muhur_widget_maintenance_upcoming">%1$s · %2$d gün</string>
+    <string name="muhur_widget_empty_vault">Kasan boş</string>
+    <string name="muhur_widget_no_active_warranty">Yaklaşan garanti yok</string>
+</resources>

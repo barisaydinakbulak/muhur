@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#0D5C55</color>
+
+    <!-- Ana ekran widget'ı — aydınlık tema tonları. lib/theme/app_theme.dart
+         AppPalette ile AYNI hex değerleri (tek kaynak Dart tarafı; buraya
+         elle senkron kopyalanmıştır). Koyu tema karşılıkları
+         values-night/colors.xml'de. -->
+    <color name="muhur_widget_card_bg">#FFFFFF</color>
+    <color name="muhur_widget_card_border">#E3E9E7</color>
+    <color name="muhur_widget_ink">#122421</color>
+    <color name="muhur_widget_subtle">#7B8B86</color>
+
+    <color name="muhur_widget_chip_green_bg">#E1F1E9</color>
+    <color name="muhur_widget_chip_green_text">#1E7A54</color>
+    <color name="muhur_widget_chip_amber_bg">#FCEED6</color>
+    <color name="muhur_widget_chip_amber_text">#9A6A10</color>
+    <color name="muhur_widget_chip_red_bg">#F9E2DF</color>
+    <color name="muhur_widget_chip_red_text">#B03A2E</color>
 </resources>

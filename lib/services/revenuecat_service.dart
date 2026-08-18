@@ -3,12 +3,15 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 
 /// RevenueCat Android genel (public) SDK anahtarı.
 ///
-/// **BOŞ** — RevenueCat panelinde Android app + Play service account
-/// bağlantısı tamamlanınca buraya gerçek public SDK key gelecek (RevenueCat
-/// panelinden alınır, gizli bir sır değildir, istemci koduna gömülmesi
-/// normaldir). Key boş kaldığı sürece [RevenueCatService] SDK'yı hiç
-/// başlatmaz, uygulamanın geri kalanı bugünkü gibi çalışmaya devam eder.
-const String _revenueCatAndroidApiKey = '';
+/// RevenueCat panelindeki "Mühür (Play Store)" uygulamasının public SDK
+/// anahtarı (19 Ağu 2026'da bağlandı). Gizli bir sır DEĞİLDİR — istemci
+/// koduna gömülmesi tasarım gereğidir; satın alma doğrulaması sunucu
+/// tarafında Play service account ile yapılır.
+///
+/// NOT: Play service account bağlantısı ve abonelik ürünleri henüz
+/// tamamlanmadı; SDK başlatılıyor ama hiçbir entitlement dönmediği için
+/// `isPro` pratikte `false` kalmaya devam ediyor.
+const String _revenueCatAndroidApiKey = 'goog_rTPHWinqJMxsIldOIyjqzvQttuj';
 
 /// RevenueCat/Play Billing entegrasyonunun ince kabuğu.
 ///

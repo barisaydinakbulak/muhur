@@ -19,6 +19,7 @@ import '../models/product.dart';
 import '../services/analytics_service.dart';
 import '../services/auth_service.dart';
 import '../services/batch_scan_queue_controller.dart';
+import '../services/home_widget_sync_service.dart';
 import '../services/notification_service.dart';
 import '../services/pdf_thumbnail.dart';
 import '../services/plan_service.dart';
@@ -139,6 +140,14 @@ class HomeScreen extends StatefulWidget {
   /// çalışan uygulama tembel oluşturulur.
   final NotificationService? notificationService;
 
+  /// Kasa listesi her değiştiğinde Android ana ekran widget'ını (en yakın
+  /// biten garanti + yaklaşan bakım) tazeler. Testler için enjekte
+  /// edilebilir; verilmezse gerçek `home_widget` platform kanalı üzerinden
+  /// çalışan uygulama tembel oluşturulur (bkz. [HomeWidgetSyncService] —
+  /// hatasını kendi içinde yutar, test ortamında platform kanalı kayıtlı
+  /// olmasa bile ekranı çökertmez).
+  final HomeWidgetSyncService? homeWidgetSyncService;
+
   const HomeScreen({
     super.key,
     this.repository = const SampleProductRepository(),
@@ -152,6 +161,7 @@ class HomeScreen extends StatefulWidget {
     this.shareEvents,
     this.analyticsService,
     this.notificationService,
+    this.homeWidgetSyncService,
   });
 
   @override
@@ -628,6 +638,7 @@ class _HomeScreenState extends State<HomeScreen> {
             guestBannerDismissed: _guestBannerDismissed,
             onGuestBannerConnectTap: () => _onNavTap(1),
             onGuestBannerDismiss: _dismissGuestBanner,
+            homeWidgetSyncService: widget.homeWidgetSyncService,
           )
         : ProfileScreen(
             authService: _authService,
@@ -688,6 +699,7 @@ class _VaultBody extends StatefulWidget {
   final bool guestBannerDismissed;
   final VoidCallback onGuestBannerConnectTap;
   final VoidCallback onGuestBannerDismiss;
+  final HomeWidgetSyncService? homeWidgetSyncService;
 
   const _VaultBody({
     this.onAvatarTap,
@@ -699,6 +711,7 @@ class _VaultBody extends StatefulWidget {
     required this.guestBannerDismissed,
     required this.onGuestBannerConnectTap,
     required this.onGuestBannerDismiss,
+    this.homeWidgetSyncService,
   });
 
   @override
@@ -712,6 +725,49 @@ class _VaultBodyState extends State<_VaultBody> {
   late final Stream<List<InboxItem>>? _failedInboxStream = widget
       .inboxRepository
       ?.watchFailed();
+
+  late final HomeWidgetSyncService _homeWidgetSync =
+      widget.homeWidgetSyncService ?? HomeWidgetSyncService();
+
+  /// [HomeWidgetSummary]'nin ihtiyaç duyduğu yerelleştirilmiş varsayılan
+  /// bakım adı — [didChangeDependencies]'te önbelleklenir (initState'te
+  /// `AppLocalizations.of(context)` çağırmak GÜVENLİ değildir, ilgili widget
+  /// ağaca henüz tam bağlanmamış olabilir).
+  String _defaultMaintenanceName = '';
+
+  /// Kasa listesi her değiştiğinde ana ekran widget'ını tazeler — ayrı bir
+  /// `watchProducts()` çağrısıyla ([_stream]'i PAYLAŞMAZ): `_stream` yalnız
+  /// bir kez dinlenebilen (single-subscription) bir akış da olabilir
+  /// ([SampleProductRepository.watchProducts] tam olarak böyle,
+  /// `Stream.value(...)`) — aynı akışı ikinci kez dinlemeye çalışmak
+  /// mevcut StreamBuilder'ı çökertirdi.
+  StreamSubscription<List<Product>>? _widgetSyncSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _widgetSyncSub = widget.repository.watchProducts().listen(
+      (products) => _homeWidgetSync.sync(
+        products,
+        defaultMaintenanceName: _defaultMaintenanceName,
+      ),
+      onError: (_) {},
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _defaultMaintenanceName = AppLocalizations.of(
+      context,
+    ).maintenanceDefaultReminderName;
+  }
+
+  @override
+  void dispose() {
+    _widgetSyncSub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

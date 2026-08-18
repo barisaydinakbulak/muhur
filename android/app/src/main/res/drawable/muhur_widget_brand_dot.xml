@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Marka vurgusu — amber (#EFA53C), lib/theme/app_theme.dart AppPalette.accent
+     ile aynı. Açık/koyu temada değişmez (uygulamanın geri kalanındaki accent
+     kullanımıyla aynı). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#EFA53C" />
+</shape>

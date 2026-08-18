@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ana ekran widget'ının native metinleri (İngilizce varsayılan/fallback —
+     bkz. values-tr/strings.xml). Uygulama içi tüm diğer metinler
+     lib/l10n/app_*.arb üzerinden gelir; bu dosya YALNIZ Android widget'ının
+     RemoteViews'ta gösterdiği metinler içindir (Flutter l10n'una gömülemez). -->
+<resources>
+    <string name="muhur_widget_brand_label">Mühür</string>
+    <string name="muhur_widget_description">Nearest warranty and upcoming maintenance</string>
+    <!-- %1$d: kalan gün sayısı. -->
+    <string name="muhur_widget_days_left">%1$d days left</string>
+    <!-- %1$s: bakım hatırlatıcı adı, %2$d: kalan gün sayısı. -->
+    <string name="muhur_widget_maintenance_upcoming">%1$s in %2$d days</string>
+    <string name="muhur_widget_empty_vault">Your vault is empty</string>
+    <string name="muhur_widget_no_active_warranty">No active warranty</string>
+</resources>

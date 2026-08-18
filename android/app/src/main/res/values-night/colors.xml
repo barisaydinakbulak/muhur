@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ana ekran widget'ı — koyu tema tonları. lib/theme/app_theme.dart
+     AppPalette'teki *Dark değerlerle AYNI (cardDark/inkDark/sectionLabelDark/
+     chip*Dark). Sistem koyu modundayken (widget host'un teması karanlıksa)
+     Android bu dosyayı otomatik seçer — values/colors.xml'deki ile aynı
+     kaynak adları, ayrı değer. -->
+<resources>
+    <color name="muhur_widget_card_bg">#17211F</color>
+    <color name="muhur_widget_card_border">#243330</color>
+    <color name="muhur_widget_ink">#F7F9F8</color>
+    <color name="muhur_widget_subtle">#8FA39D</color>
+
+    <color name="muhur_widget_chip_green_bg">#163326</color>
+    <color name="muhur_widget_chip_green_text">#6FCB9F</color>
+    <color name="muhur_widget_chip_amber_bg">#3A2C12</color>
+    <color name="muhur_widget_chip_amber_text">#E8B565</color>
+    <color name="muhur_widget_chip_red_bg">#3A1E1A</color>
+    <color name="muhur_widget_chip_red_text">#F29188</color>
+</resources>

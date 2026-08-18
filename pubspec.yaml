@@ -67,6 +67,10 @@ dependencies:
   geolocator: ^14.0.2
   pdf: ^3.12.0
   purchases_flutter: ^10.9.0
+  # Android ana ekran widget'ı (en yakın biten garanti + yaklaşan bakım).
+  # iOS tarafı henüz yok (bkz. android/app/src/main/kotlin/.../MuhurWidgetProvider.kt) —
+  # paket iOS'ta da derlenir, yalnız native widget extension'ı eklenmeden hiçbir şey göstermez.
+  home_widget: ^0.9.3
 
 dev_dependencies:
   flutter_test:

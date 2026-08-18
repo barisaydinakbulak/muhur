@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- android:updatePeriodMillis="0": OS'un periyodik otomatik yenilemesi
+     BİLEREK kapalı — v1 kapsamında yalnız Flutter tarafı (HomeWidgetSyncService)
+     `updateWidget()` çağırınca yenilenir (kasa değiştiğinde/uygulama
+     açıldığında). Bkz. DURUM.md: uygulama arka plandayken/kapalıyken
+     bayatlama bilinen bir sınırdır, WorkManager vb. periyodik arka plan
+     güncellemesi bilinçli olarak EKLENMEDİ. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/muhur_widget_description"
+    android:initialLayout="@layout/muhur_widget"
+    android:minHeight="100dp"
+    android:minResizeHeight="80dp"
+    android:minResizeWidth="140dp"
+    android:minWidth="180dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen">
+</appwidget-provider>
