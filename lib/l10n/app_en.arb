@@ -392,5 +392,32 @@
   "appearanceSectionLabel": "APPEARANCE",
   "appearanceSystemLabel": "System",
   "appearanceLightLabel": "Light",
-  "appearanceDarkLabel": "Dark"
+  "appearanceDarkLabel": "Dark",
+
+  "exportVaultRowTitle": "Export vault",
+  "exportVaultRowSubtitle": "Share as PDF or CSV",
+  "exportFormatSheetTitle": "How should we export it?",
+  "exportFormatCsv": "CSV (spreadsheet)",
+  "exportFormatPdf": "PDF (table)",
+  "exportEmptyVaultMessage": "Your vault is empty — nothing to export.",
+  "exportFailedSnackbar": "Couldn't export: {error}",
+  "@exportFailedSnackbar": {"placeholders": {"error": {"type": "String"}}},
+  "exportColumnName": "Name",
+  "exportColumnCategory": "Category",
+  "exportColumnStore": "Store",
+  "exportColumnPurchaseDate": "Purchase Date",
+  "exportColumnAmount": "Amount",
+  "exportColumnWarrantyEnd": "Warranty End",
+  "exportPdfTitle": "Muhur - Vault Export",
+  "exportPdfGeneratedAt": "Generated: {date}",
+  "@exportPdfGeneratedAt": {"placeholders": {"date": {"type": "String"}}},
+
+  "spendingReportRowTitle": "Spending report",
+  "spendingReportRowSubtitle": "Summary by category and year",
+  "spendingReportTitle": "Spending Report",
+  "spendingYearAll": "All",
+  "spendingTotalLabel": "Total",
+  "spendingItemCount": "{count, plural, one{{count} item} other{{count} items}}",
+  "@spendingItemCount": {"placeholders": {"count": {"type": "int"}}},
+  "spendingEmptyState": "No products in this period."
 }

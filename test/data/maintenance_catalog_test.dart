@@ -131,5 +131,58 @@ void main() {
       expect(tr.intervalMonths, 12);
       expect(tr.lastDoneAt, isNull);
     });
+
+    test('toReminder intervalMonthsOverride verilirse şablonun sabit '
+        'intervalMonths yerine onu kullanır', () {
+      final template = maintenanceCatalog.firstWhere((t) => t.id == 'boiler');
+      final overridden = template.toReminder(
+        languageCode: 'tr',
+        intervalMonthsOverride: 6,
+      );
+      expect(overridden.intervalMonths, 6);
+      expect(overridden.id, 'tpl_boiler');
+
+      final untouched = template.toReminder(languageCode: 'tr');
+      expect(untouched.intervalMonths, 12);
+    });
+
+    test(
+      'her katalog şablonu için effectiveIntervalOptions karar kaydındaki '
+      'seçenek kümesiyle eşleşir ve intervalMonths ilk/varsayılan değerdir',
+      () {
+        final expected = <String, List<int>>{
+          'boiler': [6, 12],
+          'ac': [6, 12],
+          'water_filter': [3, 6, 12],
+          'hood_filter': [3, 6, 12],
+          'descale': [6, 12],
+          'fire_extinguisher': [12, 24],
+          'car_inspection': [12, 24],
+        };
+        for (final template in maintenanceCatalog) {
+          expect(
+            template.effectiveIntervalOptions,
+            expected[template.id],
+            reason: template.id,
+          );
+          expect(
+            template.effectiveIntervalOptions,
+            contains(template.intervalMonths),
+            reason: '${template.id}: varsayılan seçenekler içinde olmalı',
+          );
+        }
+      },
+    );
+
+    test('intervalOptions verilmeyen şablonda effectiveIntervalOptions tek '
+        'elemanlı [intervalMonths] listesine düşer', () {
+      const template = MaintenanceTemplate(
+        id: 'test_only',
+        nameTr: 'Test',
+        nameEn: 'Test',
+        intervalMonths: 9,
+      );
+      expect(template.effectiveIntervalOptions, [9]);
+    });
   });
 }

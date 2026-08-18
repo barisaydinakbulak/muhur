@@ -1945,6 +1945,138 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Koyu'**
   String get appearanceDarkLabel;
+
+  /// No description provided for @exportVaultRowTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasayı dışa aktar'**
+  String get exportVaultRowTitle;
+
+  /// No description provided for @exportVaultRowSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'PDF ya da CSV olarak paylaş'**
+  String get exportVaultRowSubtitle;
+
+  /// No description provided for @exportFormatSheetTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Nasıl dışa aktaralım?'**
+  String get exportFormatSheetTitle;
+
+  /// No description provided for @exportFormatCsv.
+  ///
+  /// In tr, this message translates to:
+  /// **'CSV (e-tablo)'**
+  String get exportFormatCsv;
+
+  /// No description provided for @exportFormatPdf.
+  ///
+  /// In tr, this message translates to:
+  /// **'PDF (tablo)'**
+  String get exportFormatPdf;
+
+  /// No description provided for @exportEmptyVaultMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasan boş — dışa aktaracak ürün yok.'**
+  String get exportEmptyVaultMessage;
+
+  /// No description provided for @exportFailedSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dışa aktarılamadı: {error}'**
+  String exportFailedSnackbar(String error);
+
+  /// No description provided for @exportColumnName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ad'**
+  String get exportColumnName;
+
+  /// No description provided for @exportColumnCategory.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kategori'**
+  String get exportColumnCategory;
+
+  /// No description provided for @exportColumnStore.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mağaza'**
+  String get exportColumnStore;
+
+  /// No description provided for @exportColumnPurchaseDate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Satın Alma Tarihi'**
+  String get exportColumnPurchaseDate;
+
+  /// No description provided for @exportColumnAmount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tutar'**
+  String get exportColumnAmount;
+
+  /// No description provided for @exportColumnWarrantyEnd.
+  ///
+  /// In tr, this message translates to:
+  /// **'Garanti Bitiş'**
+  String get exportColumnWarrantyEnd;
+
+  /// No description provided for @exportPdfTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mühür - Kasa Dökümü'**
+  String get exportPdfTitle;
+
+  /// No description provided for @exportPdfGeneratedAt.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oluşturulma: {date}'**
+  String exportPdfGeneratedAt(String date);
+
+  /// No description provided for @spendingReportRowTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harcama raporu'**
+  String get spendingReportRowTitle;
+
+  /// No description provided for @spendingReportRowSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kategori ve yıl bazında özet'**
+  String get spendingReportRowSubtitle;
+
+  /// No description provided for @spendingReportTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harcama Raporu'**
+  String get spendingReportTitle;
+
+  /// No description provided for @spendingYearAll.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümü'**
+  String get spendingYearAll;
+
+  /// No description provided for @spendingTotalLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Toplam'**
+  String get spendingTotalLabel;
+
+  /// No description provided for @spendingItemCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, one {{count} ürün} other {{count} ürün}}'**
+  String spendingItemCount(int count);
+
+  /// No description provided for @spendingEmptyState.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu dönemde ürün yok.'**
+  String get spendingEmptyState;
 }
 
 class _AppLocalizationsDelegate

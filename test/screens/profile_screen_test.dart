@@ -152,13 +152,14 @@ void main() {
     await tester.pump();
 
     expect(find.text('Misafir kullanıcı'), findsOneWidget);
-    expect(find.text('Google ile bağlan'), findsOneWidget);
     expect(find.text('Mühür Pro'), findsOneWidget);
-    // "GÖRÜNÜM" kartı eklenince "Çıkış yap" listenin görünür alan +
-    // önbellek payı DIŞINA düşüyor (bkz. `_scrollToDeleteAccountRow` ile
-    // aynı gerekçe) — bulmadan önce kaydırmak gerekiyor. Kaydırma yukarıdaki
-    // öğeleri (ör. "Mühür Pro") ağaçtan düşürebileceği için bu kontrol EN
-    // SONA alındı.
+    // "Kasayı dışa aktar"/"Harcama raporu"/"GÖRÜNÜM" kartları eklenince
+    // "Google ile bağlan"/"Çıkış yap" listenin görünür alan + önbellek payı
+    // DIŞINA düşüyor (bkz. `_scrollToDeleteAccountRow` ile aynı gerekçe) —
+    // bulmadan önce kaydırmak gerekiyor. Kaydırma yukarıdaki öğeleri (ör.
+    // "Mühür Pro") ağaçtan düşürebileceği için bu kontroller EN SONA alındı.
+    await tester.scrollUntilVisible(find.text('Google ile bağlan'), 300);
+    expect(find.text('Google ile bağlan'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Çıkış yap'), 300);
     expect(find.text('Çıkış yap'), findsOneWidget);
   });
@@ -274,6 +275,9 @@ void main() {
     expect(find.text('Barış Aydın'), findsOneWidget);
     expect(find.text('baris@example.com'), findsOneWidget);
     expect(find.text('Google ile bağlan'), findsNothing);
+    // Yeni "Kasayı dışa aktar"/"Harcama raporu" satırları eklenince "Çıkış
+    // yap" görünür alan dışına düşüyor — bkz. yukarıdaki aynı gerekçe.
+    await tester.scrollUntilVisible(find.text('Çıkış yap'), 300);
     expect(find.text('Çıkış yap'), findsOneWidget);
   });
 
@@ -314,6 +318,9 @@ void main() {
       // pumpAndSettle kullanılmıyor: buton meşgulken gösterilen
       // CircularProgressIndicator süresiz döner, pumpAndSettle'ı asla
       // bitirmez. Diyalog geçiş animasyonu için sabit süre pump'lıyoruz.
+      // "Kasayı dışa aktar"/"Harcama raporu" satırları eklenince buton
+      // görünür alan dışına düşebiliyor — önce kaydır.
+      await tester.scrollUntilVisible(find.text('Google ile bağlan'), 300);
       await tester.tap(find.text('Google ile bağlan'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -360,6 +367,9 @@ void main() {
     );
     await tester.pump();
 
+    // "Kasayı dışa aktar"/"Harcama raporu" satırları eklenince buton
+    // görünür alan dışına düşebiliyor — önce kaydır.
+    await tester.scrollUntilVisible(find.text('Google ile bağlan'), 300);
     await tester.tap(find.text('Google ile bağlan'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -412,6 +422,8 @@ void main() {
       await tester.pump();
 
       expect(tester.takeException(), isNull);
+      // Yeni satırlar eklenince "Çıkış yap" görünür alan dışına düşebiliyor.
+      await tester.scrollUntilVisible(find.text('Çıkış yap'), 300);
       expect(find.text('Çıkış yap'), findsOneWidget);
     },
   );

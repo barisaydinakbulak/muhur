@@ -392,5 +392,32 @@
   "appearanceSectionLabel": "GÖRÜNÜM",
   "appearanceSystemLabel": "Sistem",
   "appearanceLightLabel": "Açık",
-  "appearanceDarkLabel": "Koyu"
+  "appearanceDarkLabel": "Koyu",
+
+  "exportVaultRowTitle": "Kasayı dışa aktar",
+  "exportVaultRowSubtitle": "PDF ya da CSV olarak paylaş",
+  "exportFormatSheetTitle": "Nasıl dışa aktaralım?",
+  "exportFormatCsv": "CSV (e-tablo)",
+  "exportFormatPdf": "PDF (tablo)",
+  "exportEmptyVaultMessage": "Kasan boş — dışa aktaracak ürün yok.",
+  "exportFailedSnackbar": "Dışa aktarılamadı: {error}",
+  "@exportFailedSnackbar": {"placeholders": {"error": {"type": "String"}}},
+  "exportColumnName": "Ad",
+  "exportColumnCategory": "Kategori",
+  "exportColumnStore": "Mağaza",
+  "exportColumnPurchaseDate": "Satın Alma Tarihi",
+  "exportColumnAmount": "Tutar",
+  "exportColumnWarrantyEnd": "Garanti Bitiş",
+  "exportPdfTitle": "Mühür - Kasa Dökümü",
+  "exportPdfGeneratedAt": "Oluşturulma: {date}",
+  "@exportPdfGeneratedAt": {"placeholders": {"date": {"type": "String"}}},
+
+  "spendingReportRowTitle": "Harcama raporu",
+  "spendingReportRowSubtitle": "Kategori ve yıl bazında özet",
+  "spendingReportTitle": "Harcama Raporu",
+  "spendingYearAll": "Tümü",
+  "spendingTotalLabel": "Toplam",
+  "spendingItemCount": "{count, plural, one {{count} ürün} other {{count} ürün}}",
+  "@spendingItemCount": {"placeholders": {"count": {"type": "int"}}},
+  "spendingEmptyState": "Bu dönemde ürün yok."
 }

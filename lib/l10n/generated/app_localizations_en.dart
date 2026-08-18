@@ -1146,4 +1146,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appearanceDarkLabel => 'Dark';
+
+  @override
+  String get exportVaultRowTitle => 'Export vault';
+
+  @override
+  String get exportVaultRowSubtitle => 'Share as PDF or CSV';
+
+  @override
+  String get exportFormatSheetTitle => 'How should we export it?';
+
+  @override
+  String get exportFormatCsv => 'CSV (spreadsheet)';
+
+  @override
+  String get exportFormatPdf => 'PDF (table)';
+
+  @override
+  String get exportEmptyVaultMessage =>
+      'Your vault is empty — nothing to export.';
+
+  @override
+  String exportFailedSnackbar(String error) {
+    return 'Couldn\'t export: $error';
+  }
+
+  @override
+  String get exportColumnName => 'Name';
+
+  @override
+  String get exportColumnCategory => 'Category';
+
+  @override
+  String get exportColumnStore => 'Store';
+
+  @override
+  String get exportColumnPurchaseDate => 'Purchase Date';
+
+  @override
+  String get exportColumnAmount => 'Amount';
+
+  @override
+  String get exportColumnWarrantyEnd => 'Warranty End';
+
+  @override
+  String get exportPdfTitle => 'Muhur - Vault Export';
+
+  @override
+  String exportPdfGeneratedAt(String date) {
+    return 'Generated: $date';
+  }
+
+  @override
+  String get spendingReportRowTitle => 'Spending report';
+
+  @override
+  String get spendingReportRowSubtitle => 'Summary by category and year';
+
+  @override
+  String get spendingReportTitle => 'Spending Report';
+
+  @override
+  String get spendingYearAll => 'All';
+
+  @override
+  String get spendingTotalLabel => 'Total';
+
+  @override
+  String spendingItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '$count item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get spendingEmptyState => 'No products in this period.';
 }

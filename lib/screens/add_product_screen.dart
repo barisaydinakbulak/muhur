@@ -132,6 +132,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
   /// eklenir (öneri asla kendiliğinden eklenmez).
   final Set<String> _selectedMaintenanceTemplateIds = {};
 
+  /// Seçilen şablonlar için kullanıcının değiştirdiği aralık (ay) — şablon
+  /// id'sinden aya. Kullanıcı hiç dokunmazsa map'te kayıt olmaz ve şablonun
+  /// varsayılan [MaintenanceTemplate.intervalMonths]'ı kullanılır.
+  final Map<String, int> _maintenanceTemplateIntervals = {};
+
   late final NotificationService _notificationService =
       widget.notificationService ?? NotificationService();
 
@@ -270,8 +275,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
     );
     void apply() {
       _maintenanceSuggestions = suggestions;
-      _selectedMaintenanceTemplateIds.retainAll(
-        suggestions.map((t) => t.id).toSet(),
+      final suggestionIds = suggestions.map((t) => t.id).toSet();
+      _selectedMaintenanceTemplateIds.retainAll(suggestionIds);
+      _maintenanceTemplateIntervals.removeWhere(
+        (id, _) => !suggestionIds.contains(id),
       );
     }
 
@@ -334,6 +341,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
           if (_selectedMaintenanceTemplateIds.contains(template.id))
             template.toReminder(
               languageCode: Localizations.localeOf(context).languageCode,
+              intervalMonthsOverride:
+                  _maintenanceTemplateIntervals[template.id],
             ),
       ],
       createdAt: now,
@@ -563,13 +572,23 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       colors: colors,
                       suggestions: _maintenanceSuggestions,
                       selectedIds: _selectedMaintenanceTemplateIds,
+                      selectedIntervals: _maintenanceTemplateIntervals,
                       onToggle: (template, selected) {
                         setState(() {
                           if (selected) {
                             _selectedMaintenanceTemplateIds.add(template.id);
+                            _maintenanceTemplateIntervals.putIfAbsent(
+                              template.id,
+                              () => template.intervalMonths,
+                            );
                           } else {
                             _selectedMaintenanceTemplateIds.remove(template.id);
                           }
+                        });
+                      },
+                      onIntervalChanged: (template, months) {
+                        setState(() {
+                          _maintenanceTemplateIntervals[template.id] = months;
                         });
                       },
                     ),
@@ -1119,13 +1138,22 @@ class _MaintenanceSuggestionCard extends StatelessWidget {
   final MuhurColors colors;
   final List<MaintenanceTemplate> suggestions;
   final Set<String> selectedIds;
+
+  /// Şablon id'sinden kullanıcının seçtiği aya — girdi yoksa şablonun
+  /// varsayılan [MaintenanceTemplate.intervalMonths]'ı kullanılır.
+  final Map<String, int> selectedIntervals;
+
   final void Function(MaintenanceTemplate template, bool selected) onToggle;
+  final void Function(MaintenanceTemplate template, int months)
+  onIntervalChanged;
 
   const _MaintenanceSuggestionCard({
     required this.colors,
     required this.suggestions,
     required this.selectedIds,
+    required this.selectedIntervals,
     required this.onToggle,
+    required this.onIntervalChanged,
   });
 
   @override
@@ -1153,24 +1181,61 @@ class _MaintenanceSuggestionCard extends StatelessWidget {
             style: TextStyle(color: colors.sectionLabel, fontSize: 12),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final template in suggestions)
-                FilterChip(
-                  key: Key('maintenanceSuggestionChip_${template.id}'),
-                  label: Text(
-                    l10n.maintenanceSuggestChipLabel(
-                      template.nameForLanguage(languageCode),
-                      template.intervalMonths,
-                    ),
+          for (final template in suggestions) ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilterChip(
+                        key: Key('maintenanceSuggestionChip_${template.id}'),
+                        label: Text(
+                          l10n.maintenanceSuggestChipLabel(
+                            template.nameForLanguage(languageCode),
+                            selectedIntervals[template.id] ??
+                                template.intervalMonths,
+                          ),
+                        ),
+                        selected: selectedIds.contains(template.id),
+                        onSelected: (selected) => onToggle(template, selected),
+                      ),
+                    ],
                   ),
-                  selected: selectedIds.contains(template.id),
-                  onSelected: (selected) => onToggle(template, selected),
-                ),
-            ],
-          ),
+                  if (selectedIds.contains(template.id) &&
+                      template.effectiveIntervalOptions.length > 1) ...[
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final months
+                              in template.effectiveIntervalOptions)
+                            ChoiceChip(
+                              key: Key(
+                                'maintenanceSuggestionIntervalChoice_${template.id}_$months',
+                              ),
+                              label: Text(l10n.monthsSuffix(months)),
+                              selected:
+                                  (selectedIntervals[template.id] ??
+                                      template.intervalMonths) ==
+                                  months,
+                              onSelected: (_) =>
+                                  onIntervalChanged(template, months),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

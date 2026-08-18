@@ -19,6 +19,11 @@ class MaintenanceTemplate {
   final String nameEn;
   final int intervalMonths;
 
+  /// Kullanıcıya sunulan aralık SEÇENEKLERİ (ay). [intervalMonths] bunların
+  /// içinde ve varsayılan/ilk değer olarak kalır — geriye uyumluluk için.
+  /// Verilmezse yalnız [intervalMonths] tek seçenek olur.
+  final List<int> intervalOptions;
+
   /// Dolu ise bu kategorideki HER ürün için önerilir (ör. `auto` → araç
   /// muayenesi). `null` ise yalnız [keywords] eşleşmesiyle önerilir.
   final String? categoryKey;
@@ -34,9 +39,15 @@ class MaintenanceTemplate {
     required this.nameTr,
     required this.nameEn,
     required this.intervalMonths,
+    List<int>? intervalOptions,
     this.categoryKey,
     this.keywords = const [],
-  });
+  }) : intervalOptions = intervalOptions ?? const [];
+
+  /// Kullanıcıya sunulacak seçenek listesi — [intervalOptions] boşsa
+  /// yalnız [intervalMonths] içeren tek elemanlı liste döner.
+  List<int> get effectiveIntervalOptions =>
+      intervalOptions.isEmpty ? [intervalMonths] : intervalOptions;
 
   String nameForLanguage(String languageCode) =>
       languageCode == 'tr' ? nameTr : nameEn;
@@ -46,11 +57,16 @@ class MaintenanceTemplate {
 
   /// Şablonu adlandırılmış hatırlatıcıya çevirir (henüz hiç yapılmamış
   /// kabul edilir — sonraki tarih satın alma tarihinden hesaplanır).
-  MaintenanceReminder toReminder({required String languageCode}) {
+  /// [intervalMonthsOverride] verilirse (kullanıcı öneri kartında aralığı
+  /// değiştirdiyse) şablonun varsayılanı yerine o kullanılır.
+  MaintenanceReminder toReminder({
+    required String languageCode,
+    int? intervalMonthsOverride,
+  }) {
     return MaintenanceReminder(
       id: reminderId,
       name: nameForLanguage(languageCode),
-      intervalMonths: intervalMonths,
+      intervalMonths: intervalMonthsOverride ?? intervalMonths,
     );
   }
 }
@@ -65,6 +81,7 @@ const List<MaintenanceTemplate> maintenanceCatalog = [
     nameTr: 'Kombi bakımı',
     nameEn: 'Boiler service',
     intervalMonths: 12,
+    intervalOptions: [6, 12],
     keywords: ['kombi'],
   ),
   MaintenanceTemplate(
@@ -72,6 +89,7 @@ const List<MaintenanceTemplate> maintenanceCatalog = [
     nameTr: 'Klima bakımı',
     nameEn: 'AC service',
     intervalMonths: 12,
+    intervalOptions: [6, 12],
     keywords: ['klima'],
   ),
   MaintenanceTemplate(
@@ -79,6 +97,7 @@ const List<MaintenanceTemplate> maintenanceCatalog = [
     nameTr: 'Su arıtma filtresi değişimi',
     nameEn: 'Water filter replacement',
     intervalMonths: 6,
+    intervalOptions: [3, 6, 12],
     keywords: ['aritma'],
   ),
   MaintenanceTemplate(
@@ -86,6 +105,7 @@ const List<MaintenanceTemplate> maintenanceCatalog = [
     nameTr: 'Davlumbaz filtresi temizliği',
     nameEn: 'Hood filter cleaning',
     intervalMonths: 6,
+    intervalOptions: [3, 6, 12],
     keywords: ['davlumbaz'],
   ),
   MaintenanceTemplate(
@@ -93,6 +113,7 @@ const List<MaintenanceTemplate> maintenanceCatalog = [
     nameTr: 'Kireç temizliği',
     nameEn: 'Descaling',
     intervalMonths: 12,
+    intervalOptions: [6, 12],
     // "makine" kökü şart: yalın "çamaşır" sarf ürünlerini (çamaşır suyu)
     // yanlış yakalamasın.
     keywords: ['camasir makine', 'bulasik makine'],
@@ -102,6 +123,7 @@ const List<MaintenanceTemplate> maintenanceCatalog = [
     nameTr: 'Yangın tüpü kontrolü',
     nameEn: 'Fire extinguisher check',
     intervalMonths: 12,
+    intervalOptions: [12, 24],
     keywords: ['yangin tup', 'yangin sondur'],
   ),
   MaintenanceTemplate(
@@ -109,6 +131,7 @@ const List<MaintenanceTemplate> maintenanceCatalog = [
     nameTr: 'Araç muayenesi',
     nameEn: 'Vehicle inspection',
     intervalMonths: 24,
+    intervalOptions: [12, 24],
     categoryKey: 'auto',
   ),
 ];

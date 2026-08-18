@@ -1146,4 +1146,82 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get appearanceDarkLabel => 'Koyu';
+
+  @override
+  String get exportVaultRowTitle => 'Kasayı dışa aktar';
+
+  @override
+  String get exportVaultRowSubtitle => 'PDF ya da CSV olarak paylaş';
+
+  @override
+  String get exportFormatSheetTitle => 'Nasıl dışa aktaralım?';
+
+  @override
+  String get exportFormatCsv => 'CSV (e-tablo)';
+
+  @override
+  String get exportFormatPdf => 'PDF (tablo)';
+
+  @override
+  String get exportEmptyVaultMessage => 'Kasan boş — dışa aktaracak ürün yok.';
+
+  @override
+  String exportFailedSnackbar(String error) {
+    return 'Dışa aktarılamadı: $error';
+  }
+
+  @override
+  String get exportColumnName => 'Ad';
+
+  @override
+  String get exportColumnCategory => 'Kategori';
+
+  @override
+  String get exportColumnStore => 'Mağaza';
+
+  @override
+  String get exportColumnPurchaseDate => 'Satın Alma Tarihi';
+
+  @override
+  String get exportColumnAmount => 'Tutar';
+
+  @override
+  String get exportColumnWarrantyEnd => 'Garanti Bitiş';
+
+  @override
+  String get exportPdfTitle => 'Mühür - Kasa Dökümü';
+
+  @override
+  String exportPdfGeneratedAt(String date) {
+    return 'Oluşturulma: $date';
+  }
+
+  @override
+  String get spendingReportRowTitle => 'Harcama raporu';
+
+  @override
+  String get spendingReportRowSubtitle => 'Kategori ve yıl bazında özet';
+
+  @override
+  String get spendingReportTitle => 'Harcama Raporu';
+
+  @override
+  String get spendingYearAll => 'Tümü';
+
+  @override
+  String get spendingTotalLabel => 'Toplam';
+
+  @override
+  String spendingItemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ürün',
+      one: '$count ürün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get spendingEmptyState => 'Bu dönemde ürün yok.';
 }

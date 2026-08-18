@@ -416,15 +416,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
     // Kalan hak kuyruk başlarken BİR KEZ hesaplanır — Pro kullanıcı hiç
     // sınırlanmaz, ücretsizde yalnız kalan kadarı işlenir (API maliyeti
-    // yaratmasın diye kalanlar hiç ağa gönderilmez).
+    // yaratmasın diye kalanlar hiç ağa gönderilmez). Ücretsiz katımda AYRICA
+    // tek işlemde en fazla [PlanService.freeBatchScanLimit] belge işlenir —
+    // kalan ürün hakkı bundan fazla olsa bile TEK seferlik toplu tarama
+    // sınırsız değildir (bkz. sabitin üstündeki gerekçe). İkisinden hangisi
+    // daha darsa o geçerli olur; aşan kısım [BatchScanItemStatus.limitSkipped]
+    // olur ve mevcut "batch_limit" Pro ekranı akışı (aşağıda) DEĞİŞMEDEN
+    // devreye girer.
     final status = await _planService.watchStatus().first;
     if (!mounted) return;
-    final allowance = status.isPro
+    final remainingProductSlots = status.isPro
         ? inputs.length
         : (PlanService.freeProductLimit - status.activeProductCount).clamp(
             0,
             inputs.length,
           );
+    final allowance = status.isPro
+        ? remainingProductSlots
+        : remainingProductSlots.clamp(0, PlanService.freeBatchScanLimit);
 
     unawaited(_analytics.scanStarted(source: source));
 

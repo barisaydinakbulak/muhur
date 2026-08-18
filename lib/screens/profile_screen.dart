@@ -4,13 +4,18 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 
 import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../models/product.dart';
 import '../services/auth_service.dart';
 import '../services/ingest_alias_service.dart';
+import '../services/plan_service.dart';
 import '../services/theme_service.dart';
+import '../services/vault_export_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
 import 'feedback_screen.dart';
 import 'pro_screen.dart';
+import 'spending_report_screen.dart';
+import 'vault_export_sheet.dart';
 
 /// Profil ekranı — gerçek kullanıcı bilgisi (Google'dan ad/e-posta/avatar),
 /// anonim kullanıcı için "Google ile bağlan" kartı ve her zaman "Çıkış yap".
@@ -31,12 +36,24 @@ class ProfileScreen extends StatefulWidget {
   /// desen [ingestAliasService] ile.
   final ThemeService? themeService;
 
+  /// "Kasayı dışa aktar"/"Harcama raporu" satırlarının Pro gate'i için.
+  /// Testler için enjekte edilebilir; verilmezse `PlanService(repository:)`
+  /// tembel oluşturulur (aynı desen: `home_screen.dart`daki `_planService`).
+  final PlanService? planService;
+
+  /// "Kasayı dışa aktar" satırının CSV/PDF üretim+paylaşım kaynağı. Testler
+  /// için enjekte edilebilir; verilmezse gerçek dosya G/Ç'si + paylaşım
+  /// sayfası açan uygulama tembel oluşturulur.
+  final VaultExportService? exportService;
+
   const ProfileScreen({
     super.key,
     required this.authService,
     required this.repository,
     this.ingestAliasService,
     this.themeService,
+    this.planService,
+    this.exportService,
   });
 
   @override
@@ -51,6 +68,69 @@ class _ProfileScreenState extends State<ProfileScreen> {
       widget.ingestAliasService ?? CloudFunctionsIngestAliasService();
 
   late final ThemeService _themeService = widget.themeService ?? ThemeService();
+
+  late final PlanService _planService =
+      widget.planService ?? PlanService(repository: widget.repository);
+
+  late final VaultExportService _exportService =
+      widget.exportService ?? VaultExportService();
+
+  /// "Kasayı dışa aktar"/"Harcama raporu" için ortak Pro gate: ücretsizse
+  /// [showProScreen] açar, kullanıcı "Şimdilik devam et" seçerse (bkz.
+  /// `pro_screen.dart`daki GEÇİCİ kaçış yolu) yine `true` döner — akış
+  /// devam eder. Pro zaten `true` ise Pro ekranı hiç açılmaz.
+  Future<bool> _ensureProAccess(String trigger) async {
+    final status = await _planService.watchStatus().first;
+    if (status.isPro) return true;
+    if (!mounted) return false;
+    final user = widget.authService.currentUser;
+    return showProScreen(context, uid: user?.uid, trigger: trigger);
+  }
+
+  Future<void> _openExport() async {
+    if (!await _ensureProAccess('export')) return;
+    if (!mounted) return;
+
+    List<Product> products;
+    try {
+      products = await widget.repository.watchProducts().first;
+    } catch (_) {
+      products = const [];
+    }
+    if (!mounted) return;
+
+    if (products.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).exportEmptyVaultMessage),
+        ),
+      );
+      return;
+    }
+
+    final format = await showVaultExportFormatSheet(context);
+    if (format == null || !mounted) return;
+
+    final l10n = AppLocalizations.of(context);
+    try {
+      await _exportService.export(products, l10n, format: format);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.exportFailedSnackbar('$e'))));
+    }
+  }
+
+  Future<void> _openSpendingReport() async {
+    if (!await _ensureProAccess('report')) return;
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => SpendingReportScreen(repository: widget.repository),
+      ),
+    );
+  }
 
   Future<void> _connectGoogle() async {
     setState(() => _busy = true);
@@ -286,6 +366,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     uid: user?.uid,
                     trigger: 'profile',
                   ),
+                ),
+                const SizedBox(height: 16),
+                _ExportVaultEntryRow(colors: colors, onTap: _openExport),
+                const SizedBox(height: 16),
+                _SpendingReportEntryRow(
+                  colors: colors,
+                  onTap: _openSpendingReport,
                 ),
                 const SizedBox(height: 16),
                 _AppearanceCard(colors: colors, themeService: _themeService),
@@ -742,6 +829,155 @@ class _FeedbackEntryRow extends StatelessWidget {
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(Icons.chevron_right, color: colors.sectionLabel),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Kasayı dışa aktar" satırı — Pro gate'i [_ProfileScreenState._openExport]
+/// uygular; bu widget yalnız görünümdür. [_EmailIngestRow] ile aynı iki
+/// satırlı (başlık + alt bilgi) düzen.
+class _ExportVaultEntryRow extends StatelessWidget {
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _ExportVaultEntryRow({required this.colors, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return InkWell(
+      key: const Key('exportVaultRow'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.iconBoxBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.ios_share_outlined,
+                size: 18,
+                color: AppPalette.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.exportVaultRowTitle,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    l10n.exportVaultRowSubtitle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: colors.sectionLabel,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right, color: colors.sectionLabel),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Harcama raporu" satırı — Pro gate'i
+/// [_ProfileScreenState._openSpendingReport] uygular.
+class _SpendingReportEntryRow extends StatelessWidget {
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _SpendingReportEntryRow({required this.colors, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return InkWell(
+      key: const Key('spendingReportRow'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.iconBoxBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.pie_chart_outline,
+                size: 18,
+                color: AppPalette.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.spendingReportRowTitle,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    l10n.spendingReportRowSubtitle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: colors.sectionLabel,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             ),
             Icon(Icons.chevron_right, color: colors.sectionLabel),

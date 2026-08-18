@@ -35,6 +35,16 @@ class PlanService {
   /// Kasa ekranındaki nazik "sınıra yaklaşıyorsun" şeridinin görüneceği eşik.
   static const int nearLimitWarningThreshold = 13;
 
+  /// Ücretsiz katımda TEK bir toplu tarama işleminde (kamera/galeri/PDF çoklu
+  /// seçim ya da "Paylaş" ile gelen çoklu dosya) işlenecek en fazla belge
+  /// sayısı — kalan ürün hakkı bundan fazla olsa bile aşılamaz. Amaç: bir
+  /// testçinin/kullanıcının tek dokunuşla 15 belgeyi API'ye göndermesini
+  /// (maliyet + hız riski) engellemek, ama günlük kullanımı bozmamak — 5,
+  /// tipik bir alışveriş fişi grubunu (market + birkaç fatura) tek seferde
+  /// kapsar. Pro kullanıcı bu sınıra HİÇ tabi değildir (bkz.
+  /// `home_screen.dart._startBatchScan`).
+  static const int freeBatchScanLimit = 5;
+
   final ProductRepository repository;
 
   const PlanService({required this.repository});
