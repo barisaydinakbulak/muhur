@@ -1,42 +1,76 @@
-# Mühür — Durum (18 Ağustos 2026)
+# Mühür — Durum (18 Ağustos 2026, akşam devri)
 
-## 📋 ONAYLI YOL HARİTASI (kullanıcı 18 Ağu'da sıraladı)
+## ✅ 18 AĞUSTOS OTURUMU — P0-P3 yol haritası + ek özellikler, HEPSİ TAMAMLANDI VE PUSH EDİLDİ
 
-### P0 — bozuk, önce bunlar
-1. **Pro çıkmazı**: ücretsiz limit 15, kullanıcının kasasında 18 ürün var ve Pro SATIN ALINAMIYOR
-   (RevenueCat bağlı değil) → ürün eklemek tamamen kilitli, çıkışı yok. Testçilerde de aynı duvar
-   olacak. (Davranış bilinçliydi: `home_screen.dart` `_ensureCanAddProduct` →
-   `showProScreen(trigger:'limit')`.)
-   **KARAR (kullanıcı onayı, 18 Ağu): paywall'a "şimdilik devam et" eklenecek** — limiti sessizce
-   yükseltmek yerine. Gerekçe: testçiler Pro ekranını görüp fiyat/mesaj hakkında tepki verir
-   (bize veri), ama kimse duvara toslamaz. Abonelik canlıya alınınca bu kaçış yolu KALDIRILIR.
-2. **Yaklaşan garanti kartları tıklanamıyor** — `_WarrantyRingCard`'da dokunma davranışı YOK,
-   detay ekranı açılmalı.
+Sabahki onaylı yol haritasının tamamı (P0-P3) bitti, üstüne kullanıcı "sen geliştir, tam kontrol
+sende" dedi ve oturum devam etti. main'de son commit: **26a270f**. Commit sırası:
+`4796fbb`(P0) → `7d5bb62`(P1) → `c9fce71`(P2 konum) → `8504ef9`(gizlilik) → `1f26417`(P3+aralık
+seçimi+Pro özellikleri+arama) → `26a270f`(denetci düzeltmeleri).
 
-### P1 — küçük ve hızlı
-3. **Tema seçimi**: Sistem (varsayılan) / Açık / Koyu, profilde, cihazda saklanır.
-4. **Bakım yapıldı tarihi elle girilebilsin** (şu an yalnız "bugün").
-5. **İstanbul Anadolu/Avrupa ayrımı** — ilçe listesi yakaya göre gruplansın.
+**Deploy edilenler (üretimde):** `onProductWritten`, `sendDueNotifications` (çoklu bakım
+hatırlatıcısı), `nearbyServices` (konum + log düzeltmesi), hosting `gizlilik.html`.
 
-### P2 — konum (SUNUCU TARAFI BİTTİ)
-6. Arayüz: ilçe seçimi + "Konumuma göre sırala" + satırlarda mesafe. İzin YALNIZ o düğmeye
-   basınca istenir; izin yoksa seçilen ilçenin merkezi referans (koordinatlar veride hazır).
-7. **ZORUNLU**: konum topladığımız için Play veri güvenliği beyanı (`legal/veri-guvenligi-formu.md`)
-   ve gizlilik politikası (`legal/` + `hosting/`, yeniden yayınla) güncellenmeli. Yanlış beyan
-   uygulamanın kaldırılma sebebidir. Kullanıcı gizlilik duruşu değişikliğini onayladı (18 Ağu).
+### P0 ✅
+1. Pro çıkmazı → paywall'a "Şimdilik devam et" eklendi (GEÇİCİ, RevenueCat canlıya alınınca
+   kaldırılacak — `pro_screen.dart`). Sonradan belirgin bir ikincil butona çevrildi (küçük altı
+   çizili metin linkiydi, kullanıcı fark etmiyordu).
+2. Yaklaşan garanti kartları artık tıklanabilir → ürün detayına açılıyor.
 
-### P3 — bakım ekosistemi (asıl büyüme işi)
-8. **Ürüne çoklu adlandırılmış hatırlatıcı**: bugün ürün başına TEK aralık var; araba için
-   "Muayene · 2 yıl", "Kasko · 1 yıl", "Bakım · 1 yıl" ayrı ayrı gerekiyor.
-9. **Ev eşyası bakım kataloğu + otomatik öneri**: kombi yıllık, klima yıllık, su arıtma filtresi
-   6 ay, davlumbaz filtresi 6 ay, çamaşır/bulaşık kireç yıllık, yangın tüpü yıllık, araç muayene
-   2 yıl. Ürün eklenirken kategoriden tanıyıp "bakım hatırlatıcısı kuralım mı?" diye sorsun.
+### P1 ✅
+3. Tema seçimi (Sistem/Açık/Koyu, profilde, `ThemeService` ile cihazda kalıcı).
+4. Bakım "yapıldı" tarihi elle seçilebiliyor (ürün detayında "Farklı tarih seç").
+5. İstanbul Anadolu/Avrupa ilçe ayrımı (`service_directory_screen.dart`).
 
-### Claude'un önerdikleri (kullanıcı onayı bekliyor)
-- Kasada **arama/filtre** (limit 50'ye çıkarsa zorunlu)
-- Kasayı **dışa aktarma** (PDF/CSV) — yedek + gerçek bir Pro satış argümanı
-- Bakım bildiriminden **tek dokunuşla "yapıldı"** işaretleme
-- **Ana ekran widget'ı** — en yakın biten garanti
+### P2 ✅ (konum)
+6. "Konumuma göre sırala" — izin yalnız düğmeye basınca istenir, yoksa il/ilçe merkezi referans;
+   `turkey_districts.json` (81 il, ilçe koordinatları) ilk kez Dart tarafında kullanılmaya başladı.
+7. Gizlilik politikası + veri güvenliği formu güncellendi, `muhur-kasa.web.app/gizlilik.html`
+   yeniden yayınlandı. Bonus: daha önce hiç beyan edilmemiş bir sağlayıcı (Google Places API,
+   nearbyServices zaten kullanıyordu) da üçüncü taraf tablosuna eklendi.
+   **KALAN ELLE İŞ (yalnız kullanıcı yapabilir): Play Console → Data Safety formunda Konum
+   satırını EVET'e çekmek.** Metin `legal/veri-guvenligi-formu.md`'de hazır kopya kâğıdı.
+
+### P3 ✅ (bakım ekosistemi)
+8-9. Ürüne çoklu adlandırılmış bakım hatırlatıcısı (`maintenanceReminders` dizisi, eski
+   tek-aralıklı ürünler migration'sız geriye uyumlu okunuyor) + kategori/ad tabanlı bakım
+   kataloğu (`lib/data/maintenance_catalog.dart`: kombi/klima/su arıtma/davlumbaz/kireç/yangın
+   tüpü/araç muayenesi) opt-in öneri olarak ürün eklerken sunuluyor. Sonradan her şablona
+   anlamlı aralık SEÇENEKLERİ eklendi (örn. araç muayenesi 12/24 ay, filtreler 3/6/12 ay) —
+   önceden sabitti, artık kullanıcı seçiyor.
+
+### Ek özellikler (bugün, kullanıcı "tam kontrol sende" dedikten sonra)
+- Kasayı dışa aktarma (PDF/CSV) — PDF'te Türkçe karakter/₺ sorunu vardı, **Noto Sans (OFL) gömülü
+  font** ile çözüldü (`assets/fonts/`), tamamen offline çalışıyor.
+- Kategori/tarih bazlı harcama raporu.
+- Toplu taramada ücretsiz kullanıcı için 5 dosya sınırı (Pro sınırsız).
+- Kasada arama (ad/mağaza/marka/model) + kategori/garanti-durumu filtresi.
+- Hepsi Pro paywall arkasında (`isPro` RevenueCat bağlanana kadar hep `false` — mevcut ürün
+  limiti deseniyle aynı, "Şimdilik devam et" ile şimdilik denenebiliyor).
+
+### 🔍 Denetci taraması (18 Ağu, oturum sonunda — ilk kez tüm günün diff'i tarandı)
+6 commit'lik birikmiş değişiklik hiç denetim geçmemişti, taratıldı. 3 gerçek bulgu, hepsi
+**düzeltildi ve deploy edildi**:
+1. **Gizlilik çelişkisi**: `nearbyServices.ts` log satırlarında uid + konum-içerikli `cacheKey`
+   birlikte yazılıyordu (Cloud Logging'de kullanıcı↔yaklaşık-konum eşleşmesi, ~30 gün) — az önce
+   yayınlanan "konum kaydedilmez" beyanıyla çelişiyordu. Log'dan uid çıkarıldı, deploy edildi.
+2. **Ölü kod**: dışa aktarma + harcama raporu hiçbir kullanıcı tarafından açılamıyordu (kaçış
+   butonu yalnız `trigger:'limit'`de vardı). Tüm geçici-kaçış tetikleyicilerinde (`limit`,
+   `batch_limit`, `export`, `report`) artık çalışıyor.
+3. **Etkisiz bypass**: toplu taramada "devam et" seçilse bile allowance hesabı limitten bağımsız
+   sıfıra düşüyordu, hiçbir dosya işlenmiyordu — düzeltildi.
+Küçük: hatırlatıcı listesi artık istemci tarafında da yazımdan önce 10 ile sınırlanıyor.
+
+### Hâlâ açık / sıradaki adımlar
+- **RevenueCat + Play abonelik entegrasyonu** — asıl blokaj, Pro hâlâ satın alınamıyor. Kullanıcının
+  Play Console'da abonelik ürünü açması + RevenueCat'te Mühür projesi/API key oluşturması lazım
+  (dış hesap işi, Claude yapamaz), ondan sonra SDK bağlanır.
+- Play Console Data Safety formunda Konum → EVET (yukarıda, P2 kalan iş).
+- Kapalı test artıkları: mağaza ekran görüntüleri (tasarımcı ajanla, telefon lazım), bir sonraki
+  Play yüklemesi sürüm kodu 4 (kullanıcı yükler).
+- Ana ekran widget'ı — kullanıcıya "Pro'ya kilitleme, günlük görünürlük/alışkanlık aracı, ücretsiz
+  kalsın" önerisi yapıldı, henüz karar/başlanmadı.
+- "Aile paylaşımı" — paywall metninde vaat ediliyor ama kod tabanında YOK. Ya inşa edilmeli ya da
+  paywall'dan çıkarılmalı (RevenueCat canlıya alınmadan önce karar verilmeli, yoksa boş vaat olur).
 
 ## Eski devir notu (17 Ağustos 2026 — KAPALI TEST HAZIRLIĞI)
 
