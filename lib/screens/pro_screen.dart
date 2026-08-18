@@ -215,8 +215,8 @@ class _ProScreenState extends State<ProScreen> {
                             Expanded(
                               child: _PlanCard(
                                 title: AppLocalizations.of(context).planMonthly,
-                                price: '₺39,99',
-                                subNote: '₺479,88/yıl',
+                                price: '₺19,99',
+                                subNote: '₺239,88/yıl',
                                 selected: _selected == _ProPlan.monthly,
                                 onTap: () => setState(
                                   () => _selected = _ProPlan.monthly,
@@ -227,9 +227,9 @@ class _ProScreenState extends State<ProScreen> {
                             Expanded(
                               child: _PlanCard(
                                 title: AppLocalizations.of(context).planYearly,
-                                price: '₺299',
-                                subNote: '₺24,9/ay',
-                                badgeText: '%38 avantaj',
+                                price: '₺119,99',
+                                subNote: '₺10/ay',
+                                badgeText: '%50 avantaj',
                                 selected: _selected == _ProPlan.yearly,
                                 onTap: () =>
                                     setState(() => _selected = _ProPlan.yearly),

@@ -27,11 +27,11 @@ void main() {
     expect(find.text('Filigransız satış kartı'), findsOneWidget);
     expect(find.text('Yedekleme & dışa aktarma (PDF/CSV)'), findsOneWidget);
     expect(find.text('Aylık'), findsOneWidget);
-    expect(find.text('₺39,99'), findsOneWidget);
+    expect(find.text('₺19,99'), findsOneWidget);
     expect(find.text('Yıllık'), findsOneWidget);
-    expect(find.text('₺299'), findsOneWidget);
-    expect(find.text('%38 avantaj'), findsOneWidget);
-    expect(find.text('₺24,9/ay'), findsOneWidget);
+    expect(find.text('₺119,99'), findsOneWidget);
+    expect(find.text('%50 avantaj'), findsOneWidget);
+    expect(find.text('₺10/ay'), findsOneWidget);
     expect(find.text("Pro'ya geç"), findsOneWidget);
     expect(
       find.text('İstediğin an iptal · Google Play üzerinden'),
