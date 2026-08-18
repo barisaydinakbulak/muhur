@@ -760,10 +760,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get proFeatureFamilySharing => 'Aile paylaşımı — yakında';
 
   @override
-  String get proFeatureNoWatermark => 'Filigransız satış kartı — yakında';
+  String get proFeatureNoWatermark => 'Filigransız satış kartı';
 
   @override
-  String get proFeatureBackupExport => 'Yedekleme & dışa aktarma — yakında';
+  String get proFeatureBackupExport => 'Yedekleme & dışa aktarma (PDF/CSV)';
 
   @override
   String get planMonthly => 'Aylık';

@@ -761,11 +761,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get proFeatureFamilySharing => 'Family sharing — coming soon';
 
   @override
-  String get proFeatureNoWatermark =>
-      'Watermark-free resale card — coming soon';
+  String get proFeatureNoWatermark => 'Watermark-free resale card';
 
   @override
-  String get proFeatureBackupExport => 'Backup & export — coming soon';
+  String get proFeatureBackupExport => 'Backup & export (PDF/CSV)';
 
   @override
   String get planMonthly => 'Monthly';

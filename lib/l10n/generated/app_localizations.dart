@@ -1283,13 +1283,13 @@ abstract class AppLocalizations {
   /// No description provided for @proFeatureNoWatermark.
   ///
   /// In tr, this message translates to:
-  /// **'Filigransız satış kartı — yakında'**
+  /// **'Filigransız satış kartı'**
   String get proFeatureNoWatermark;
 
   /// No description provided for @proFeatureBackupExport.
   ///
   /// In tr, this message translates to:
-  /// **'Yedekleme & dışa aktarma — yakında'**
+  /// **'Yedekleme & dışa aktarma (PDF/CSV)'**
   String get proFeatureBackupExport;
 
   /// No description provided for @planMonthly.

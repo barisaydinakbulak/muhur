@@ -23,9 +23,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Sınırsız ürün (ücretsizde 15)'), findsOneWidget);
-    expect(find.text('Aile paylaşımı — yakında'), findsOneWidget);
-    expect(find.text('Filigransız satış kartı — yakında'), findsOneWidget);
-    expect(find.text('Yedekleme & dışa aktarma — yakında'), findsOneWidget);
+    expect(find.text('Aile paylaşımı — yakında'), findsNothing);
+    expect(find.text('Filigransız satış kartı'), findsOneWidget);
+    expect(find.text('Yedekleme & dışa aktarma (PDF/CSV)'), findsOneWidget);
     expect(find.text('Aylık'), findsOneWidget);
     expect(find.text('₺39,99'), findsOneWidget);
     expect(find.text('Yıllık'), findsOneWidget);

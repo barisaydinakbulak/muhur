@@ -330,7 +330,6 @@ class _FeatureList extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final features = [
       l10n.proFeatureUnlimited(PlanService.freeProductLimit),
-      l10n.proFeatureFamilySharing,
       l10n.proFeatureNoWatermark,
       l10n.proFeatureBackupExport,
     ];
