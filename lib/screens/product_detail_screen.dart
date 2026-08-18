@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/maintenance_catalog.dart';
 import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/category.dart';
@@ -107,12 +108,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   late Product _product = widget.product;
   late NotificationPrefs _notificationPrefs = widget.product.notificationPrefs;
 
-  /// Periyodik bakım aralığı/son bakım tarihi — [_notificationPrefs] ile
-  /// aynı desen: [_product]'tan AYRI tutulur, optimistik güncelleme sonrası
+  /// Adlandırılmış bakım hatırlatıcıları — [_notificationPrefs] ile aynı
+  /// desen: [_product]'tan AYRI tutulur, optimistik güncelleme sonrası
   /// hatada eski değerine geri alınabilsin diye.
-  late int? _maintenanceIntervalMonths =
-      widget.product.maintenanceIntervalMonths;
-  late DateTime? _lastMaintenanceAt = widget.product.lastMaintenanceAt;
+  late List<MaintenanceReminder> _maintenanceReminders =
+      widget.product.maintenanceReminders;
 
   late final ReceiptDocumentService _documentService =
       widget.documentService ?? FirebaseReceiptDocumentService();
@@ -217,36 +217,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
-  /// [intervalMonths] `null` = bakımı kapat; [lastMaintenanceAt] `null` =
-  /// hiç bakım yapılmadı bilgisini korur/ayarlar. Optimistik günceller,
-  /// hata olursa eski değerlere geri alır (bkz. [_updateNotificationPrefs]
-  /// ile aynı desen). Başarılıysa `true`, hata SnackBar'ı zaten gösterilmiş
-  /// bir hatada `false` döner — çağıran taraf yalnız kendi başarı geri
-  /// bildirimini (varsa) bu sonuca göre gösterir.
-  Future<bool> _saveMaintenance({
-    required int? intervalMonths,
-    required DateTime? lastMaintenanceAt,
-  }) async {
-    final previousInterval = _maintenanceIntervalMonths;
-    final previousLastMaintenance = _lastMaintenanceAt;
+  /// Hatırlatıcı listesinin YENİ halini yazar (ekleme/silme/"yapıldı" hepsi
+  /// buradan geçer). Optimistik günceller, hata olursa eski listeye geri
+  /// alır (bkz. [_updateNotificationPrefs] ile aynı desen). Başarılıysa
+  /// `true`, hata SnackBar'ı zaten gösterilmiş bir hatada `false` döner —
+  /// çağıran taraf yalnız kendi başarı geri bildirimini (varsa) bu sonuca
+  /// göre gösterir.
+  Future<bool> _saveMaintenanceReminders(
+    List<MaintenanceReminder> updated,
+  ) async {
+    final previous = _maintenanceReminders;
     setState(() {
-      _maintenanceIntervalMonths = intervalMonths;
-      _lastMaintenanceAt = lastMaintenanceAt;
+      _maintenanceReminders = updated;
       _maintenanceSaving = true;
     });
     try {
-      await widget.repository.updateMaintenance(
-        _product.id,
-        maintenanceIntervalMonths: intervalMonths,
-        lastMaintenanceAt: lastMaintenanceAt,
-      );
+      await widget.repository.updateMaintenanceReminders(_product.id, updated);
       return true;
     } catch (e) {
       if (!mounted) return false;
-      setState(() {
-        _maintenanceIntervalMonths = previousInterval;
-        _lastMaintenanceAt = previousLastMaintenance;
-      });
+      setState(() => _maintenanceReminders = previous);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -260,20 +250,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
-  void _onMaintenanceIntervalSelected(int? months) {
-    _saveMaintenance(
-      intervalMonths: months,
-      lastMaintenanceAt: _lastMaintenanceAt,
-    );
-  }
-
-  Future<void> _onMarkMaintenanceDoneToday() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final saved = await _saveMaintenance(
-      intervalMonths: _maintenanceIntervalMonths,
-      lastMaintenanceAt: today,
-    );
+  /// [reminder]'ın son yapılma tarihini [lastDoneAt] yapar ve kaydeder;
+  /// diğer hatırlatıcılara dokunmaz.
+  Future<void> _setReminderLastDone(
+    MaintenanceReminder reminder,
+    DateTime lastDoneAt,
+  ) async {
+    final updated = [
+      for (final r in _maintenanceReminders)
+        if (r.id == reminder.id) r.copyWith(lastDoneAt: lastDoneAt) else r,
+    ];
+    final saved = await _saveMaintenanceReminders(updated);
     if (!saved || !mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -282,34 +269,75 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
+  Future<void> _onMarkReminderDoneToday(MaintenanceReminder reminder) async {
+    final now = DateTime.now();
+    await _setReminderLastDone(
+      reminder,
+      DateTime(now.year, now.month, now.day),
+    );
+  }
+
   /// "Farklı tarih seç" — kullanıcı bakımı geçmişte (bugünden ÖNCE) bir
-  /// tarihte yaptırdıysa o günü elle seçebilir; [_onMarkMaintenanceDoneToday]
-  /// gibi bugüne ZORLAMAZ. Sıradaki bakım tarihi zaten [_saveMaintenance] ->
+  /// tarihte yaptırdıysa o günü elle seçebilir; [_onMarkReminderDoneToday]
+  /// gibi bugüne ZORLAMAZ. Sıradaki bakım tarihi
   /// `Product.computeNextMaintenanceDate` üzerinden seçilen tarih baz
-  /// alınarak hesaplanır — burada ayrı bir hesap YOK, yalnız hangi tarihin
-  /// kaydedileceği değişiyor (bkz. add_product_screen.dart'taki
-  /// `_pickDate`/edit_product_screen.dart'taki aynı desen: firstDate 2000,
+  /// alınarak hesaplanır — burada ayrı bir hesap YOK (firstDate 2000,
   /// lastDate bugün — bakım gelecekte "yapılmış" olamaz).
-  Future<void> _onPickMaintenanceDate() async {
+  Future<void> _onPickReminderDate(MaintenanceReminder reminder) async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: _lastMaintenanceAt ?? DateTime.now(),
+      initialDate: reminder.lastDoneAt ?? DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime.now(),
       locale: const Locale('tr', 'TR'),
     );
     if (picked == null || !mounted) return;
-    final normalized = DateTime(picked.year, picked.month, picked.day);
-    final saved = await _saveMaintenance(
-      intervalMonths: _maintenanceIntervalMonths,
-      lastMaintenanceAt: normalized,
+    await _setReminderLastDone(
+      reminder,
+      DateTime(picked.year, picked.month, picked.day),
     );
-    if (!saved || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context).maintenanceMarkDoneSnackbar),
+  }
+
+  Future<void> _onDeleteReminder(MaintenanceReminder reminder) async {
+    final updated = [
+      for (final r in _maintenanceReminders)
+        if (r.id != reminder.id) r,
+    ];
+    await _saveMaintenanceReminders(updated);
+  }
+
+  /// "Hatırlatıcı ekle" — ad + aralık soran alt sayfayı açar; katalogdan bu
+  /// ürüne uyan (henüz eklenmemiş) şablonlar hızlı doldurma çipi olarak
+  /// sunulur. Sayfa bir [MaintenanceReminder] döndürürse listeye eklenir.
+  Future<void> _onAddReminder() async {
+    final l10n = AppLocalizations.of(context);
+    if (_maintenanceReminders.length >= Product.maxMaintenanceReminders) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.maintenanceReminderLimitReached(
+              Product.maxMaintenanceReminders,
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    final existingIds = _maintenanceReminders.map((r) => r.id).toSet();
+    final reminder = await showModalBottomSheet<MaintenanceReminder>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _AddReminderSheet(
+        templates: suggestMaintenanceTemplates(
+          categoryId: _product.categoryId,
+          productName: _product.name,
+          existingReminderIds: existingIds,
+        ),
+        existingReminderIds: existingIds,
       ),
     );
+    if (reminder == null || !mounted) return;
+    await _saveMaintenanceReminders([..._maintenanceReminders, reminder]);
   }
 
   String _documentFileExtension() {
@@ -647,16 +675,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const SizedBox(height: 16),
             _MaintenanceCard(
               colors: colors,
-              intervalMonths: _maintenanceIntervalMonths,
-              nextDate: Product.computeNextMaintenanceDate(
-                purchaseDate: product.purchaseDate,
-                maintenanceIntervalMonths: _maintenanceIntervalMonths,
-                lastMaintenanceAt: _lastMaintenanceAt,
-              ),
+              reminders: _maintenanceReminders,
+              purchaseDate: product.purchaseDate,
               busy: _maintenanceSaving,
-              onIntervalSelected: _onMaintenanceIntervalSelected,
-              onMarkDoneToday: _onMarkMaintenanceDoneToday,
-              onPickDate: _onPickMaintenanceDate,
+              onMarkDoneToday: _onMarkReminderDoneToday,
+              onPickDate: _onPickReminderDate,
+              onDelete: _onDeleteReminder,
+              onAddReminder: _onAddReminder,
             ),
             const SizedBox(height: 24),
             SizedBox(
@@ -1167,29 +1192,30 @@ class _ToggleRow extends StatelessWidget {
   }
 }
 
-/// Periyodik bakım kartı — kombi bakımı, araç muayenesi gibi TEKRARLAYAN
-/// hatırlatmalar için. Ayrı bir açma/kapama [Switch]'i YOK: "Kapalı" da
-/// diğer aralıklar (6/12/24 ay) gibi seçilebilir bir çip — bu hem daha
-/// basit hem de bu ekrandaki mevcut testlerin `find.byType(Switch)` ile
-/// yaptığı garanti bildirimi toggle'ı varsayımlarını (bkz.
-/// product_detail_screen_test.dart) etkilemez.
+/// Periyodik bakım kartı — ürünün ADLANDIRILMIŞ hatırlatıcılarını listeler
+/// (araba: "Muayene · 24 ay", "Kasko · 12 ay"...). Her satırın kendi
+/// "yapıldı bugün"/"farklı tarih"/"sil" eylemleri vardır; "Hatırlatıcı ekle"
+/// alt sayfası yenisini ekler. Eski tek-aralıklı üründen taşınan adsız
+/// hatırlatıcı yerelleştirilmiş varsayılan adla ("Bakım") gösterilir.
 class _MaintenanceCard extends StatelessWidget {
   final MuhurColors colors;
-  final int? intervalMonths;
-  final DateTime? nextDate;
+  final List<MaintenanceReminder> reminders;
+  final DateTime purchaseDate;
   final bool busy;
-  final ValueChanged<int?> onIntervalSelected;
-  final VoidCallback onMarkDoneToday;
-  final VoidCallback onPickDate;
+  final void Function(MaintenanceReminder) onMarkDoneToday;
+  final void Function(MaintenanceReminder) onPickDate;
+  final void Function(MaintenanceReminder) onDelete;
+  final VoidCallback onAddReminder;
 
   const _MaintenanceCard({
     required this.colors,
-    required this.intervalMonths,
-    required this.nextDate,
+    required this.reminders,
+    required this.purchaseDate,
     required this.busy,
-    required this.onIntervalSelected,
     required this.onMarkDoneToday,
     required this.onPickDate,
+    required this.onDelete,
+    required this.onAddReminder,
   });
 
   @override
@@ -1216,95 +1242,267 @@ class _MaintenanceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _MaintenanceIntervalChip(
-                label: l10n.maintenanceOffLabel,
-                selected: intervalMonths == null,
-                colors: colors,
-                onTap: busy ? null : () => onIntervalSelected(null),
-              ),
-              for (final months in const [6, 12, 24])
-                _MaintenanceIntervalChip(
-                  label: l10n.monthsSuffix(months),
-                  selected: intervalMonths == months,
-                  colors: colors,
-                  onTap: busy ? null : () => onIntervalSelected(months),
-                ),
-            ],
-          ),
-          if (intervalMonths != null && nextDate != null) ...[
-            const SizedBox(height: 12),
+          if (reminders.isEmpty)
             Text(
-              l10n.maintenanceNextDateLabel(
-                DateFormat('dd.MM.yyyy').format(nextDate!),
+              l10n.maintenanceNoReminders,
+              style: TextStyle(color: colors.sectionLabel, fontSize: 13),
+            )
+          else
+            for (final reminder in reminders) ...[
+              _MaintenanceReminderTile(
+                colors: colors,
+                reminder: reminder,
+                purchaseDate: purchaseDate,
+                busy: busy,
+                onMarkDoneToday: () => onMarkDoneToday(reminder),
+                onPickDate: () => onPickDate(reminder),
+                onDelete: () => onDelete(reminder),
               ),
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              if (reminder != reminders.last)
+                Divider(height: 18, color: colors.cardBorder),
+            ],
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('maintenanceAddReminderButton'),
+              onPressed: busy ? null : onAddReminder,
+              icon: const Icon(Icons.add, size: 16),
+              label: Text(l10n.maintenanceAddReminderButton),
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: busy ? null : onMarkDoneToday,
-                child: Text(l10n.maintenanceMarkDoneButton),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                key: const Key('maintenancePickDateButton'),
-                onPressed: busy ? null : onPickDate,
-                child: Text(l10n.maintenancePickDateButton),
-              ),
-            ),
-          ],
+          ),
         ],
       ),
     );
   }
 }
 
-/// [_MaintenanceCard]'daki "Kapalı"/"6 ay"/"12 ay"/"24 ay" seçenek çipi —
-/// add_product_screen.dart'taki `_CategoryChip` ile aynı görsel dil
-/// (ikonsuz sürümü).
-class _MaintenanceIntervalChip extends StatelessWidget {
-  final String label;
-  final bool selected;
+/// [_MaintenanceCard] içindeki tek hatırlatıcı satırı.
+class _MaintenanceReminderTile extends StatelessWidget {
   final MuhurColors colors;
-  final VoidCallback? onTap;
+  final MaintenanceReminder reminder;
+  final DateTime purchaseDate;
+  final bool busy;
+  final VoidCallback onMarkDoneToday;
+  final VoidCallback onPickDate;
+  final VoidCallback onDelete;
 
-  const _MaintenanceIntervalChip({
-    required this.label,
-    required this.selected,
+  const _MaintenanceReminderTile({
     required this.colors,
-    required this.onTap,
+    required this.reminder,
+    required this.purchaseDate,
+    required this.busy,
+    required this.onMarkDoneToday,
+    required this.onPickDate,
+    required this.onDelete,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppPalette.primary : colors.iconBoxBg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppPalette.primary : colors.cardBorder,
-          ),
+    final l10n = AppLocalizations.of(context);
+    final name = reminder.name.trim().isEmpty
+        ? l10n.maintenanceDefaultReminderName
+        : reminder.name;
+    final nextDate = reminder.nextDate(purchaseDate);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                '$name · ${l10n.monthsSuffix(reminder.intervalMonths)}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ),
+            IconButton(
+              key: Key('maintenanceDeleteButton_${reminder.id}'),
+              tooltip: l10n.maintenanceReminderDeleteTooltip,
+              onPressed: busy ? null : onDelete,
+              icon: Icon(
+                Icons.delete_outline,
+                size: 18,
+                color: colors.sectionLabel,
+              ),
+            ),
+          ],
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : colors.sectionLabel,
+        Text(
+          l10n.maintenanceNextDateLabel(
+            DateFormat('dd.MM.yyyy').format(nextDate),
           ),
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
         ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            OutlinedButton(
+              key: Key('maintenanceMarkDoneButton_${reminder.id}'),
+              onPressed: busy ? null : onMarkDoneToday,
+              child: Text(l10n.maintenanceMarkDoneButton),
+            ),
+            TextButton(
+              key: Key('maintenancePickDateButton_${reminder.id}'),
+              onPressed: busy ? null : onPickDate,
+              child: Text(l10n.maintenancePickDateButton),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// "Hatırlatıcı ekle" alt sayfası — ad + aralık (6/12/24 ay) sorar;
+/// [templates] doluysa katalog önerileri hızlı doldurma çipi olarak en
+/// üstte gösterilir (çipe dokunmak adı+aralığı doldurur; kullanıcı yine de
+/// düzenleyebilir). Kaydet, [MaintenanceReminder] döndürür.
+class _AddReminderSheet extends StatefulWidget {
+  final List<MaintenanceTemplate> templates;
+  final Set<String> existingReminderIds;
+
+  const _AddReminderSheet({
+    required this.templates,
+    required this.existingReminderIds,
+  });
+
+  @override
+  State<_AddReminderSheet> createState() => _AddReminderSheetState();
+}
+
+class _AddReminderSheetState extends State<_AddReminderSheet> {
+  final _nameController = TextEditingController();
+  int _intervalMonths = 12;
+
+  /// Çipten doldurulduysa şablonun id'si — ad/aralık sonradan elle
+  /// DEĞİŞTİRİLMEDİYSE hatırlatıcı şablonun sabit `tpl_*` id'siyle kaydedilir
+  /// (aynı şablonun ikinci kez önerilmesini engeller).
+  String? _selectedTemplateReminderId;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _applyTemplate(MaintenanceTemplate template) {
+    final languageCode = Localizations.localeOf(context).languageCode;
+    setState(() {
+      _nameController.text = template.nameForLanguage(languageCode);
+      _intervalMonths = template.intervalMonths;
+      _selectedTemplateReminderId = template.reminderId;
+    });
+  }
+
+  void _submit() {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) return;
+    final id =
+        _selectedTemplateReminderId ??
+        'r_${DateTime.now().microsecondsSinceEpoch}';
+    Navigator.of(context).pop(
+      MaintenanceReminder(id: id, name: name, intervalMonths: _intervalMonths),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colors = MuhurColors.of(context);
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.maintenanceAddReminderButton,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          if (widget.templates.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final template in widget.templates)
+                  ActionChip(
+                    key: Key('maintenanceTemplateChip_${template.id}'),
+                    label: Text(
+                      l10n.maintenanceSuggestChipLabel(
+                        template.nameForLanguage(
+                          Localizations.localeOf(context).languageCode,
+                        ),
+                        template.intervalMonths,
+                      ),
+                    ),
+                    onPressed: () => _applyTemplate(template),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('maintenanceReminderNameField'),
+            controller: _nameController,
+            decoration: InputDecoration(
+              labelText: l10n.maintenanceReminderNameLabel,
+              hintText: l10n.maintenanceReminderNameHint,
+            ),
+            onChanged: (_) {
+              // Elle düzenleme şablon bağını koparır — ad artık şablonu
+              // birebir yansıtmıyor olabilir.
+              if (_selectedTemplateReminderId != null) {
+                setState(() => _selectedTemplateReminderId = null);
+              }
+            },
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            l10n.maintenanceIntervalLabel,
+            style: TextStyle(
+              color: colors.sectionLabel,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final months in const [6, 12, 24])
+                ChoiceChip(
+                  key: Key('maintenanceIntervalChoice_$months'),
+                  label: Text(l10n.monthsSuffix(months)),
+                  selected: _intervalMonths == months,
+                  onSelected: (_) {
+                    setState(() {
+                      _intervalMonths = months;
+                      _selectedTemplateReminderId = null;
+                    });
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              key: const Key('maintenanceReminderSaveButton'),
+              onPressed: _submit,
+              child: Text(l10n.maintenanceReminderSaveButton),
+            ),
+          ),
+        ],
       ),
     );
   }

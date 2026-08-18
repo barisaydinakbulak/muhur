@@ -29,14 +29,9 @@ class _DocumentUpdate {
 
 class _MaintenanceUpdate {
   final String id;
-  final int? maintenanceIntervalMonths;
-  final DateTime? lastMaintenanceAt;
+  final List<MaintenanceReminder> reminders;
 
-  const _MaintenanceUpdate({
-    required this.id,
-    required this.maintenanceIntervalMonths,
-    required this.lastMaintenanceAt,
-  });
+  const _MaintenanceUpdate({required this.id, required this.reminders});
 }
 
 class _FakeRepository implements ProductRepository {
@@ -83,19 +78,12 @@ class _FakeRepository implements ProductRepository {
   }
 
   @override
-  Future<void> updateMaintenance(
-    String id, {
-    required int? maintenanceIntervalMonths,
-    required DateTime? lastMaintenanceAt,
-  }) async {
+  Future<void> updateMaintenanceReminders(
+    String id,
+    List<MaintenanceReminder> reminders,
+  ) async {
     if (maintenanceErrorToThrow != null) throw maintenanceErrorToThrow!;
-    maintenanceUpdates.add(
-      _MaintenanceUpdate(
-        id: id,
-        maintenanceIntervalMonths: maintenanceIntervalMonths,
-        lastMaintenanceAt: lastMaintenanceAt,
-      ),
-    );
+    maintenanceUpdates.add(_MaintenanceUpdate(id: id, reminders: reminders));
   }
 
   final List<Product> updatedProducts = [];
@@ -850,34 +838,53 @@ void main() {
     },
   );
 
-  // --- Periyodik bakım ---------------------------------------------------
+  // --- Periyodik bakım (çoklu adlandırılmış hatırlatıcı) ------------------
   //
   // Sabit purchaseDate kullanan ayrı bir fixture: _product()'ın purchaseDate'i
   // DateTime.now() olduğundan "Sıradaki bakım: dd.MM.yyyy" metnini
   // deterministik biçimde doğrulayabilmek için burada sabit bir tarih gerekir.
   Product maintenanceProduct({
-    int? intervalMonths,
-    DateTime? lastMaintenanceAt,
+    List<MaintenanceReminder> reminders = const [],
+    String name = 'Kombi',
+    String categoryId = 'appliance',
   }) {
     final now = DateTime.now();
     return Product(
       id: 'p1',
-      name: 'Kombi',
+      name: name,
       brand: 'Vaillant',
       store: 'Yetkili Bayi',
-      categoryId: 'appliance',
+      categoryId: categoryId,
       purchaseDate: DateTime(2026, 1, 10),
       amountValue: 25000,
       warrantyMonths: 24,
-      maintenanceIntervalMonths: intervalMonths,
-      lastMaintenanceAt: lastMaintenanceAt,
+      maintenanceReminders: reminders,
       createdAt: now,
       updatedAt: now,
     );
   }
 
+  Widget maintenanceApp(Product product, ProductRepository repository) {
+    return MaterialApp(
+      locale: const Locale('tr'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: AppTheme.light,
+      home: ProductDetailScreen(product: product, repository: repository),
+    );
+  }
+
+  Future<void> scrollToMaintenance(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump();
+  }
+
   testWidgets(
-    'Bakım kapalıyken "Kapalı" çipi seçili gösterilir, sıradaki tarih/eylem '
+    'Hatırlatıcı yokken bilgi metni + "Hatırlatıcı ekle" görünür, tarih/eylem '
     'yok — eski (alan içermeyen) ürünlerle aynı davranış',
     (tester) async {
       tester.view.physicalSize = const Size(400, 1400);
@@ -886,133 +893,146 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('tr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light,
-          home: ProductDetailScreen(
-            product: maintenanceProduct(),
-            repository: _FakeRepository(),
-          ),
-        ),
+        maintenanceApp(maintenanceProduct(), _FakeRepository()),
       );
       await tester.pump();
+      await scrollToMaintenance(tester, find.text('PERİYODİK BAKIM'));
 
       expect(find.text('PERİYODİK BAKIM'), findsOneWidget);
-      expect(find.text('Kapalı'), findsOneWidget);
-      expect(find.text('6 ay'), findsOneWidget);
-      expect(find.text('12 ay'), findsOneWidget);
-      expect(find.text('24 ay'), findsOneWidget);
+      expect(
+        find.text('Bu ürün için bakım hatırlatıcısı yok.'),
+        findsOneWidget,
+      );
+      expect(find.text('Hatırlatıcı ekle'), findsOneWidget);
       expect(find.textContaining('Sıradaki bakım'), findsNothing);
       expect(find.text('Bakımı bugün yaptırdım'), findsNothing);
     },
   );
 
   testWidgets(
-    'Aralık çipi seçilince repository.updateMaintenance çağrılır ve sıradaki '
-    'bakım tarihi + eylem butonu belirir',
+    'Birden fazla adlandırılmış hatırlatıcı ayrı satırlar olarak, her biri '
+    'KENDİ sıradaki tarihiyle listelenir (araba senaryosu)',
     (tester) async {
-      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.physicalSize = const Size(400, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final reminders = [
+        const MaintenanceReminder(
+          id: 'tpl_car_inspection',
+          name: 'Muayene',
+          intervalMonths: 24,
+        ),
+        MaintenanceReminder(
+          id: 'r_kasko',
+          name: 'Kasko',
+          intervalMonths: 12,
+          lastDoneAt: DateTime(2026, 3, 1),
+        ),
+      ];
+      await tester.pumpWidget(
+        maintenanceApp(
+          maintenanceProduct(
+            reminders: reminders,
+            name: 'Fiat Egea',
+            categoryId: 'auto',
+          ),
+          _FakeRepository(),
+        ),
+      );
+      await tester.pump();
+      await scrollToMaintenance(tester, find.text('Muayene · 24 ay'));
+
+      expect(find.text('Muayene · 24 ay'), findsOneWidget);
+      expect(find.text('Kasko · 12 ay'), findsOneWidget);
+      // Muayene hiç yapılmadı: purchaseDate 10.01.2026 + 24 ay.
+      expect(find.text('Sıradaki bakım: 10.01.2028'), findsOneWidget);
+      // Kasko son 01.03.2026'da yapıldı: + 12 ay.
+      expect(find.text('Sıradaki bakım: 01.03.2027'), findsOneWidget);
+      // Her satırın kendi eylemleri var.
+      expect(find.text('Bakımı bugün yaptırdım'), findsNWidgets(2));
+      expect(find.text('Farklı tarih seç'), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    '"Bakımı bugün yaptırdım" YALNIZ o hatırlatıcıyı günceller, diğerine '
+    'dokunmaz; onay SnackBar\'ı gösterilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final repository = _FakeRepository();
+      final reminders = [
+        const MaintenanceReminder(id: 'a', name: 'Muayene', intervalMonths: 24),
+        const MaintenanceReminder(id: 'b', name: 'Kasko', intervalMonths: 12),
+      ];
       await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('tr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light,
-          home: ProductDetailScreen(
-            product: maintenanceProduct(),
-            repository: repository,
-          ),
+        maintenanceApp(
+          maintenanceProduct(reminders: reminders),
+          repository,
         ),
       );
       await tester.pump();
+      await scrollToMaintenance(
+        tester,
+        find.byKey(const Key('maintenanceMarkDoneButton_b')),
+      );
 
-      await tester.tap(find.text('12 ay'));
+      await tester.tap(find.byKey(const Key('maintenanceMarkDoneButton_b')));
       await tester.pumpAndSettle();
 
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
       expect(repository.maintenanceUpdates, hasLength(1));
-      expect(repository.maintenanceUpdates.single.id, 'p1');
-      expect(
-        repository.maintenanceUpdates.single.maintenanceIntervalMonths,
-        12,
-      );
-      expect(repository.maintenanceUpdates.single.lastMaintenanceAt, isNull);
-      // purchaseDate 10.01.2026 + 12 ay (hiç bakım yapılmadı, taban
-      // purchaseDate) = 10.01.2027.
-      expect(find.text('Sıradaki bakım: 10.01.2027'), findsOneWidget);
-      expect(find.text('Bakımı bugün yaptırdım'), findsOneWidget);
+      final saved = repository.maintenanceUpdates.single;
+      expect(saved.id, 'p1');
+      expect(saved.reminders, hasLength(2));
+      expect(saved.reminders[0].id, 'a');
+      expect(saved.reminders[0].lastDoneAt, isNull); // dokunulmadı
+      expect(saved.reminders[1].id, 'b');
+      expect(saved.reminders[1].lastDoneAt, today);
+      expect(find.text('Bakım tarihi güncellendi'), findsOneWidget);
     },
   );
-
-  testWidgets('"Bakımı bugün yaptırdım": lastMaintenanceAt bugüne çekilir, '
-      'onay SnackBar\'ı gösterilir', (tester) async {
-    tester.view.physicalSize = const Size(400, 1400);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final repository = _FakeRepository();
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('tr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.light,
-        home: ProductDetailScreen(
-          product: maintenanceProduct(intervalMonths: 6),
-          repository: repository,
-        ),
-      ),
-    );
-    await tester.pump();
-
-    await tester.tap(find.text('Bakımı bugün yaptırdım'));
-    await tester.pumpAndSettle();
-
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    expect(repository.maintenanceUpdates, hasLength(1));
-    expect(repository.maintenanceUpdates.single.maintenanceIntervalMonths, 6);
-    expect(repository.maintenanceUpdates.single.lastMaintenanceAt, today);
-    expect(find.text('Bakım tarihi güncellendi'), findsOneWidget);
-  });
 
   testWidgets('"Farklı tarih seç": geçmiş bir tarih elle seçilebilir, bugüne '
       'ZORLANMAZ — sıradaki bakım seçilen tarih baz alınarak hesaplanır', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.physicalSize = const Size(400, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final repository = _FakeRepository();
     await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('tr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.light,
-        home: ProductDetailScreen(
-          // lastMaintenanceAt sabit -> showDatePicker'ın initialDate'i
-          // (dolayısıyla açılan takvim ayı) deterministik: Mart 2026.
-          product: maintenanceProduct(
-            intervalMonths: 6,
-            lastMaintenanceAt: DateTime(2026, 3, 10),
-          ),
-          repository: repository,
+      maintenanceApp(
+        maintenanceProduct(
+          reminders: [
+            // lastDoneAt sabit -> showDatePicker'ın initialDate'i
+            // (dolayısıyla açılan takvim ayı) deterministik: Mart 2026.
+            MaintenanceReminder(
+              id: 'a',
+              name: 'Kombi bakımı',
+              intervalMonths: 6,
+              lastDoneAt: DateTime(2026, 3, 10),
+            ),
+          ],
         ),
+        repository,
       ),
     );
     await tester.pump();
+    await scrollToMaintenance(
+      tester,
+      find.byKey(const Key('maintenancePickDateButton_a')),
+    );
 
-    await tester.tap(find.text('Farklı tarih seç'));
+    await tester.tap(find.byKey(const Key('maintenancePickDateButton_a')));
     await tester.pumpAndSettle();
 
     // Takvim Mart 2026'yı gösteriyor (initialDate 10.03.2026) — 5'ine
@@ -1023,21 +1043,165 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.maintenanceUpdates, hasLength(1));
-    expect(repository.maintenanceUpdates.single.maintenanceIntervalMonths, 6);
-    expect(
-      repository.maintenanceUpdates.single.lastMaintenanceAt,
-      DateTime(2026, 3, 5),
-    );
+    final saved = repository.maintenanceUpdates.single.reminders.single;
+    expect(saved.intervalMonths, 6);
+    expect(saved.lastDoneAt, DateTime(2026, 3, 5));
     expect(find.text('Bakım tarihi güncellendi'), findsOneWidget);
     // purchaseDate DEĞİL, seçilen tarih (05.03.2026) + 6 ay baz alınıyor.
     expect(find.text('Sıradaki bakım: 05.09.2026'), findsOneWidget);
   });
 
+  testWidgets('Silme butonu hatırlatıcıyı listeden çıkarıp kalan listeyi '
+      'yazar', (tester) async {
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repository = _FakeRepository();
+    await tester.pumpWidget(
+      maintenanceApp(
+        maintenanceProduct(
+          reminders: const [
+            MaintenanceReminder(id: 'a', name: 'Muayene', intervalMonths: 24),
+            MaintenanceReminder(id: 'b', name: 'Kasko', intervalMonths: 12),
+          ],
+        ),
+        repository,
+      ),
+    );
+    await tester.pump();
+    await scrollToMaintenance(
+      tester,
+      find.byKey(const Key('maintenanceDeleteButton_a')),
+    );
+
+    await tester.tap(find.byKey(const Key('maintenanceDeleteButton_a')));
+    await tester.pumpAndSettle();
+
+    expect(repository.maintenanceUpdates, hasLength(1));
+    final saved = repository.maintenanceUpdates.single.reminders;
+    expect(saved, hasLength(1));
+    expect(saved.single.id, 'b');
+    expect(find.text('Muayene · 24 ay'), findsNothing);
+    expect(find.text('Kasko · 12 ay'), findsOneWidget);
+  });
+
   testWidgets(
-    'updateMaintenance hata verirse seçim eski haline döner ve SnackBar '
-    'gösterilir',
+    '"Hatırlatıcı ekle" sayfası: katalog önerisi çipi (kombi ürününe "Kombi '
+    'bakımı · 12 ay") adı+aralığı doldurur, kaydet listeye ekler',
     (tester) async {
-      tester.view.physicalSize = const Size(400, 1400);
+      tester.view.physicalSize = const Size(400, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _FakeRepository();
+      await tester.pumpWidget(
+        maintenanceApp(maintenanceProduct(), repository),
+      );
+      await tester.pump();
+      await scrollToMaintenance(
+        tester,
+        find.byKey(const Key('maintenanceAddReminderButton')),
+      );
+
+      await tester.tap(find.byKey(const Key('maintenanceAddReminderButton')));
+      await tester.pumpAndSettle();
+
+      // Ürün adı "Kombi" → katalogdan öneri çipi görünür.
+      final chip = find.byKey(const Key('maintenanceTemplateChip_boiler'));
+      expect(chip, findsOneWidget);
+      await tester.tap(chip);
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('maintenanceReminderSaveButton')));
+      await tester.pumpAndSettle();
+
+      expect(repository.maintenanceUpdates, hasLength(1));
+      final saved = repository.maintenanceUpdates.single.reminders.single;
+      expect(saved.id, 'tpl_boiler');
+      expect(saved.name, 'Kombi bakımı');
+      expect(saved.intervalMonths, 12);
+      expect(find.text('Kombi bakımı · 12 ay'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    '"Hatırlatıcı ekle" sayfası: elle ad + aralık girilerek serbest '
+    'hatırlatıcı eklenir',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repository = _FakeRepository();
+      await tester.pumpWidget(
+        maintenanceApp(
+          maintenanceProduct(name: 'Süpürge', categoryId: 'electronics'),
+          repository,
+        ),
+      );
+      await tester.pump();
+      await scrollToMaintenance(
+        tester,
+        find.byKey(const Key('maintenanceAddReminderButton')),
+      );
+
+      await tester.tap(find.byKey(const Key('maintenanceAddReminderButton')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const Key('maintenanceReminderNameField')),
+        'Filtre değişimi',
+      );
+      await tester.tap(find.byKey(const Key('maintenanceIntervalChoice_6')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('maintenanceReminderSaveButton')));
+      await tester.pumpAndSettle();
+
+      expect(repository.maintenanceUpdates, hasLength(1));
+      final saved = repository.maintenanceUpdates.single.reminders.single;
+      expect(saved.name, 'Filtre değişimi');
+      expect(saved.intervalMonths, 6);
+      expect(find.text('Filtre değişimi · 6 ay'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'ESKİ tek-aralıklı üründen taşınan adsız hatırlatıcı varsayılan '
+    '"Bakım" adıyla gösterilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      // Eski şemadaki ham Firestore verisini taklit et: yeni dizi alanı YOK.
+      final legacyMap = maintenanceProduct().toMap()
+        ..remove('maintenanceReminders')
+        ..['maintenanceIntervalMonths'] = 12
+        ..['lastMaintenanceAt'] = DateTime(2026, 2, 1).toIso8601String();
+      final legacyProduct = Product.fromMap(legacyMap);
+
+      await tester.pumpWidget(
+        maintenanceApp(legacyProduct, _FakeRepository()),
+      );
+      await tester.pump();
+      await scrollToMaintenance(tester, find.text('Bakım · 12 ay'));
+
+      expect(find.text('Bakım · 12 ay'), findsOneWidget);
+      expect(find.text('Sıradaki bakım: 01.02.2027'), findsOneWidget);
+      expect(find.text('Bakımı bugün yaptırdım'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'updateMaintenanceReminders hata verirse liste eski haline döner ve '
+    'SnackBar gösterilir',
+    (tester) async {
+      tester.view.physicalSize = const Size(400, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -1045,32 +1209,33 @@ void main() {
       final repository = _FakeRepository()
         ..maintenanceErrorToThrow = Exception('ağ hatası');
       await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('tr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light,
-          home: ProductDetailScreen(
-            product: maintenanceProduct(),
-            repository: repository,
+        maintenanceApp(
+          maintenanceProduct(
+            reminders: const [
+              MaintenanceReminder(id: 'a', name: 'Muayene', intervalMonths: 24),
+            ],
           ),
+          repository,
         ),
       );
       await tester.pump();
+      await scrollToMaintenance(
+        tester,
+        find.byKey(const Key('maintenanceDeleteButton_a')),
+      );
 
-      await tester.tap(find.text('12 ay'));
+      await tester.tap(find.byKey(const Key('maintenanceDeleteButton_a')));
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Bakım ayarı kaydedilemedi'), findsOneWidget);
-      // Geri alındı: hâlâ "Kapalı" seçili, sıradaki tarih/eylem yok.
-      expect(find.textContaining('Sıradaki bakım'), findsNothing);
-      expect(find.text('Bakımı bugün yaptırdım'), findsNothing);
+      // Geri alındı: hatırlatıcı hâlâ listede.
+      expect(find.text('Muayene · 24 ay'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'Bakım AÇIKKEN 360dp genişlikte, 1.3x textScaler ve koyu temada taşma '
-    'olmadan render edilir',
+    'İki hatırlatıcıyla 360dp genişlikte, 1.3x textScaler ve koyu temada '
+    'taşma olmadan render edilir',
     (tester) async {
       tester.view.physicalSize = const Size(360, 900);
       tester.view.devicePixelRatio = 1.0;
@@ -1090,8 +1255,19 @@ void main() {
             theme: AppTheme.dark,
             home: ProductDetailScreen(
               product: maintenanceProduct(
-                intervalMonths: 24,
-                lastMaintenanceAt: DateTime(2026, 1, 10),
+                reminders: [
+                  MaintenanceReminder(
+                    id: 'a',
+                    name: 'Muayene',
+                    intervalMonths: 24,
+                    lastDoneAt: DateTime(2026, 1, 10),
+                  ),
+                  const MaintenanceReminder(
+                    id: 'b',
+                    name: 'Kasko',
+                    intervalMonths: 12,
+                  ),
+                ],
               ),
               repository: _FakeRepository(),
             ),
@@ -1106,14 +1282,14 @@ void main() {
       // kalabilir (henüz bulunamaz) — bakım kartına kadar kaydırıp orada da
       // taşma/istisna olmadığını doğrula.
       await tester.scrollUntilVisible(
-        find.text('Bakımı bugün yaptırdım'),
+        find.text('Kasko · 12 ay'),
         200,
-        scrollable: find.byType(Scrollable),
+        scrollable: find.byType(Scrollable).first,
       );
       await tester.pump();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Bakımı bugün yaptırdım'), findsOneWidget);
+      expect(find.text('Bakımı bugün yaptırdım'), findsNWidgets(2));
     },
   );
 }

@@ -55,6 +55,7 @@ export const sendDueNotifications = onSchedule(
         productName?: string;
         type?: string;
         productId?: string;
+        reminderName?: string;
       };
 
       let tokens = tokenCache.get(uid);
@@ -76,7 +77,10 @@ export const sendDueNotifications = onSchedule(
       const { title, body } = isMaintenance
         ? maintenanceNotificationContentFor(
             data.productName ?? "",
-            daysFromMaintenanceNotificationType(data.type) ?? 0
+            daysFromMaintenanceNotificationType(data.type) ?? 0,
+            // Adlandırılmış hatırlatıcı adı (yeni kayıtlar); eski/adsız
+            // kayıtlarda alan yok → genel bakım metni (davranış korunur).
+            data.reminderName ?? ""
           )
         : notificationContentFor(
             data.productName ?? "",

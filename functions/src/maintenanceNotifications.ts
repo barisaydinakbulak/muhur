@@ -76,3 +76,93 @@ export function computeScheduledMaintenanceNotifications(
     scheduledFor: new Date(dueDate.getTime() - days * oneDayMs),
   })).filter((n) => n.scheduledFor.getTime() > now.getTime());
 }
+
+/** Ürün belgesinden okunmuş, doğrulanmış tek bir bakım hatırlatıcısı. */
+export interface MaintenanceReminderData {
+  id: string;
+  /** Boş string = eski tek-aralıklı kayıttan taşınan adsız hatırlatıcı —
+   * bildirim metni genel ("Periyodik bakım...") kalır, davranış korunur. */
+  name: string;
+  intervalMonths: number;
+  lastDoneAt: Date | null;
+}
+
+/**
+ * Bir üründen işlenecek hatırlatıcı sayısı üst sınırı — istemci arayüzü de
+ * aynı sınırı uygular (lib/models/product.dart, maxMaintenanceReminders) ama
+ * bu SUNUCU sınırı ona güvenmez: kurcalanmış bir istemci ürün belgesine
+ * binlerce eleman yazsa bile trigger en fazla bu kadarını işler, bildirim
+ * belgesi üretimi (ve batch boyutu/maliyet) sınırlı kalır.
+ */
+export const MAX_MAINTENANCE_REMINDERS = 10;
+
+/** Aralık üst sınırı (ay) — 50 yıl. Üstü anlamsız/kurcalanmış veridir. */
+const MAX_INTERVAL_MONTHS = 600;
+
+/** Bildirim belgesine yazılacak ad uzunluğu sınırı (FCM yükü makul kalsın). */
+const MAX_REMINDER_NAME_LENGTH = 80;
+
+function parseDateOrNull(raw: unknown): Date | null {
+  if (typeof raw !== "string") return null;
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+/**
+ * Ürün belgesinden bakım hatırlatıcılarını çıkarır — GERİYE DÖNÜK UYUMLU,
+ * Dart tarafındaki `Product._parseMaintenanceReminders` ile aynı öncelik:
+ * 1. `maintenanceReminders` bir diziyse (boş olsa bile) tek doğruluk kaynağı
+ *    ODUR; eski alanlar yok sayılır. Geçersiz elemanlar (aralık pozitif sayı
+ *    değil / MAX_INTERVAL_MONTHS üstü) tek tek elenir.
+ * 2. Dizi hiç yoksa ESKİ şemaya düşülür: `maintenanceIntervalMonths`
+ *    geçerliyse adsız TEK hatırlatıcı (id "legacy") döner — bu path mevcut
+ *    üretim davranışının birebir aynısıdır.
+ */
+export function extractMaintenanceReminders(data: {
+  maintenanceReminders?: unknown;
+  maintenanceIntervalMonths?: unknown;
+  lastMaintenanceAt?: unknown;
+}): MaintenanceReminderData[] {
+  const raw = data.maintenanceReminders;
+  if (Array.isArray(raw)) {
+    const reminders: MaintenanceReminderData[] = [];
+    for (const entry of raw) {
+      if (reminders.length >= MAX_MAINTENANCE_REMINDERS) break;
+      if (typeof entry !== "object" || entry === null) continue;
+      const e = entry as Record<string, unknown>;
+      const intervalMonths = e.intervalMonths;
+      if (!isMaintenanceEnabled(intervalMonths)) continue;
+      if (!Number.isInteger(intervalMonths) || intervalMonths > MAX_INTERVAL_MONTHS) {
+        continue;
+      }
+      reminders.push({
+        id: typeof e.id === "string" ? e.id.slice(0, 64) : "",
+        name:
+          typeof e.name === "string"
+            ? e.name.trim().slice(0, MAX_REMINDER_NAME_LENGTH)
+            : "",
+        intervalMonths,
+        lastDoneAt: parseDateOrNull(e.lastDoneAt),
+      });
+    }
+    return reminders;
+  }
+
+  // Eski tek-aralıklı şema.
+  const legacyInterval = data.maintenanceIntervalMonths;
+  if (
+    isMaintenanceEnabled(legacyInterval) &&
+    Number.isInteger(legacyInterval) &&
+    legacyInterval <= MAX_INTERVAL_MONTHS
+  ) {
+    return [
+      {
+        id: "legacy",
+        name: "",
+        intervalMonths: legacyInterval,
+        lastDoneAt: parseDateOrNull(data.lastMaintenanceAt),
+      },
+    ];
+  }
+  return [];
+}

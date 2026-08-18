@@ -63,6 +63,101 @@ class NotificationPrefs {
   int get hashCode => Object.hash(notify60, notify30, notify7);
 }
 
+/// Ürüne bağlı, ADLANDIRILMIŞ bir periyodik bakım hatırlatıcısı — bir üründe
+/// birden fazla olabilir (ör. araba: "Muayene · 24 ay", "Kasko · 12 ay",
+/// "Bakım · 12 ay"). Firestore'da ürün belgesinin içinde
+/// `maintenanceReminders` dizisi olarak saklanır (ayrı alt koleksiyon DEĞİL:
+/// liste küçük ve sınırlı — bkz. [Product.maxMaintenanceReminders] — ürünle
+/// atomik yazılır, sunucudaki mevcut `onProductWritten` trigger'ı ek trigger
+/// gerekmeden tetiklenir ve `users/{uid}/**` owner-only güvenlik kuralı
+/// değişmeden geçerli kalır).
+class MaintenanceReminder {
+  final String id;
+
+  /// Kullanıcının verdiği ad ("Muayene", "Kombi bakımı"...). Boş string,
+  /// eski tek-aralıklı kayıttan taşınan adsız hatırlatıcıyı temsil eder —
+  /// arayüz bu durumda yerelleştirilmiş varsayılan adı
+  /// (maintenanceDefaultReminderName) gösterir; sunucu da boş adda eski
+  /// genel bildirim metnini kullanır (davranış korunumu).
+  final String name;
+
+  final int intervalMonths;
+
+  /// En son yapıldığı tarih; `null` = hiç yapılmadı (sonraki tarih satın
+  /// alma tarihinden hesaplanır — bkz. [nextDate]).
+  final DateTime? lastDoneAt;
+
+  const MaintenanceReminder({
+    required this.id,
+    required this.name,
+    required this.intervalMonths,
+    this.lastDoneAt,
+  });
+
+  /// Bir sonraki bakım tarihi — [Product.computeNextMaintenanceDate] ile aynı
+  /// kural (taban: [lastDoneAt] ?? [purchaseDate], ay sonu kırpılır).
+  DateTime nextDate(DateTime purchaseDate) =>
+      Product.computeNextMaintenanceDate(
+        purchaseDate: purchaseDate,
+        maintenanceIntervalMonths: intervalMonths,
+        lastMaintenanceAt: lastDoneAt,
+      )!;
+
+  MaintenanceReminder copyWith({
+    String? id,
+    String? name,
+    int? intervalMonths,
+    DateTime? lastDoneAt,
+    bool clearLastDoneAt = false,
+  }) {
+    return MaintenanceReminder(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      intervalMonths: intervalMonths ?? this.intervalMonths,
+      lastDoneAt: clearLastDoneAt ? null : (lastDoneAt ?? this.lastDoneAt),
+    );
+  }
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'intervalMonths': intervalMonths,
+    'lastDoneAt': lastDoneAt?.toIso8601String(),
+  };
+
+  /// Geçersiz girdide (aralık pozitif tamsayı değil, tarih bozuk) `null`
+  /// döner — bozuk tek bir dizi elemanı ürünün tamamının okunmasını
+  /// ENGELLEMEMELİ (fromMap çağıran taraf null'ları eler).
+  static MaintenanceReminder? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final interval = raw['intervalMonths'];
+    if (interval is! int || interval <= 0) return null;
+    DateTime? lastDoneAt;
+    final lastDoneRaw = raw['lastDoneAt'];
+    if (lastDoneRaw is String) {
+      lastDoneAt = DateTime.tryParse(lastDoneRaw);
+      if (lastDoneAt == null) return null;
+    }
+    return MaintenanceReminder(
+      id: raw['id'] is String ? raw['id'] as String : '',
+      name: raw['name'] is String ? raw['name'] as String : '',
+      intervalMonths: interval,
+      lastDoneAt: lastDoneAt,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MaintenanceReminder &&
+      other.id == id &&
+      other.name == name &&
+      other.intervalMonths == intervalMonths &&
+      other.lastDoneAt == lastDoneAt;
+
+  @override
+  int get hashCode => Object.hash(id, name, intervalMonths, lastDoneAt);
+}
+
 /// Ürünün kasa durumu.
 enum ProductStatus {
   active,
@@ -99,16 +194,20 @@ class Product {
   final DateTime createdAt;
   final DateTime updatedAt;
 
-  /// Periyodik bakım aralığı (ay). `null` = bakım hatırlatıcısı KAPALI
-  /// (varsayılan — eski kayıtlarda bu alan hiç yoktur, [fromMap] `null`
-  /// üretir). Kombi bakımı, araç muayenesi gibi TEKRARLAYAN hatırlatmalar
-  /// için; garanti alanlarından (warrantyMonths) tamamen bağımsızdır.
-  final int? maintenanceIntervalMonths;
+  /// Ürünün adlandırılmış periyodik bakım hatırlatıcıları. Boş liste = bakım
+  /// hatırlatıcısı yok (varsayılan). ESKİ tek-aralıklı şema
+  /// (`maintenanceIntervalMonths` + `lastMaintenanceAt`) [fromMap] içinde
+  /// okuma anında bu listeye taşınır (adı boş tek kayıt) — var olan ürünler
+  /// hiçbir toplu migration gerekmeden çalışmaya devam eder; ilk yazımda
+  /// belge yeni şemaya döner ([toMap] eski alanları null tombstone yazar).
+  /// Garanti alanlarından (warrantyMonths) tamamen bağımsızdır.
+  final List<MaintenanceReminder> maintenanceReminders;
 
-  /// En son bakımın yapıldığı tarih — "Bakımı bugün yaptırdım" eylemiyle
-  /// güncellenir. `null` ise (bakım açıldı ama hiç yapılmadı) sonraki bakım
-  /// tarihi [purchaseDate] baz alınarak hesaplanır (bkz. [nextMaintenanceDate]).
-  final DateTime? lastMaintenanceAt;
+  /// Bir üründeki hatırlatıcı sayısı üst sınırı — istemci arayüzü bunu
+  /// aşan ekleme sunmaz; sunucu tarafı da aynı sınırı bağımsızca uygular
+  /// (functions/src/maintenanceNotifications.ts, MAX_MAINTENANCE_REMINDERS)
+  /// ki kurcalanmış bir istemci sınırsız bildirim belgesi ürettiremesin.
+  static const int maxMaintenanceReminders = 10;
 
   const Product({
     required this.id,
@@ -127,8 +226,7 @@ class Product {
     this.receiptMimeType,
     this.status = ProductStatus.active,
     this.notificationPrefs = const NotificationPrefs(),
-    this.maintenanceIntervalMonths,
-    this.lastMaintenanceAt,
+    this.maintenanceReminders = const [],
     required this.createdAt,
     required this.updatedAt,
   });
@@ -154,16 +252,10 @@ class Product {
     );
   }
 
-  /// Bir sonraki periyodik bakım tarihi. [maintenanceIntervalMonths] `null`
-  /// ise (bakım kapalı) `null` döner. Taban tarih: [lastMaintenanceAt]
-  /// varsa ondan, hiç bakım yapılmadıysa [purchaseDate]'ten başlar.
-  DateTime? get nextMaintenanceDate => Product.computeNextMaintenanceDate(
-    purchaseDate: purchaseDate,
-    maintenanceIntervalMonths: maintenanceIntervalMonths,
-    lastMaintenanceAt: lastMaintenanceAt,
-  );
-
-  /// [nextMaintenanceDate] ile aynı hesap — arayüz katmanında henüz
+  /// Bir hatırlatıcının bir sonraki bakım tarihi ([MaintenanceReminder.nextDate]
+  /// bunu çağırır). Aralık `null` ise `null` döner. Taban tarih:
+  /// `lastMaintenanceAt` varsa ondan, hiç bakım yapılmadıysa
+  /// [purchaseDate]'ten başlar. Arayüz katmanında henüz
   /// kaydedilmemiş (kullanıcının seçtiği ama repository'ye yazılmayı
   /// bekleyen) aralık/son-bakım değerleriyle önizleme yapabilmek için ayrı
   /// bir `Product` örneği kurmaya gerek kalmadan statik olarak çağrılabilir.
@@ -227,8 +319,7 @@ class Product {
     String? receiptMimeType,
     ProductStatus? status,
     NotificationPrefs? notificationPrefs,
-    int? maintenanceIntervalMonths,
-    DateTime? lastMaintenanceAt,
+    List<MaintenanceReminder>? maintenanceReminders,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -249,9 +340,7 @@ class Product {
       receiptMimeType: receiptMimeType ?? this.receiptMimeType,
       status: status ?? this.status,
       notificationPrefs: notificationPrefs ?? this.notificationPrefs,
-      maintenanceIntervalMonths:
-          maintenanceIntervalMonths ?? this.maintenanceIntervalMonths,
-      lastMaintenanceAt: lastMaintenanceAt ?? this.lastMaintenanceAt,
+      maintenanceReminders: maintenanceReminders ?? this.maintenanceReminders,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -276,8 +365,15 @@ class Product {
       'receiptMimeType': receiptMimeType,
       'status': status.key,
       'notificationPrefs': notificationPrefs.toMap(),
-      'maintenanceIntervalMonths': maintenanceIntervalMonths,
-      'lastMaintenanceAt': lastMaintenanceAt?.toIso8601String(),
+      'maintenanceReminders': maintenanceReminders
+          .map((r) => r.toMap())
+          .toList(),
+      // ESKİ tek-aralıklı şemanın tombstone'ları: tam yazımda (`.set()`)
+      // belgede kalmış eski değerleri açıkça null'a çeker — okuma tarafı
+      // `maintenanceReminders` anahtarı VARSA yalnız onu dinler (bkz.
+      // fromMap), böylece iki şema arasında çelişki oluşamaz.
+      'maintenanceIntervalMonths': null,
+      'lastMaintenanceAt': null,
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };
@@ -303,15 +399,47 @@ class Product {
       notificationPrefs: NotificationPrefs.fromMap(
         map['notificationPrefs'] as Map<String, dynamic>?,
       ),
-      // İkisi de opsiyonel: eski kayıtlarda (bu alanlar eklenmeden önce
-      // oluşturulmuş) anahtarlar hiç yok — `map['...']` `null` döner, `as
-      // int?`/koşullu parse null'a düşer, hata FIRLATMAZ.
-      maintenanceIntervalMonths: map['maintenanceIntervalMonths'] as int?,
-      lastMaintenanceAt: map['lastMaintenanceAt'] != null
-          ? DateTime.parse(map['lastMaintenanceAt'] as String)
-          : null,
+      maintenanceReminders: _parseMaintenanceReminders(map),
       createdAt: DateTime.parse(map['createdAt'] as String),
       updatedAt: DateTime.parse(map['updatedAt'] as String),
     );
+  }
+
+  /// Bakım hatırlatıcılarını okur — GERİYE DÖNÜK UYUMLU:
+  /// 1. `maintenanceReminders` anahtarı bir listeyse (boş olsa bile) tek
+  ///    doğruluk kaynağı ODUR; eski alanlar tamamen yok sayılır. Bozuk dizi
+  ///    elemanları tek tek elenir, ürünün okunmasını engellemez.
+  /// 2. Anahtar hiç yoksa ESKİ şemaya bakılır: `maintenanceIntervalMonths`
+  ///    pozitifse adı boş TEK hatırlatıcıya çevrilir (id `legacy`), son bakım
+  ///    tarihi `lastMaintenanceAt`tan taşınır. Alanlar eski kayıtlardaki gibi
+  ///    hiç yoksa/null ise liste boş kalır — davranış bugünkünün aynısı.
+  /// Sunucu tarafı aynı önceliği bağımsızca uygular
+  /// (functions/src/maintenanceNotifications.ts, extractMaintenanceReminders).
+  static List<MaintenanceReminder> _parseMaintenanceReminders(
+    Map<String, dynamic> map,
+  ) {
+    final raw = map['maintenanceReminders'];
+    if (raw is List) {
+      return raw
+          .map(MaintenanceReminder.tryParse)
+          .whereType<MaintenanceReminder>()
+          .take(maxMaintenanceReminders)
+          .toList();
+    }
+    final legacyInterval = map['maintenanceIntervalMonths'];
+    if (legacyInterval is int && legacyInterval > 0) {
+      final legacyLastRaw = map['lastMaintenanceAt'];
+      return [
+        MaintenanceReminder(
+          id: 'legacy',
+          name: '',
+          intervalMonths: legacyInterval,
+          lastDoneAt: legacyLastRaw is String
+              ? DateTime.tryParse(legacyLastRaw)
+              : null,
+        ),
+      ];
+    }
+    return const [];
   }
 }

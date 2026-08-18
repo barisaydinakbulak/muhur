@@ -8,7 +8,7 @@ import 'package:muhur/services/nearby_services_service.dart';
 /// yalnız payload şekli + yanıt ayrıştırma gibi SAF fonksiyonlar doğrulanır.
 void main() {
   group('buildNearbyServicesRequestPayload', () {
-    test('YALNIZ brand/city içerir', () {
+    test('lat/lng verilmezse YALNIZ brand/city içerir', () {
       final payload = buildNearbyServicesRequestPayload(
         brand: 'LG',
         city: 'İzmir',
@@ -16,6 +16,27 @@ void main() {
       expect(payload.keys.toSet(), {'brand', 'city'});
       expect(payload['brand'], 'LG');
       expect(payload['city'], 'İzmir');
+    });
+
+    test("lat/lng ikisi de verilirse payload'a eklenir", () {
+      final payload = buildNearbyServicesRequestPayload(
+        brand: 'LG',
+        city: 'İzmir',
+        lat: 38.42,
+        lng: 27.14,
+      );
+      expect(payload.keys.toSet(), {'brand', 'city', 'lat', 'lng'});
+      expect(payload['lat'], 38.42);
+      expect(payload['lng'], 27.14);
+    });
+
+    test('lat/lng YALNIZ biri verilirse (diğeri null) İKİSİ DE eklenmez', () {
+      final payload = buildNearbyServicesRequestPayload(
+        brand: 'LG',
+        city: 'İzmir',
+        lat: 38.42,
+      );
+      expect(payload.keys.toSet(), {'brand', 'city'});
     });
   });
 
@@ -41,6 +62,29 @@ void main() {
       });
       expect(result.phone, isNull);
     });
+
+    test('distanceMeters alanı doluysa double olarak ayrıştırılır', () {
+      final result = NearbyServiceResult.fromMap({
+        'name': 'Aksoy Elektronik Servis',
+        'address': 'Alsancak Mah. No:12, İzmir',
+        'phone': '02324441122',
+        'mapsUrl': 'https://maps.google.com/?q=Aksoy+Elektronik',
+        'distanceMeters': 1523,
+      });
+      expect(result.distanceMeters, 1523.0);
+    });
+
+    test(
+      'distanceMeters alanı yoksa null olarak kalır (konum sıralaması kapalıyken)',
+      () {
+        final result = NearbyServiceResult.fromMap({
+          'name': 'İsimsiz Servis',
+          'address': 'Bir yerde',
+          'mapsUrl': 'https://maps.google.com/?q=x',
+        });
+        expect(result.distanceMeters, isNull);
+      },
+    );
   });
 
   group('NearbyServicesResponse.fromMap', () {

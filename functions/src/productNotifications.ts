@@ -18,7 +18,7 @@ import {
 } from "./notifications";
 import {
   computeScheduledMaintenanceNotifications,
-  isMaintenanceEnabled,
+  extractMaintenanceReminders,
   nextMaintenanceDate,
 } from "./maintenanceNotifications";
 
@@ -29,8 +29,11 @@ interface ProductDocData {
   warrantyMonths?: unknown;
   name?: unknown;
   notificationPrefs?: unknown;
-  // Periyodik bakım (opsiyonel) — YENİ alanlar, garanti alanlarının hiçbirini
-  // değiştirmez. Eski ürün kayıtlarında bu iki alan hiç yoktur (`undefined`).
+  // Periyodik bakım (opsiyonel) — garanti alanlarının hiçbirini değiştirmez.
+  // YENİ şema: `maintenanceReminders` (adlandırılmış hatırlatıcı dizisi).
+  // ESKİ şema: tek `maintenanceIntervalMonths` + `lastMaintenanceAt` — geriye
+  // dönük uyum extractMaintenanceReminders içinde (maintenanceNotifications.ts).
+  maintenanceReminders?: unknown;
   maintenanceIntervalMonths?: unknown;
   lastMaintenanceAt?: unknown;
 }
@@ -86,44 +89,43 @@ export const onProductWritten = onDocumentWritten(
         }
       }
 
-      // YENİ: periyodik bakım bildirimleri — yukarıdaki garanti bloğuna hiç
-      // dokunmadan, tamamen bağımsız ikinci bir if. Bakım kapalıysa
-      // (isMaintenanceEnabled false) hiçbir şey üretilmez.
-      const maintenanceIntervalMonths = data.maintenanceIntervalMonths;
-      if (
-        typeof purchaseDateRaw === "string" &&
-        isMaintenanceEnabled(maintenanceIntervalMonths)
-      ) {
+      // Periyodik bakım bildirimleri — yukarıdaki garanti bloğuna hiç
+      // dokunmadan, tamamen bağımsız ikinci bir blok. HER adlandırılmış
+      // hatırlatıcı için AYRI 7-gün-kala + gününde bildirimi planlanır;
+      // hatırlatıcı yoksa (yeni dizi boş / eski alanlar kapalı) hiçbir şey
+      // üretilmez. Sayı ve alan doğrulaması extractMaintenanceReminders
+      // içinde sunucu tarafında yapılır — istemciye güvenilmez.
+      const maintenanceReminders = extractMaintenanceReminders(data);
+      if (typeof purchaseDateRaw === "string" && maintenanceReminders.length > 0) {
         const purchaseDateForMaintenance = new Date(purchaseDateRaw);
         if (!Number.isNaN(purchaseDateForMaintenance.getTime())) {
-          const lastMaintenanceAtRaw = data.lastMaintenanceAt;
-          const lastMaintenanceAtParsed =
-            typeof lastMaintenanceAtRaw === "string" ? new Date(lastMaintenanceAtRaw) : null;
-          const lastMaintenanceAt =
-            lastMaintenanceAtParsed && !Number.isNaN(lastMaintenanceAtParsed.getTime())
-              ? lastMaintenanceAtParsed
-              : null;
+          for (const reminder of maintenanceReminders) {
+            const dueDate = nextMaintenanceDate(
+              purchaseDateForMaintenance,
+              reminder.intervalMonths,
+              reminder.lastDoneAt
+            );
+            const plannedMaintenance = computeScheduledMaintenanceNotifications(
+              dueDate,
+              new Date()
+            );
 
-          const dueDate = nextMaintenanceDate(
-            purchaseDateForMaintenance,
-            maintenanceIntervalMonths,
-            lastMaintenanceAt
-          );
-          const plannedMaintenance = computeScheduledMaintenanceNotifications(
-            dueDate,
-            new Date()
-          );
-
-          for (const notification of plannedMaintenance) {
-            const ref = notificationsRef.doc();
-            batch.set(ref, {
-              productId,
-              type: notification.type,
-              scheduledFor: Timestamp.fromDate(notification.scheduledFor),
-              status: "scheduled",
-              productName,
-              createdAt: Timestamp.now(),
-            });
+            for (const notification of plannedMaintenance) {
+              const ref = notificationsRef.doc();
+              batch.set(ref, {
+                productId,
+                type: notification.type,
+                scheduledFor: Timestamp.fromDate(notification.scheduledFor),
+                status: "scheduled",
+                productName,
+                // Hatırlatıcı bilgisi: gönderim anında bildirim metnini
+                // adlandırmak için (sendDueNotifications.ts). Boş ad = eski
+                // adsız kayıt → genel bakım metni (davranış korunur).
+                reminderId: reminder.id,
+                reminderName: reminder.name,
+                createdAt: Timestamp.now(),
+              });
+            }
           }
         }
       }

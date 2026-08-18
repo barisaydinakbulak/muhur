@@ -27,16 +27,19 @@ abstract class ProductRepository {
     required String mimeType,
   });
 
-  /// Periyodik bakım aralığını ve son bakım tarihini günceller. İkisi de
-  /// `required` ama nullable — çağıran taraf HER ZAMAN istenen nihai değeri
-  /// açıkça geçer (`null` = kapalı/yok), belirsiz "değiştirme" durumu olmaz.
-  /// Sunucudaki `onProductWritten` trigger'ı bu değişikliği okuyup bakım
-  /// bildirimini (7 gün kala + bakım tarihinde) yeniden planlar.
-  Future<void> updateMaintenance(
-    String id, {
-    required int? maintenanceIntervalMonths,
-    required DateTime? lastMaintenanceAt,
-  });
+  /// Ürünün adlandırılmış bakım hatırlatıcı listesinin TAMAMINI yeni
+  /// haliyle yazar (ekleme/silme/"yapıldı" işaretleme hepsi bu tek yoldan
+  /// geçer — çağıran taraf her zaman istenen nihai listeyi geçer, belirsiz
+  /// "değiştirme" durumu olmaz; boş liste = hatırlatıcı yok). ESKİ
+  /// tek-aralıklı alanlar (`maintenanceIntervalMonths`/`lastMaintenanceAt`)
+  /// aynı yazımda null'a çekilir — belge bu ilk dokunuşta yeni şemaya göçer.
+  /// Sunucudaki `onProductWritten` trigger'ı bu değişikliği okuyup HER
+  /// hatırlatıcı için bakım bildirimlerini (7 gün kala + bakım tarihinde)
+  /// yeniden planlar.
+  Future<void> updateMaintenanceReminders(
+    String id,
+    List<MaintenanceReminder> reminders,
+  );
 
   /// Kayıtlı bir ürünün düzenlenebilir tüm alanlarını (ad, marka, model, seri
   /// no, mağaza, kategori, satın alma tarihi, tutar, para birimi, garanti

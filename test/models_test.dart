@@ -193,102 +193,167 @@ void main() {
     });
   });
 
-  group('Product.nextMaintenanceDate', () {
-    test('maintenanceIntervalMonths null iken (bakım kapalı) null döner', () {
-      final product = _buildProduct();
-      expect(product.maintenanceIntervalMonths, isNull);
-      expect(product.nextMaintenanceDate, isNull);
+  group('MaintenanceReminder.nextDate', () {
+    MaintenanceReminder reminder({int intervalMonths = 6, DateTime? lastDoneAt}) {
+      return MaintenanceReminder(
+        id: 'r1',
+        name: 'Muayene',
+        intervalMonths: intervalMonths,
+        lastDoneAt: lastDoneAt,
+      );
+    }
+
+    test('lastDoneAt hiç yapılmadıysa (null) taban purchaseDate olur', () {
+      expect(
+        reminder().nextDate(DateTime(2026, 1, 15)),
+        DateTime(2026, 7, 15),
+      );
     });
 
-    test(
-      'lastMaintenanceAt hiç yapılmadıysa (null) taban purchaseDate olur',
-      () {
-        final product = _buildProduct(
-          purchaseDate: DateTime(2026, 1, 15),
-        ).copyWith(maintenanceIntervalMonths: 6);
-        expect(product.lastMaintenanceAt, isNull);
-        expect(product.nextMaintenanceDate, DateTime(2026, 7, 15));
-      },
-    );
-
-    test(
-      'lastMaintenanceAt varsa taban ondan hesaplanır (purchaseDate DEĞİL)',
-      () {
-        final product = _buildProduct(purchaseDate: DateTime(2020, 1, 1))
-            .copyWith(
-              maintenanceIntervalMonths: 6,
-              lastMaintenanceAt: DateTime(2026, 3, 1),
-            );
-        expect(product.nextMaintenanceDate, DateTime(2026, 9, 1));
-      },
-    );
+    test('lastDoneAt varsa taban ondan hesaplanır (purchaseDate DEĞİL)', () {
+      expect(
+        reminder(lastDoneAt: DateTime(2026, 3, 1)).nextDate(DateTime(2020, 1, 1)),
+        DateTime(2026, 9, 1),
+      );
+    });
 
     test('ay sonu taşmasında son güne kırpar (31 Ocak + 1 ay -> Şubat sonu) — '
         'warrantyEndDate ile AYNI kural', () {
-      final product = _buildProduct(
-        purchaseDate: DateTime(2026, 1, 31),
-      ).copyWith(maintenanceIntervalMonths: 1);
-      expect(product.nextMaintenanceDate, DateTime(2026, 2, 28));
+      expect(
+        reminder(intervalMonths: 1).nextDate(DateTime(2026, 1, 31)),
+        DateTime(2026, 2, 28),
+      );
     });
 
-    test('ay sonu kırpması lastMaintenanceAt tabanına da uygulanır', () {
-      final product = _buildProduct(purchaseDate: DateTime(2026, 1, 1))
-          .copyWith(
-            maintenanceIntervalMonths: 1,
-            lastMaintenanceAt: DateTime(2026, 1, 31),
-          );
-      expect(product.nextMaintenanceDate, DateTime(2026, 2, 28));
+    test('ay sonu kırpması lastDoneAt tabanına da uygulanır', () {
+      expect(
+        reminder(intervalMonths: 1, lastDoneAt: DateTime(2026, 1, 31))
+            .nextDate(DateTime(2026, 1, 1)),
+        DateTime(2026, 2, 28),
+      );
     });
 
-    test('12 aylık aralık seçimi bir yıl sonrasını doğru hesaplar', () {
-      final product = _buildProduct(
-        purchaseDate: DateTime(2026, 5, 20),
-      ).copyWith(maintenanceIntervalMonths: 12);
-      expect(product.nextMaintenanceDate, DateTime(2027, 5, 20));
+    test('artık yıl sınırı: 29 Şubat tabanı + 12 ay -> 28 Şubat', () {
+      expect(
+        reminder(intervalMonths: 12, lastDoneAt: DateTime(2024, 2, 29))
+            .nextDate(DateTime(2024, 1, 1)),
+        DateTime(2025, 2, 28),
+      );
     });
 
-    test('24 aylık aralık yıl taşmasını doğru hesaplar', () {
-      final product = _buildProduct(
-        purchaseDate: DateTime(2026, 11, 10),
-      ).copyWith(maintenanceIntervalMonths: 24);
-      expect(product.nextMaintenanceDate, DateTime(2028, 11, 10));
+    test('12 aylık aralık bir yıl sonrasını, 24 aylık iki yıl sonrasını verir', () {
+      expect(
+        reminder(intervalMonths: 12).nextDate(DateTime(2026, 5, 20)),
+        DateTime(2027, 5, 20),
+      );
+      expect(
+        reminder(intervalMonths: 24).nextDate(DateTime(2026, 11, 10)),
+        DateTime(2028, 11, 10),
+      );
     });
   });
 
-  group('Product toMap/fromMap — periyodik bakım alanları', () {
-    test('gidiş-dönüşte aralık ve son bakım tarihi korunur', () {
+  group('Product bakım hatırlatıcıları — toMap/fromMap ve GERİYE UYUM', () {
+    test('çoklu adlandırılmış hatırlatıcı gidiş-dönüşte korunur', () {
       final original = _buildProduct().copyWith(
-        maintenanceIntervalMonths: 12,
-        lastMaintenanceAt: DateTime(2026, 2, 1),
+        maintenanceReminders: [
+          const MaintenanceReminder(
+            id: 'tpl_car_inspection',
+            name: 'Araç muayenesi',
+            intervalMonths: 24,
+          ),
+          MaintenanceReminder(
+            id: 'r_kasko',
+            name: 'Kasko',
+            intervalMonths: 12,
+            lastDoneAt: DateTime(2026, 2, 1),
+          ),
+        ],
       );
+
       final restored = Product.fromMap(original.toMap());
 
-      expect(restored.maintenanceIntervalMonths, 12);
-      expect(restored.lastMaintenanceAt, DateTime(2026, 2, 1));
-      expect(restored.nextMaintenanceDate, DateTime(2027, 2, 1));
+      expect(restored.maintenanceReminders, hasLength(2));
+      expect(restored.maintenanceReminders[0].name, 'Araç muayenesi');
+      expect(restored.maintenanceReminders[0].intervalMonths, 24);
+      expect(restored.maintenanceReminders[0].lastDoneAt, isNull);
+      expect(restored.maintenanceReminders[1].id, 'r_kasko');
+      expect(restored.maintenanceReminders[1].lastDoneAt, DateTime(2026, 2, 1));
     });
 
-    test('ESKİ kayıt (alan hiç yok) hatasız okunur ve bakım kapalı davranır — '
-        'kullanıcının kasasındaki mevcut ürünler bu şekilde saklı', () {
+    test('ESKİ kayıt (alanlar hiç yok) hatasız okunur ve hatırlatıcı listesi '
+        'boş kalır — kullanıcının kasasındaki en eski ürünler bu şekilde saklı', () {
       final legacyMap = _buildProduct().toMap()
+        ..remove('maintenanceReminders')
         ..remove('maintenanceIntervalMonths')
         ..remove('lastMaintenanceAt');
 
       final restored = Product.fromMap(legacyMap);
 
-      expect(restored.maintenanceIntervalMonths, isNull);
-      expect(restored.lastMaintenanceAt, isNull);
-      expect(restored.nextMaintenanceDate, isNull);
-      // Geri kalan alanlar da normal şekilde okunmaya devam eder —
-      // bakım alanlarının eksikliği başka hiçbir şeyi etkilemez.
+      expect(restored.maintenanceReminders, isEmpty);
       expect(restored.name, 'Test Ürünü');
       expect(restored.warrantyMonths, 24);
     });
 
-    test('toMap açık alanları eksiksiz null olarak yazar (Firestore\'da alan '
-        'var ama değeri null) — fromMap bunu da eskisi gibi null'
-        ' okur', () {
+    test('ESKİ tek-aralıklı kayıt okuma anında adsız TEK hatırlatıcıya '
+        'MIGRATE edilir (id legacy, son bakım tarihi taşınır)', () {
+      final legacyMap = _buildProduct(purchaseDate: DateTime(2026, 1, 15)).toMap()
+        ..remove('maintenanceReminders')
+        ..['maintenanceIntervalMonths'] = 12
+        ..['lastMaintenanceAt'] = DateTime(2026, 3, 5).toIso8601String();
+
+      final restored = Product.fromMap(legacyMap);
+
+      expect(restored.maintenanceReminders, hasLength(1));
+      final migrated = restored.maintenanceReminders.single;
+      expect(migrated.id, 'legacy');
+      expect(migrated.name, isEmpty);
+      expect(migrated.intervalMonths, 12);
+      expect(migrated.lastDoneAt, DateTime(2026, 3, 5));
+      expect(migrated.nextDate(restored.purchaseDate), DateTime(2027, 3, 5));
+    });
+
+    test('yeni dizi anahtarı VARSA eski alanlar tamamen yok sayılır '
+        '(boş dizi + dolu eski alan = hatırlatıcı yok)', () {
+      final map = _buildProduct().toMap()
+        ..['maintenanceReminders'] = <Map<String, dynamic>>[]
+        ..['maintenanceIntervalMonths'] = 12;
+
+      expect(Product.fromMap(map).maintenanceReminders, isEmpty);
+    });
+
+    test('bozuk dizi elemanları tek tek elenir, ürün okunmaya devam eder', () {
+      final map = _buildProduct().toMap()
+        ..['maintenanceReminders'] = [
+          {'id': 'ok', 'name': 'Kombi bakımı', 'intervalMonths': 12},
+          {'id': 'bad1', 'name': 'aralık yok'},
+          {'id': 'bad2', 'name': 'negatif', 'intervalMonths': -6},
+          {'id': 'bad3', 'name': 'bozuk tarih', 'intervalMonths': 6, 'lastDoneAt': 'xx'},
+          'dizi elemanı map değil',
+        ];
+
+      final restored = Product.fromMap(map);
+      expect(restored.maintenanceReminders, hasLength(1));
+      expect(restored.maintenanceReminders.single.id, 'ok');
+    });
+
+    test('üst sınırın (maxMaintenanceReminders) üstündeki elemanlar okunmaz', () {
+      final map = _buildProduct().toMap()
+        ..['maintenanceReminders'] = [
+          for (var i = 0; i < Product.maxMaintenanceReminders + 5; i++)
+            {'id': 'r$i', 'name': 'R $i', 'intervalMonths': 6},
+        ];
+
+      expect(
+        Product.fromMap(map).maintenanceReminders,
+        hasLength(Product.maxMaintenanceReminders),
+      );
+    });
+
+    test('toMap eski alanları null tombstone olarak yazar — ilk tam yazımda '
+        'belge yeni şemaya göçer, eski değer artık dirilmez', () {
       final map = _buildProduct().toMap();
+      expect(map['maintenanceReminders'], isA<List<dynamic>>());
       expect(map.containsKey('maintenanceIntervalMonths'), isTrue);
       expect(map['maintenanceIntervalMonths'], isNull);
       expect(map.containsKey('lastMaintenanceAt'), isTrue);

@@ -539,6 +539,49 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get maintenanceNoReminders =>
+      'No maintenance reminders for this product.';
+
+  @override
+  String get maintenanceAddReminderButton => 'Add reminder';
+
+  @override
+  String get maintenanceDefaultReminderName => 'Maintenance';
+
+  @override
+  String get maintenanceReminderNameLabel => 'Reminder name';
+
+  @override
+  String get maintenanceReminderNameHint =>
+      'E.g. Inspection, Insurance, Filter change';
+
+  @override
+  String get maintenanceIntervalLabel => 'Interval';
+
+  @override
+  String get maintenanceReminderDeleteTooltip => 'Delete reminder';
+
+  @override
+  String get maintenanceReminderSaveButton => 'Add';
+
+  @override
+  String maintenanceReminderLimitReached(int max) {
+    return 'A product can have at most $max reminders.';
+  }
+
+  @override
+  String get maintenanceSuggestTitle => 'Set up maintenance reminders?';
+
+  @override
+  String get maintenanceSuggestSubtitle =>
+      'Selected ones are saved with the product; you\'ll get a notification when maintenance is due.';
+
+  @override
+  String maintenanceSuggestChipLabel(String name, int months) {
+    return '$name · $months mo';
+  }
+
+  @override
   String get documentViewerTitle => 'Document';
 
   @override
@@ -958,6 +1001,51 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get serviceDirectoryNetworkError =>
       'Couldn\'t load nearby services. Check your connection and try again.';
+
+  @override
+  String get serviceDirectoryLocationSortLabel => 'Sort by my location';
+
+  @override
+  String get serviceDirectoryLocationSortNeedCityHint =>
+      'Select a city first to sort by distance.';
+
+  @override
+  String get serviceDirectoryLocationLoadingHint => 'Getting location…';
+
+  @override
+  String get serviceDirectoryLocationActiveHint => 'Sorted by your location.';
+
+  @override
+  String serviceDirectoryLocationDeniedHint(String place) {
+    return 'Location permission denied, sorting by $place center.';
+  }
+
+  @override
+  String serviceDirectoryLocationServiceDisabledHint(String place) {
+    return 'Device location is off, sorting by $place center.';
+  }
+
+  @override
+  String serviceDirectoryLocationDeniedForeverHint(String place) {
+    return 'Location permission permanently denied, sorting by $place center.';
+  }
+
+  @override
+  String get serviceDirectoryLocationUnavailableHint =>
+      'No location reference found, sorting by city name instead.';
+
+  @override
+  String get serviceDirectoryLocationOpenSettingsButton => 'Allow in settings';
+
+  @override
+  String serviceDirectoryDistanceMeters(String meters) {
+    return '$meters m';
+  }
+
+  @override
+  String serviceDirectoryDistanceKm(String km) {
+    return '$km km';
+  }
 
   @override
   String get thhCreatePetitionButton => 'Create THH petition draft';

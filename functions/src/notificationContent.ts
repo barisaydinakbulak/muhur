@@ -53,9 +53,28 @@ export function daysFromNotificationType(type: string | undefined): number | nul
  */
 export function maintenanceNotificationContentFor(
   productName: string,
-  days: number
+  days: number,
+  reminderName = ""
 ): { title: string; body: string } {
   const urun = productName.trim() || "Kayıtlı ürünün";
+  const ad = reminderName.trim();
+
+  // ADLANDIRILMIŞ hatırlatıcı ("Muayene", "Kombi bakımı"...): başlık adı
+  // taşır, gövde ürünle bağlar. Ad YOKSA (eski tek-aralıklı kayıttan taşınan
+  // adsız hatırlatıcı) aşağıdaki genel metinler DEĞİŞMEDEN kullanılır —
+  // mevcut kullanıcıların bildirimi aynı kalır.
+  if (ad) {
+    if (days === 7) {
+      return {
+        title: `${ad} yaklaşıyor`,
+        body: `${urun} — ${ad} için tarih bir hafta sonra geliyor.`,
+      };
+    }
+    return {
+      title: `${ad} zamanı geldi`,
+      body: `${urun} için ${ad} zamanı geldi.`,
+    };
+  }
 
   if (days === 7) {
     return {

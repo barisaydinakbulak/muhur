@@ -4,8 +4,10 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:muhur/data/turkey_districts.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
 import 'package:muhur/screens/service_directory_screen.dart';
+import 'package:muhur/services/device_location_service.dart';
 import 'package:muhur/services/nearby_services_service.dart';
 import 'package:muhur/services/service_links_service.dart';
 import 'package:muhur/theme/app_theme.dart';
@@ -14,7 +16,10 @@ import 'package:muhur/theme/app_theme.dart';
 /// OLMADAN doğrular — [NearbyServicesService] arayüzü sahteyle değiştirilir
 /// (bkz. `thh_petition_screen_test.dart`daki aynı desen). [ServiceLinksService
 /// .instance] bu dosyanın İZOLESİNDE `loadFromEntries` ile sabitlenir — gerçek
-/// `assets/data/service_links.json`a bağımlı DEĞİLDİR.
+/// `assets/data/service_links.json`a bağımlı DEĞİLDİR. Aynı şekilde
+/// [TurkeyDistrictsRepository.instance] `loadFromEntries` ile küçük, sabit
+/// bir il/ilçe kümesine sabitlenir — gerçek 81 illik asset'e BAĞIMLI DEĞİLDİR
+/// (bkz. "Konumuma göre sırala" grubu).
 ///
 /// KRİTİK test: `whatsapp` alanı dolu ama `whatsappVerified` YOKSA WhatsApp
 /// düğmesi kesinlikle görünmemeli (yanlış numaraya yönlendirme riski) — bkz.
@@ -22,8 +27,75 @@ import 'package:muhur/theme/app_theme.dart';
 class _CapturedSearch {
   final String brand;
   final String city;
-  const _CapturedSearch({required this.brand, required this.city});
+  final double? lat;
+  final double? lng;
+  const _CapturedSearch({
+    required this.brand,
+    required this.city,
+    this.lat,
+    this.lng,
+  });
 }
+
+/// [DeviceLocationService] sahtesi — "Konumuma göre sırala" testlerinde
+/// GERÇEK GPS/izin diyaloğu OLMADAN [LocationRequestResult] enjekte eder.
+/// [results] her `requestLocation()` çağrısında sırayla tüketilir (tek
+/// eleman verilirse her çağrı AYNI sonucu döner) — kullanıcının kapatıp
+/// tekrar açması gibi ART ARDA farklı sonuçlar gerektiren senaryolar için.
+class _FakeDeviceLocationService implements DeviceLocationService {
+  final List<LocationRequestResult> results;
+  int _index = 0;
+  int requestCount = 0;
+  int openSettingsCount = 0;
+
+  _FakeDeviceLocationService(this.results);
+
+  @override
+  Future<LocationRequestResult> requestLocation() async {
+    requestCount++;
+    final result =
+        results[_index < results.length ? _index : results.length - 1];
+    if (_index < results.length - 1) _index++;
+    return result;
+  }
+
+  @override
+  Future<void> openAppSettings() async {
+    openSettingsCount++;
+  }
+}
+
+/// [TurkeyDistrictsRepository] test kümesi — 81 illik gerçek asset yerine.
+/// Yalnız testlerin kullandığı 3 il, birkaç ilçeyle.
+List<TurkeyProvinceDistricts> _testProvinces() => const [
+  TurkeyProvinceDistricts(
+    province: 'İzmir',
+    slug: 'izmir',
+    districts: [
+      TurkeyDistrictCenter(name: 'Konak', lat: 38.4237, lng: 27.1428),
+      TurkeyDistrictCenter(name: 'Merkez', lat: 38.42, lng: 27.14),
+    ],
+  ),
+  TurkeyProvinceDistricts(
+    province: 'İstanbul',
+    slug: 'istanbul',
+    districts: [
+      TurkeyDistrictCenter(name: 'Kadıköy', lat: 40.9833, lng: 29.0333),
+      TurkeyDistrictCenter(name: 'Beşiktaş', lat: 41.0422, lng: 29.0067),
+    ],
+  ),
+  // Bilerek "Merkez" adlı ilçesi OLMAYAN il — referenceCenterFor'ın listede
+  // TANIMLI İLK ilçeye düşme davranışını (bkz. turkey_districts.dart) test
+  // etmek için.
+  TurkeyProvinceDistricts(
+    province: 'Adana',
+    slug: 'adana',
+    districts: [
+      TurkeyDistrictCenter(name: 'Seyhan', lat: 37.0, lng: 35.3213),
+      TurkeyDistrictCenter(name: 'Yüreğir', lat: 36.99, lng: 35.36),
+    ],
+  ),
+];
 
 class _FakeNearbyServicesService implements NearbyServicesService {
   final NearbyServicesResponse? result;
@@ -43,8 +115,10 @@ class _FakeNearbyServicesService implements NearbyServicesService {
   Future<NearbyServicesResponse> search({
     required String brand,
     required String city,
+    double? lat,
+    double? lng,
   }) async {
-    calls.add(_CapturedSearch(brand: brand, city: city));
+    calls.add(_CapturedSearch(brand: brand, city: city, lat: lat, lng: lng));
     if (gate != null) await gate!.future;
     final error = errorToThrow;
     if (error != null) throw error;
@@ -78,6 +152,8 @@ Future<void> _pumpScreen(
   Future<bool> Function(Uri uri)? openExternalLink,
   Future<String?> Function()? loadLastCity,
   Future<void> Function(String city)? saveLastCity,
+  DeviceLocationService? deviceLocationService,
+  TurkeyDistrictsRepository? turkeyDistrictsRepository,
   ThemeData? theme,
   Size size = const Size(400, 1700),
 }) {
@@ -98,6 +174,8 @@ Future<void> _pumpScreen(
         openExternalLink: openExternalLink,
         loadLastCity: loadLastCity ?? () async => null,
         saveLastCity: saveLastCity ?? (_) async {},
+        deviceLocationService: deviceLocationService,
+        turkeyDistrictsRepository: turkeyDistrictsRepository,
       ),
     ),
   );
@@ -1065,6 +1143,317 @@ void main() {
 
         expect(tester.takeException(), isNull);
         expect(find.text('Anadolu Yakası'), findsOneWidget);
+      },
+    );
+  });
+
+  group('Konumuma göre sırala', () {
+    testWidgets('şehir seçilmeden ANAHTAR devre dışıdır, konum HİÇ istenmez', (
+      tester,
+    ) async {
+      final location = _FakeDeviceLocationService(const [
+        LocationRequestResult(status: LocationPermissionStatus.granted),
+      ]);
+      await _pumpScreen(
+        tester,
+        brand: 'LG',
+        nearbyServicesService: _FakeNearbyServicesService(result: _response()),
+        deviceLocationService: location,
+      );
+      await tester.pump();
+      await _expandNearby(tester);
+
+      final toggle = tester.widget<Switch>(
+        find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+      );
+      expect(toggle.onChanged, isNull);
+      expect(find.text('Sıralamak için önce şehir seçin.'), findsOneWidget);
+
+      // Devre dışı anahtara dokunmak hiçbir şey TETİKLEMEMELİ.
+      await tester.tap(
+        find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+      );
+      await tester.pump();
+      expect(location.requestCount, 0);
+    });
+
+    testWidgets(
+      'düğmeye basılana kadar konum İSTENMEZ; basınca (izin verildiyse) '
+      'gerçek GPS koordinatı gönderilir ve sonuç "km" etiketiyle görünür',
+      (tester) async {
+        final location = _FakeDeviceLocationService(const [
+          LocationRequestResult(
+            status: LocationPermissionStatus.granted,
+            location: DeviceLocation(lat: 38.42, lng: 27.13),
+          ),
+        ]);
+        final service = _FakeNearbyServicesService(
+          result: _response(
+            results: const [
+              NearbyServiceResult(
+                name: 'Aksoy Elektronik Servis',
+                address: 'Alsancak Mah. No:12, İzmir',
+                phone: '0232 444 11 22',
+                mapsUrl: 'https://maps.google.com/?q=aksoy',
+                distanceMeters: 1500,
+              ),
+            ],
+          ),
+        );
+        await _pumpScreen(
+          tester,
+          brand: 'LG',
+          nearbyServicesService: service,
+          deviceLocationService: location,
+        );
+        await tester.pump();
+        await _pickCity(tester, 'İzmir');
+
+        // Şehir seçilince YALNIZ şehir metniyle bir arama zaten yapıldı —
+        // konum HENÜZ istenmedi (düğmeye basılmadı).
+        expect(location.requestCount, 0);
+        expect(service.calls.last.lat, isNull);
+
+        await tester.tap(
+          find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(location.requestCount, 1);
+        expect(service.calls.last.lat, 38.42);
+        expect(service.calls.last.lng, 27.13);
+        expect(find.text('Konumunuza göre sıralanıyor.'), findsOneWidget);
+        expect(find.text('1.5 km'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'izin REDDEDİLİRSE seçili ilin merkez koordinatı fallback olarak '
+      'gönderilir + ipucu metni gösterilir',
+      (tester) async {
+        TurkeyDistrictsRepository.instance.loadFromEntries(_testProvinces());
+        final location = _FakeDeviceLocationService(const [
+          LocationRequestResult(status: LocationPermissionStatus.denied),
+        ]);
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(
+          tester,
+          brand: 'LG',
+          nearbyServicesService: service,
+          deviceLocationService: location,
+          turkeyDistrictsRepository: TurkeyDistrictsRepository.instance,
+        );
+        await tester.pump();
+        await _pickCity(tester, 'İzmir');
+
+        await tester.tap(
+          find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+        );
+        await tester.pumpAndSettle();
+
+        // İzmir'de "Merkez" adlı ilçe VAR (bkz. _testProvinces) — fallback
+        // onun koordinatına düşer.
+        expect(service.calls.last.lat, 38.42);
+        expect(service.calls.last.lng, 27.14);
+        expect(
+          find.text(
+            'Konum izni verilmedi, İzmir, Merkez merkezine göre sıralanıyor.',
+          ),
+          findsOneWidget,
+        );
+        // Tekrar denenebilir olmalı: anahtar hâlâ açık/etkileşimli.
+        final toggle = tester.widget<Switch>(
+          find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+        );
+        expect(toggle.onChanged, isNotNull);
+      },
+    );
+
+    testWidgets(
+      'cihazda konum servisi kapalıysa da fallback ile sıralama çalışmaya '
+      'devam eder',
+      (tester) async {
+        TurkeyDistrictsRepository.instance.loadFromEntries(_testProvinces());
+        final location = _FakeDeviceLocationService(const [
+          LocationRequestResult(
+            status: LocationPermissionStatus.serviceDisabled,
+          ),
+        ]);
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(
+          tester,
+          brand: 'LG',
+          nearbyServicesService: service,
+          deviceLocationService: location,
+          turkeyDistrictsRepository: TurkeyDistrictsRepository.instance,
+        );
+        await tester.pump();
+        await _pickCity(tester, 'İzmir');
+
+        await tester.tap(
+          find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(service.calls.last.lat, isNotNull);
+        expect(
+          find.text(
+            'Cihazda konum servisi kapalı, İzmir, Merkez merkezine göre sıralanıyor.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'kalıcı reddedilince "Ayarlara git" sunulur ve gerçekten ayarları açar',
+      (tester) async {
+        TurkeyDistrictsRepository.instance.loadFromEntries(_testProvinces());
+        final location = _FakeDeviceLocationService(const [
+          LocationRequestResult(status: LocationPermissionStatus.deniedForever),
+        ]);
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(
+          tester,
+          brand: 'LG',
+          nearbyServicesService: service,
+          deviceLocationService: location,
+          turkeyDistrictsRepository: TurkeyDistrictsRepository.instance,
+        );
+        await tester.pump();
+        await _pickCity(tester, 'İzmir');
+
+        await tester.tap(
+          find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+        );
+        await tester.pumpAndSettle();
+
+        final settingsButton = find.byKey(
+          const Key('serviceDirectoryLocationOpenSettingsButton'),
+        );
+        expect(settingsButton, findsOneWidget);
+        expect(
+          find.text(
+            'Konum izni kalıcı olarak reddedildi, İzmir, Merkez merkezine göre sıralanıyor.',
+          ),
+          findsOneWidget,
+        );
+
+        await tester.tap(settingsButton);
+        await tester.pump();
+        expect(location.openSettingsCount, 1);
+      },
+    );
+
+    testWidgets(
+      'il/ilçe referansı bulunamazsa (asset boş) sessizce kapalı kalır, '
+      'çökme yok',
+      (tester) async {
+        // Bilerek BOŞ liste — referenceCenterFor her zaman null döner.
+        TurkeyDistrictsRepository.instance.loadFromEntries(const []);
+        final location = _FakeDeviceLocationService(const [
+          LocationRequestResult(status: LocationPermissionStatus.denied),
+        ]);
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(
+          tester,
+          brand: 'LG',
+          nearbyServicesService: service,
+          deviceLocationService: location,
+          turkeyDistrictsRepository: TurkeyDistrictsRepository.instance,
+        );
+        await tester.pump();
+        await _pickCity(tester, 'İzmir');
+
+        await tester.tap(
+          find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(service.calls.last.lat, isNull);
+        final toggle = tester.widget<Switch>(
+          find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+        );
+        // Referans yoksa anahtar "açık" GÖRÜNMEZ — konum sıralaması fiilen
+        // kapalı.
+        expect(toggle.value, isFalse);
+      },
+    );
+
+    testWidgets(
+      'anahtarı kapatınca konum sunucuya GÖNDERİLMEZ (eski davranışa döner)',
+      (tester) async {
+        TurkeyDistrictsRepository.instance.loadFromEntries(_testProvinces());
+        final location = _FakeDeviceLocationService(const [
+          LocationRequestResult(
+            status: LocationPermissionStatus.granted,
+            location: DeviceLocation(lat: 38.42, lng: 27.13),
+          ),
+        ]);
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(
+          tester,
+          brand: 'LG',
+          nearbyServicesService: service,
+          deviceLocationService: location,
+          turkeyDistrictsRepository: TurkeyDistrictsRepository.instance,
+        );
+        await tester.pump();
+        await _pickCity(tester, 'İzmir');
+
+        final toggleFinder = find.byKey(
+          const Key('serviceDirectoryLocationSortToggle'),
+        );
+        await tester.tap(toggleFinder);
+        await tester.pumpAndSettle();
+        expect(service.calls.last.lat, isNotNull);
+
+        await tester.tap(toggleFinder);
+        await tester.pumpAndSettle();
+
+        expect(service.calls.last.lat, isNull);
+        expect(service.calls.last.lng, isNull);
+      },
+    );
+
+    testWidgets(
+      'fallback modundayken şehir değiştirilirse referans YENİDEN hesaplanır',
+      (tester) async {
+        TurkeyDistrictsRepository.instance.loadFromEntries(_testProvinces());
+        final location = _FakeDeviceLocationService(const [
+          LocationRequestResult(status: LocationPermissionStatus.denied),
+        ]);
+        final service = _FakeNearbyServicesService(result: _response());
+        await _pumpScreen(
+          tester,
+          brand: 'LG',
+          nearbyServicesService: service,
+          deviceLocationService: location,
+          turkeyDistrictsRepository: TurkeyDistrictsRepository.instance,
+        );
+        await tester.pump();
+        await _pickCity(tester, 'İzmir');
+
+        await tester.tap(
+          find.byKey(const Key('serviceDirectoryLocationSortToggle')),
+        );
+        await tester.pumpAndSettle();
+        expect(service.calls.last.lat, 38.42); // İzmir, Merkez
+
+        // Adana'nın "Merkez" adlı ilçesi YOK (bkz. _testProvinces) —
+        // referenceCenterFor listede TANIMLI İLK ilçeye (Seyhan) düşmeli.
+        await _pickCity(tester, 'Adana');
+        await tester.pumpAndSettle();
+
+        expect(service.calls.last.lat, 37.0);
+        expect(service.calls.last.lng, 35.3213);
+        expect(
+          find.text(
+            'Konum izni verilmedi, Adana, Seyhan merkezine göre sıralanıyor.',
+          ),
+          findsOneWidget,
+        );
       },
     );
   });

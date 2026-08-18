@@ -61,6 +61,10 @@ dependencies:
   # Kategori ikonları — Phosphor Icons "Fill" stili. MIT lisanslı (paket +
   # yazı tipi), atıf gerekmez. Bkz. lib/utils/category_icon.dart üstü.
   phosphoricons_flutter: ^1.0.0
+  # Yetkili servis ekranındaki "Konumuma göre sırala" düğmesi — cihaz GPS
+  # konumu + izin durumu (bkz. lib/services/device_location_service.dart).
+  # İzin YALNIZ o düğmeye basınca istenir, otomatik istenmez.
+  geolocator: ^14.0.2
 
 dev_dependencies:
   flutter_test:
@@ -74,6 +78,11 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.8
+  # `geolocator`'ın platform arayüzünü test/device_location_service_test.dart
+  # doğrudan sahteler (bkz. o dosyadaki [_FakeGeolocatorPlatform]) — yalnız
+  # test kodunda kullanılır, uygulama kodu bunları HİÇ import etmez.
+  geolocator_platform_interface: ^4.2.8
+  plugin_platform_interface: ^2.1.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

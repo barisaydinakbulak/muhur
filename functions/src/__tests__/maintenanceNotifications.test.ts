@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  MAX_MAINTENANCE_REMINDERS,
   computeScheduledMaintenanceNotifications,
+  extractMaintenanceReminders,
   isMaintenanceEnabled,
   nextMaintenanceDate,
 } from "../maintenanceNotifications";
@@ -101,4 +103,135 @@ describe("computeScheduledMaintenanceNotifications", () => {
       expect(planned).toEqual([]);
     }
   );
+});
+
+describe("extractMaintenanceReminders — geriye dönük uyum + doğrulama", () => {
+  it("ESKİ tek-aralıklı şemayı adsız TEK hatırlatıcıya çevirir (id legacy) — mevcut üretim ürünleri", () => {
+    const reminders = extractMaintenanceReminders({
+      maintenanceIntervalMonths: 12,
+      lastMaintenanceAt: "2026-02-01T00:00:00.000",
+    });
+
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0].id).toBe("legacy");
+    expect(reminders[0].name).toBe("");
+    expect(reminders[0].intervalMonths).toBe(12);
+    expect(reminders[0].lastDoneAt?.getFullYear()).toBe(2026);
+    expect(reminders[0].lastDoneAt?.getMonth()).toBe(1);
+  });
+
+  it("eski şemada bakım kapalıysa (alan yok/null/geçersiz) boş döner", () => {
+    expect(extractMaintenanceReminders({})).toEqual([]);
+    expect(
+      extractMaintenanceReminders({ maintenanceIntervalMonths: null })
+    ).toEqual([]);
+    expect(
+      extractMaintenanceReminders({ maintenanceIntervalMonths: 0 })
+    ).toEqual([]);
+    expect(
+      extractMaintenanceReminders({ maintenanceIntervalMonths: "12" })
+    ).toEqual([]);
+  });
+
+  it("YENİ dizi şemasını okur: her eleman kendi adı/aralığı/son tarihiyle döner", () => {
+    const reminders = extractMaintenanceReminders({
+      maintenanceReminders: [
+        { id: "tpl_car_inspection", name: "Muayene", intervalMonths: 24, lastDoneAt: null },
+        { id: "r_kasko", name: "Kasko", intervalMonths: 12, lastDoneAt: "2026-03-01T00:00:00.000" },
+      ],
+    });
+
+    expect(reminders).toHaveLength(2);
+    expect(reminders[0]).toMatchObject({ id: "tpl_car_inspection", name: "Muayene", intervalMonths: 24, lastDoneAt: null });
+    expect(reminders[1].id).toBe("r_kasko");
+    expect(reminders[1].lastDoneAt?.getMonth()).toBe(2);
+  });
+
+  it("dizi anahtarı VARSA (boş bile olsa) eski alanlar tamamen yok sayılır — tombstone çelişkisi imkânsız", () => {
+    const reminders = extractMaintenanceReminders({
+      maintenanceReminders: [],
+      maintenanceIntervalMonths: 12,
+      lastMaintenanceAt: "2026-02-01T00:00:00.000",
+    });
+
+    expect(reminders).toEqual([]);
+  });
+
+  it("geçersiz elemanları tek tek eler (aralık yok/negatif/tam sayı değil/absürt), geçerliler kalır", () => {
+    const reminders = extractMaintenanceReminders({
+      maintenanceReminders: [
+        { id: "ok", name: "Kombi bakımı", intervalMonths: 12 },
+        { id: "bad1", name: "aralık yok" },
+        { id: "bad2", name: "negatif", intervalMonths: -6 },
+        { id: "bad3", name: "ondalık", intervalMonths: 6.5 },
+        { id: "bad4", name: "absürt", intervalMonths: 100000 },
+        "map değil",
+        null,
+      ],
+    });
+
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0].id).toBe("ok");
+  });
+
+  it("SUNUCU üst sınırı: kurcalanmış istemci binlerce eleman yazsa da en fazla MAX_MAINTENANCE_REMINDERS işlenir", () => {
+    const reminders = extractMaintenanceReminders({
+      maintenanceReminders: Array.from({ length: 1000 }, (_, i) => ({
+        id: `r${i}`,
+        name: `R ${i}`,
+        intervalMonths: 6,
+      })),
+    });
+
+    expect(reminders).toHaveLength(MAX_MAINTENANCE_REMINDERS);
+  });
+
+  it("adı kırpar (80 karakter) ve string olmayan ad/id'yi boşa düşürür — FCM yükü ve bildirim belgesi sınırlı kalır", () => {
+    const reminders = extractMaintenanceReminders({
+      maintenanceReminders: [
+        { id: "a", name: "x".repeat(300), intervalMonths: 6 },
+        { id: 42, name: { evil: true }, intervalMonths: 6 },
+      ],
+    });
+
+    expect(reminders[0].name).toHaveLength(80);
+    expect(reminders[1].id).toBe("");
+    expect(reminders[1].name).toBe("");
+  });
+
+  it("bozuk lastDoneAt tarihi null'a düşer, hatırlatıcı yine de işlenir", () => {
+    const reminders = extractMaintenanceReminders({
+      maintenanceReminders: [
+        { id: "a", name: "Bakım", intervalMonths: 6, lastDoneAt: "bozuk" },
+      ],
+    });
+
+    expect(reminders).toHaveLength(1);
+    expect(reminders[0].lastDoneAt).toBeNull();
+  });
+
+  it("her hatırlatıcı için ayrı bildirim üretimi: iki hatırlatıcı x (7 gün kala + gününde) = 4 planlı bildirim", () => {
+    const now = new Date(2026, 0, 1);
+    const purchaseDate = new Date(2026, 0, 1);
+    const reminders = extractMaintenanceReminders({
+      maintenanceReminders: [
+        { id: "a", name: "Muayene", intervalMonths: 24 },
+        { id: "b", name: "Kasko", intervalMonths: 12 },
+      ],
+    });
+
+    const planned = reminders.flatMap((r) =>
+      computeScheduledMaintenanceNotifications(
+        nextMaintenanceDate(purchaseDate, r.intervalMonths, r.lastDoneAt),
+        now
+      ).map((n) => ({ ...n, reminderId: r.id }))
+    );
+
+    expect(planned).toHaveLength(4);
+    expect(planned.filter((p) => p.reminderId === "a")).toHaveLength(2);
+    expect(planned.filter((p) => p.reminderId === "b")).toHaveLength(2);
+    // Kasko (12 ay) bildirimleri Muayene'den (24 ay) önce vadelenir.
+    const kasko7 = planned.find((p) => p.reminderId === "b" && p.days === 7)!;
+    expect(kasko7.scheduledFor.getFullYear()).toBe(2026);
+  });
 });

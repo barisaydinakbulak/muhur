@@ -64,11 +64,10 @@ class _FakeRepository implements ProductRepository {
   }) async {}
 
   @override
-  Future<void> updateMaintenance(
-    String id, {
-    required int? maintenanceIntervalMonths,
-    required DateTime? lastMaintenanceAt,
-  }) async {}
+  Future<void> updateMaintenanceReminders(
+    String id,
+    List<MaintenanceReminder> reminders,
+  ) async {}
 
   @override
   Future<void> updateProduct(Product product) async {}

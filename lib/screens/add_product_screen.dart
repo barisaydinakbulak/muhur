@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../data/maintenance_catalog.dart';
 import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/category.dart';
@@ -121,6 +122,16 @@ class _AddProductScreenState extends State<AddProductScreen> {
   /// (AI) okunan bir süre varsa bu hiç set edilmez (belge her zaman öncelikli).
   WarrantyDefaultEntry? _warrantyTableMatch;
 
+  /// Bakım kataloğundan bu ürüne (kategori + ad) uyan şablon önerileri —
+  /// kategori seçilince ve ad her değiştiğinde yeniden hesaplanır. Boş
+  /// değilse form içinde "Bakım hatırlatıcısı kuralım mı?" kartı görünür.
+  List<MaintenanceTemplate> _maintenanceSuggestions = const [];
+
+  /// Kullanıcının öneri kartında SEÇTİĞİ şablonların id'leri — yalnız
+  /// seçilenler kayıt sırasında ürüne adlandırılmış hatırlatıcı olarak
+  /// eklenir (öneri asla kendiliğinden eklenmez).
+  final Set<String> _selectedMaintenanceTemplateIds = {};
+
   late final NotificationService _notificationService =
       widget.notificationService ?? NotificationService();
 
@@ -173,6 +184,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
     _brandController.addListener(_onBrandOrWarrantyContextChanged);
     _warrantyController.addListener(_onWarrantyFieldEdited);
+    _nameController.addListener(_onNameChangedForMaintenance);
+    _recomputeMaintenanceSuggestions(callSetState: false);
 
     // Asset yükleme tamamlandığında (ilk açılışta henüz bitmemiş olabilir)
     // marka zaten doluysa tabloyu tekrar dener.
@@ -186,6 +199,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   void dispose() {
     _brandController.removeListener(_onBrandOrWarrantyContextChanged);
     _warrantyController.removeListener(_onWarrantyFieldEdited);
+    _nameController.removeListener(_onNameChangedForMaintenance);
     _nameController.dispose();
     _storeController.dispose();
     _amountController.dispose();
@@ -239,6 +253,33 @@ class _AddProductScreenState extends State<AddProductScreen> {
     // Kategori değişince belge önceliği de sıfırlanır — kullanıcı bilinçli
     // olarak kategoriyi değiştirdi, marka+kategori tablosu yeniden denenir.
     _applyWarrantyFromTableOrCategory(callSetState: true);
+    _recomputeMaintenanceSuggestions(callSetState: true);
+  }
+
+  void _onNameChangedForMaintenance() {
+    _recomputeMaintenanceSuggestions(callSetState: true);
+  }
+
+  /// Katalog önerilerini kategori + ürün adına göre tazeler. Artık
+  /// eşleşmeyen bir şablonun seçimi de düşürülür — kullanıcı adı "kombi"den
+  /// başka bir şeye çevirdiyse gizlenen öneri sessizce kaydedilmemeli.
+  void _recomputeMaintenanceSuggestions({required bool callSetState}) {
+    final suggestions = suggestMaintenanceTemplates(
+      categoryId: _categoryId,
+      productName: _nameController.text,
+    );
+    void apply() {
+      _maintenanceSuggestions = suggestions;
+      _selectedMaintenanceTemplateIds.retainAll(
+        suggestions.map((t) => t.id).toSet(),
+      );
+    }
+
+    if (callSetState) {
+      setState(apply);
+    } else {
+      apply();
+    }
   }
 
   Future<void> _pickDate() async {
@@ -286,6 +327,15 @@ class _AddProductScreenState extends State<AddProductScreen> {
           : WarrantySource.user,
       receiptStoragePath: widget.receiptStoragePath,
       receiptMimeType: widget.receiptMimeType,
+      // Öneri kartında SEÇİLEN katalog şablonları adlandırılmış hatırlatıcı
+      // olarak ürünle birlikte kaydedilir (ad, kayıt anındaki cihaz dilinde).
+      maintenanceReminders: [
+        for (final template in _maintenanceSuggestions)
+          if (_selectedMaintenanceTemplateIds.contains(template.id))
+            template.toReminder(
+              languageCode: Localizations.localeOf(context).languageCode,
+            ),
+      ],
       createdAt: now,
       updatedAt: now,
     );
@@ -507,6 +557,23 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         ),
                     ],
                   ),
+                  if (_maintenanceSuggestions.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    _MaintenanceSuggestionCard(
+                      colors: colors,
+                      suggestions: _maintenanceSuggestions,
+                      selectedIds: _selectedMaintenanceTemplateIds,
+                      onToggle: (template, selected) {
+                        setState(() {
+                          if (selected) {
+                            _selectedMaintenanceTemplateIds.add(template.id);
+                          } else {
+                            _selectedMaintenanceTemplateIds.remove(template.id);
+                          }
+                        });
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   _LabeledField(
                     label: l10n.fieldWarrantyMonths,
@@ -749,10 +816,7 @@ class _AiPreviewCardState extends State<_AiPreviewCard> {
                   const SizedBox(height: 6),
                   Text(
                     AppLocalizations.of(context).documentPreviewLabel,
-                    style: TextStyle(
-                      color: colors.sectionLabel,
-                      fontSize: 11,
-                    ),
+                    style: TextStyle(color: colors.sectionLabel, fontSize: 11),
                   ),
                 ],
               ),
@@ -1041,6 +1105,73 @@ class _CategoryChip extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Kategori/ürün adı bakım kataloğuyla eşleşince görünen "Bakım
+/// hatırlatıcısı kuralım mı?" kartı. Öneriler [FilterChip] olarak listelenir
+/// ve VARSAYILAN OLARAK SEÇİLİ DEĞİLDİR — kullanıcı açıkça seçmezse hiçbir
+/// hatırlatıcı eklenmez (katalog önerisi kabule bağlıdır). Birden fazla
+/// eşleşme (ör. araçta muayene + başka bir şablon) ayrı ayrı seçilebilir.
+class _MaintenanceSuggestionCard extends StatelessWidget {
+  final MuhurColors colors;
+  final List<MaintenanceTemplate> suggestions;
+  final Set<String> selectedIds;
+  final void Function(MaintenanceTemplate template, bool selected) onToggle;
+
+  const _MaintenanceSuggestionCard({
+    required this.colors,
+    required this.suggestions,
+    required this.selectedIds,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: colors.iconBoxBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.maintenanceSuggestTitle,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.maintenanceSuggestSubtitle,
+            style: TextStyle(color: colors.sectionLabel, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final template in suggestions)
+                FilterChip(
+                  key: Key('maintenanceSuggestionChip_${template.id}'),
+                  label: Text(
+                    l10n.maintenanceSuggestChipLabel(
+                      template.nameForLanguage(languageCode),
+                      template.intervalMonths,
+                    ),
+                  ),
+                  selected: selectedIds.contains(template.id),
+                  onSelected: (selected) => onToggle(template, selected),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -70,6 +70,8 @@
 		<string>Fatura/fiş fotoğrafı çekebilmek için kameranıza erişim gerekiyor.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Galeriden fatura/fiş görseli seçebilmek için fotoğraflarınıza erişim gerekiyor.</string>
+		<key>NSLocationWhenInUseUsageDescription</key>
+		<string>Yetkili servis ekranında "Konumuma göre sırala" düğmesine bastığınızda, size en yakın servisleri gösterebilmek için konumunuza erişim gerekiyor.</string>
 		<key>CFBundleURLTypes</key>
 		<array>
 			<dict>

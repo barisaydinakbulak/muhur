@@ -539,6 +539,48 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get maintenanceNoReminders => 'Bu ürün için bakım hatırlatıcısı yok.';
+
+  @override
+  String get maintenanceAddReminderButton => 'Hatırlatıcı ekle';
+
+  @override
+  String get maintenanceDefaultReminderName => 'Bakım';
+
+  @override
+  String get maintenanceReminderNameLabel => 'Hatırlatıcı adı';
+
+  @override
+  String get maintenanceReminderNameHint =>
+      'Örn. Muayene, Kasko, Filtre değişimi';
+
+  @override
+  String get maintenanceIntervalLabel => 'Aralık';
+
+  @override
+  String get maintenanceReminderDeleteTooltip => 'Hatırlatıcıyı sil';
+
+  @override
+  String get maintenanceReminderSaveButton => 'Ekle';
+
+  @override
+  String maintenanceReminderLimitReached(int max) {
+    return 'Bir ürüne en fazla $max hatırlatıcı eklenebilir.';
+  }
+
+  @override
+  String get maintenanceSuggestTitle => 'Bakım hatırlatıcısı kuralım mı?';
+
+  @override
+  String get maintenanceSuggestSubtitle =>
+      'Seçtiklerin ürünle birlikte kaydedilir; bakım zamanı yaklaşınca bildirim alırsın.';
+
+  @override
+  String maintenanceSuggestChipLabel(String name, int months) {
+    return '$name · $months ay';
+  }
+
+  @override
   String get documentViewerTitle => 'Belge';
 
   @override
@@ -957,6 +999,53 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get serviceDirectoryNetworkError =>
       'Yakındaki servisler getirilemedi. Bağlantınızı kontrol edip tekrar deneyin.';
+
+  @override
+  String get serviceDirectoryLocationSortLabel => 'Konumuma göre sırala';
+
+  @override
+  String get serviceDirectoryLocationSortNeedCityHint =>
+      'Sıralamak için önce şehir seçin.';
+
+  @override
+  String get serviceDirectoryLocationLoadingHint => 'Konum alınıyor…';
+
+  @override
+  String get serviceDirectoryLocationActiveHint =>
+      'Konumunuza göre sıralanıyor.';
+
+  @override
+  String serviceDirectoryLocationDeniedHint(String place) {
+    return 'Konum izni verilmedi, $place merkezine göre sıralanıyor.';
+  }
+
+  @override
+  String serviceDirectoryLocationServiceDisabledHint(String place) {
+    return 'Cihazda konum servisi kapalı, $place merkezine göre sıralanıyor.';
+  }
+
+  @override
+  String serviceDirectoryLocationDeniedForeverHint(String place) {
+    return 'Konum izni kalıcı olarak reddedildi, $place merkezine göre sıralanıyor.';
+  }
+
+  @override
+  String get serviceDirectoryLocationUnavailableHint =>
+      'Konum referansı bulunamadı, sıralama şehir adına göre yapılıyor.';
+
+  @override
+  String get serviceDirectoryLocationOpenSettingsButton =>
+      'Ayarlardan izin ver';
+
+  @override
+  String serviceDirectoryDistanceMeters(String meters) {
+    return '$meters m';
+  }
+
+  @override
+  String serviceDirectoryDistanceKm(String km) {
+    return '$km km';
+  }
 
   @override
   String get thhCreatePetitionButton => 'THH dilekçe taslağı oluştur';

@@ -59,14 +59,17 @@ class FirestoreProductRepository implements ProductRepository {
   }
 
   @override
-  Future<void> updateMaintenance(
-    String id, {
-    required int? maintenanceIntervalMonths,
-    required DateTime? lastMaintenanceAt,
-  }) async {
+  Future<void> updateMaintenanceReminders(
+    String id,
+    List<MaintenanceReminder> reminders,
+  ) async {
     await _collection.doc(id).update({
-      'maintenanceIntervalMonths': maintenanceIntervalMonths,
-      'lastMaintenanceAt': lastMaintenanceAt?.toIso8601String(),
+      'maintenanceReminders': reminders.map((r) => r.toMap()).toList(),
+      // Eski tek-aralıklı şemanın tombstone'ları — bkz. ProductRepository
+      // dokümanı: ilk dokunuşta belge yeni şemaya göçer, okuma tarafı
+      // `maintenanceReminders` anahtarı varken eski alanları yok sayar.
+      'maintenanceIntervalMonths': null,
+      'lastMaintenanceAt': null,
     });
   }
 

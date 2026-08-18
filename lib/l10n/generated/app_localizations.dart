@@ -884,6 +884,78 @@ abstract class AppLocalizations {
   /// **'Bakım ayarı kaydedilemedi: {error}'**
   String maintenanceSaveFailed(String error);
 
+  /// No description provided for @maintenanceNoReminders.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu ürün için bakım hatırlatıcısı yok.'**
+  String get maintenanceNoReminders;
+
+  /// No description provided for @maintenanceAddReminderButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hatırlatıcı ekle'**
+  String get maintenanceAddReminderButton;
+
+  /// No description provided for @maintenanceDefaultReminderName.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bakım'**
+  String get maintenanceDefaultReminderName;
+
+  /// No description provided for @maintenanceReminderNameLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hatırlatıcı adı'**
+  String get maintenanceReminderNameLabel;
+
+  /// No description provided for @maintenanceReminderNameHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örn. Muayene, Kasko, Filtre değişimi'**
+  String get maintenanceReminderNameHint;
+
+  /// No description provided for @maintenanceIntervalLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aralık'**
+  String get maintenanceIntervalLabel;
+
+  /// No description provided for @maintenanceReminderDeleteTooltip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hatırlatıcıyı sil'**
+  String get maintenanceReminderDeleteTooltip;
+
+  /// No description provided for @maintenanceReminderSaveButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ekle'**
+  String get maintenanceReminderSaveButton;
+
+  /// No description provided for @maintenanceReminderLimitReached.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir ürüne en fazla {max} hatırlatıcı eklenebilir.'**
+  String maintenanceReminderLimitReached(int max);
+
+  /// No description provided for @maintenanceSuggestTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bakım hatırlatıcısı kuralım mı?'**
+  String get maintenanceSuggestTitle;
+
+  /// No description provided for @maintenanceSuggestSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçtiklerin ürünle birlikte kaydedilir; bakım zamanı yaklaşınca bildirim alırsın.'**
+  String get maintenanceSuggestSubtitle;
+
+  /// No description provided for @maintenanceSuggestChipLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} · {months} ay'**
+  String maintenanceSuggestChipLabel(String name, int months);
+
   /// No description provided for @documentViewerTitle.
   ///
   /// In tr, this message translates to:
@@ -1621,6 +1693,72 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Yakındaki servisler getirilemedi. Bağlantınızı kontrol edip tekrar deneyin.'**
   String get serviceDirectoryNetworkError;
+
+  /// No description provided for @serviceDirectoryLocationSortLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Konumuma göre sırala'**
+  String get serviceDirectoryLocationSortLabel;
+
+  /// No description provided for @serviceDirectoryLocationSortNeedCityHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sıralamak için önce şehir seçin.'**
+  String get serviceDirectoryLocationSortNeedCityHint;
+
+  /// No description provided for @serviceDirectoryLocationLoadingHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Konum alınıyor…'**
+  String get serviceDirectoryLocationLoadingHint;
+
+  /// No description provided for @serviceDirectoryLocationActiveHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Konumunuza göre sıralanıyor.'**
+  String get serviceDirectoryLocationActiveHint;
+
+  /// No description provided for @serviceDirectoryLocationDeniedHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Konum izni verilmedi, {place} merkezine göre sıralanıyor.'**
+  String serviceDirectoryLocationDeniedHint(String place);
+
+  /// No description provided for @serviceDirectoryLocationServiceDisabledHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cihazda konum servisi kapalı, {place} merkezine göre sıralanıyor.'**
+  String serviceDirectoryLocationServiceDisabledHint(String place);
+
+  /// No description provided for @serviceDirectoryLocationDeniedForeverHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Konum izni kalıcı olarak reddedildi, {place} merkezine göre sıralanıyor.'**
+  String serviceDirectoryLocationDeniedForeverHint(String place);
+
+  /// No description provided for @serviceDirectoryLocationUnavailableHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Konum referansı bulunamadı, sıralama şehir adına göre yapılıyor.'**
+  String get serviceDirectoryLocationUnavailableHint;
+
+  /// No description provided for @serviceDirectoryLocationOpenSettingsButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayarlardan izin ver'**
+  String get serviceDirectoryLocationOpenSettingsButton;
+
+  /// No description provided for @serviceDirectoryDistanceMeters.
+  ///
+  /// In tr, this message translates to:
+  /// **'{meters} m'**
+  String serviceDirectoryDistanceMeters(String meters);
+
+  /// No description provided for @serviceDirectoryDistanceKm.
+  ///
+  /// In tr, this message translates to:
+  /// **'{km} km'**
+  String serviceDirectoryDistanceKm(String km);
 
   /// No description provided for @thhCreatePetitionButton.
   ///

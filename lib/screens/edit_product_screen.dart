@@ -144,8 +144,7 @@ class _EditProductScreenState extends State<EditProductScreen> {
       receiptMimeType: widget.product.receiptMimeType,
       status: widget.product.status,
       notificationPrefs: widget.product.notificationPrefs,
-      maintenanceIntervalMonths: widget.product.maintenanceIntervalMonths,
-      lastMaintenanceAt: widget.product.lastMaintenanceAt,
+      maintenanceReminders: widget.product.maintenanceReminders,
       createdAt: widget.product.createdAt,
       updatedAt: widget.product.updatedAt,
     );

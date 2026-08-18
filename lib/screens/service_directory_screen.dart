@@ -4,12 +4,42 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart' as url_launcher;
 
 import '../data/istanbul_districts.dart';
+import '../data/turkey_districts.dart';
 import '../data/turkish_provinces.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../services/device_location_service.dart';
 import '../services/nearby_services_service.dart';
 import '../services/service_links_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/city_slug.dart';
+
+/// "Konumuma göre sırala" düğmesinin geçerli durumu — bkz.
+/// [_ServiceDirectoryScreenState._setLocationSort].
+enum _LocationSortMode {
+  /// Kapalı — hiçbir konum sunucuya gönderilmez (eski davranış).
+  off,
+
+  /// İzin isteniyor / GPS konumu okunuyor.
+  loading,
+
+  /// GPS izni verildi, cihazın gerçek konumu kullanılıyor.
+  gps,
+
+  /// İzin reddedildi (tekrar sorulabilir) — seçili il/ilçe merkezi referans.
+  fallbackDenied,
+
+  /// Cihazda konum servisi (GPS) kapalı — seçili il/ilçe merkezi referans.
+  fallbackServiceDisabled,
+
+  /// İzin kalıcı reddedildi — seçili il/ilçe merkezi referans, "ayarlara
+  /// git" seçeneği sunulur.
+  fallbackDeniedForever,
+
+  /// GPS izni yok/reddedildi VE il/ilçe referansı da bulunamadı (asset
+  /// okunamadı ya da eşleşme yok) — konum sıralaması KAPALI kalır, yalnız
+  /// nedeni açıklayan bir ipucu gösterilir.
+  unavailable,
+}
 
 const String _lastCityPrefKey = 'muhur_service_directory_last_city';
 
@@ -30,10 +60,14 @@ const String _lastCityPrefKey = 'muhur_service_directory_last_city';
 ///    sorgu sayfası tek güvenilir kaynak. Şehir seçilmemişse düğme yerine
 ///    "Şehir seç" yönlendirmesi gösterilir (bkz. [_ServiceFinderAction]).
 /// 2. İKİNCİL, başlığında "yetkili" GEÇMEYEN "YAKINDAKİ SERVİSLER (ARAMA
-///    SONUCU)" bölümü — Google Places sorgusu (KONUM İZNİ YOK, kullanıcı
-///    şehri elle seçer) tamircilerin kendini "yetkili" diye tanıtmasından
-///    ETKİLENEBİLİR, bu yüzden varsayılan KAPALI gelir; kullanıcı bilerek
-///    açar, açılınca güçlü uyarı şeridiyle karşılaşır.
+///    SONUCU)" bölümü — Google Places sorgusu, kullanıcı şehri elle seçer;
+///    tamircilerin kendini "yetkili" diye tanıtmasından ETKİLENEBİLİR, bu
+///    yüzden varsayılan KAPALI gelir; kullanıcı bilerek açar, açılınca güçlü
+///    uyarı şeridiyle karşılaşır. Konum izni OTOMATİK İSTENMEZ — yalnız
+///    kullanıcı "Konumuma göre sırala" düğmesine basınca (bkz.
+///    [_setLocationSort]) istenir; reddedilirse/verilmezse seçili il/ilçe
+///    merkezi referans alınıp sıralama yine de çalışır (bkz.
+///    [_applyFallbackLocation]).
 class ServiceDirectoryScreen extends StatefulWidget {
   final String brand;
 
@@ -55,6 +89,16 @@ class ServiceDirectoryScreen extends StatefulWidget {
   /// gerçek SharedPreferences kullanılır.
   final Future<void> Function(String city)? saveLastCity;
 
+  /// "Konumuma göre sırala" düğmesinin cihaz GPS'i okuma kaynağı. Testler
+  /// için enjekte edilebilir; verilmezse gerçek `geolocator` üzerinden
+  /// çalışan [GeolocatorDeviceLocationService] tembel oluşturulur.
+  final DeviceLocationService? deviceLocationService;
+
+  /// İl/ilçe merkez koordinat deposu — GPS izni verilmediğinde referans
+  /// koordinat için. Testler için enjekte edilebilir; verilmezse
+  /// [TurkeyDistrictsRepository.instance] (gerçek asset) kullanılır.
+  final TurkeyDistrictsRepository? turkeyDistrictsRepository;
+
   const ServiceDirectoryScreen({
     super.key,
     required this.brand,
@@ -62,6 +106,8 @@ class ServiceDirectoryScreen extends StatefulWidget {
     this.nearbyServicesService,
     this.loadLastCity,
     this.saveLastCity,
+    this.deviceLocationService,
+    this.turkeyDistrictsRepository,
   });
 
   @override
@@ -80,6 +126,12 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
 
   late final Future<bool> Function(Uri uri) _openExternalLink =
       widget.openExternalLink ?? _defaultOpenExternalLink;
+
+  late final DeviceLocationService _locationService =
+      widget.deviceLocationService ?? GeolocatorDeviceLocationService();
+
+  late final TurkeyDistrictsRepository _districtsRepository =
+      widget.turkeyDistrictsRepository ?? TurkeyDistrictsRepository.instance;
 
   static Future<String?> _defaultLoadLastCity() async {
     final prefs = await SharedPreferences.getInstance();
@@ -121,6 +173,26 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
   // eski (yavaş) yanıt geldiğinde ekranı GÜNCELLEMEMELİ — yalnız EN SON
   // başlatılan sorgunun sonucu yazılır.
   int _searchGeneration = 0;
+
+  // "Konumuma göre sırala" — VARSAYILAN KAPALI (bkz. sınıf dokümanı: konum
+  // izni yalnız kullanıcı bu düğmeye basınca istenir, otomatik İSTENMEZ).
+  _LocationSortMode _locationMode = _LocationSortMode.off;
+
+  // Sunucuya gönderilen konum — GPS'ten (mode == gps) ya da il/ilçe merkez
+  // referansından (mode == fallback*) gelir; mode == off/loading iken null.
+  DeviceLocation? _activeLocation;
+
+  // Fallback modlarında hint metninde gösterilen "X merkezine göre" etiketi
+  // (ör. "Adana, Seyhan") — referenceCenterFor'ın döndürdüğü GERÇEK ilçe
+  // adını kullanır, kullanıcının seçtiği [_selectedDistrict] eşleşmediyse
+  // (ör. o ilçe JSON'da yoksa) bu görünür etiket sessizce "Merkez"e ya da
+  // listedeki ilk ilçeye düşer (bkz. TurkeyDistrictsRepository.referenceCenterFor).
+  String? _fallbackReferenceLabel;
+
+  // Son ham izin durumu — şehir değişince fallback konumun YENİDEN
+  // hesaplanması gerekiyorsa (bkz. _pickCity) hangi hint durumuna
+  // düşüleceğini bilmek için saklanır.
+  LocationPermissionStatus? _lastLocationStatus;
 
   @override
   void initState() {
@@ -174,6 +246,8 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
       final result = await _service.search(
         brand: widget.brand,
         city: searchCity,
+        lat: _activeLocation?.lat,
+        lng: _activeLocation?.lng,
       );
       if (!mounted || generation != _searchGeneration) return;
       setState(() {
@@ -228,7 +302,117 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
     // il kaydedilir (ilçe kalıcı hatırlanmaz) — bir sonraki açılışta
     // [_selectedDistrict] `null` başlar, kullanıcı isterse yeniden seçer.
     _saveLastCity(selected.province).catchError((Object _) {});
+    // Konum sıralaması FALLBACK modundaysa (GPS değil, il/ilçe merkezi
+    // referans) şehir değişince o referans ESKİ şehre ait kalır — yeniden
+    // hesaplanmalı. GPS modundaysa (gerçek cihaz konumu) hiçbir şey
+    // DEĞİŞMEZ, yalnız arama metni yeni şehirle tekrar çalışır.
+    final lastStatus = _lastLocationStatus;
+    if (_isFallbackMode(_locationMode) && lastStatus != null) {
+      await _applyFallbackLocation(lastStatus);
+    }
     _search();
+  }
+
+  bool _isFallbackMode(_LocationSortMode mode) {
+    return mode == _LocationSortMode.fallbackDenied ||
+        mode == _LocationSortMode.fallbackServiceDisabled ||
+        mode == _LocationSortMode.fallbackDeniedForever;
+  }
+
+  /// "Konumuma göre sırala" anahtarına dokununca çağrılır. Kapatılırken
+  /// yalnız durumu sıfırlar; açılırken izin OTOMATİK değil, tam bu anda
+  /// istenir (bkz. sınıf dokümanı). Şehir seçilmeden anahtar zaten devre
+  /// dışı gösterilir (bkz. build metodundaki `enabled: _selectedCity != null`)
+  /// — yine de savunmacı olarak burada da kontrol edilir.
+  Future<void> _setLocationSort(bool enable) async {
+    if (!enable) {
+      setState(() {
+        _locationMode = _LocationSortMode.off;
+        _activeLocation = null;
+        _fallbackReferenceLabel = null;
+        _lastLocationStatus = null;
+      });
+      _search();
+      return;
+    }
+    if (_selectedCity == null) return;
+
+    setState(() => _locationMode = _LocationSortMode.loading);
+    final result = await _locationService.requestLocation();
+    if (!mounted) return;
+
+    if (result.status == LocationPermissionStatus.granted &&
+        result.location != null) {
+      setState(() {
+        _locationMode = _LocationSortMode.gps;
+        _activeLocation = result.location;
+        _fallbackReferenceLabel = null;
+        _lastLocationStatus = result.status;
+      });
+    } else {
+      await _applyFallbackLocation(result.status);
+    }
+    _search();
+  }
+
+  /// GPS izni verilmediğinde/istenmediğinde (reddedildi/kalıcı
+  /// reddedildi/servis kapalı) seçili il (+ varsa ilçe) merkezini referans
+  /// alır — bkz. [TurkeyDistrictsRepository.referenceCenterFor]. Referans
+  /// bulunamazsa (asset okunamadıysa ya da şehir seçili değilse) konum
+  /// sıralaması SESSİZCE kapalı kalır — arama yine de eski (konumsuz)
+  /// davranışla çalışmaya devam eder, hata GÖSTERİLMEZ.
+  Future<void> _applyFallbackLocation(LocationPermissionStatus status) async {
+    await _districtsRepository.ensureLoaded();
+    if (!mounted) return;
+    final city = _selectedCity;
+    final center = city == null
+        ? null
+        : _districtsRepository.referenceCenterFor(city, _selectedDistrict);
+    setState(() {
+      _lastLocationStatus = status;
+      if (center == null) {
+        _locationMode = _LocationSortMode.unavailable;
+        _activeLocation = null;
+        _fallbackReferenceLabel = null;
+        return;
+      }
+      _locationMode = switch (status) {
+        LocationPermissionStatus.deniedForever =>
+          _LocationSortMode.fallbackDeniedForever,
+        LocationPermissionStatus.serviceDisabled =>
+          _LocationSortMode.fallbackServiceDisabled,
+        _ => _LocationSortMode.fallbackDenied,
+      };
+      _activeLocation = DeviceLocation(lat: center.lat, lng: center.lng);
+      _fallbackReferenceLabel = '$city, ${center.name}';
+    });
+  }
+
+  /// [_locationMode]'a göre anahtarın altında gösterilecek ipucu metni —
+  /// kapalıysa `null` (hiçbir şey gösterilmez).
+  String? _locationHintText(AppLocalizations l10n) {
+    switch (_locationMode) {
+      case _LocationSortMode.off:
+        return null;
+      case _LocationSortMode.loading:
+        return l10n.serviceDirectoryLocationLoadingHint;
+      case _LocationSortMode.gps:
+        return l10n.serviceDirectoryLocationActiveHint;
+      case _LocationSortMode.fallbackDenied:
+        return l10n.serviceDirectoryLocationDeniedHint(
+          _fallbackReferenceLabel ?? '',
+        );
+      case _LocationSortMode.fallbackServiceDisabled:
+        return l10n.serviceDirectoryLocationServiceDisabledHint(
+          _fallbackReferenceLabel ?? '',
+        );
+      case _LocationSortMode.fallbackDeniedForever:
+        return l10n.serviceDirectoryLocationDeniedForeverHint(
+          _fallbackReferenceLabel ?? '',
+        );
+      case _LocationSortMode.unavailable:
+        return l10n.serviceDirectoryLocationUnavailableHint;
+    }
   }
 
   /// `serviceFinderTemplate`'teki `{sehir}` yer tutucusunu [city]'nin
@@ -236,6 +420,19 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
   /// `https://www.arcelik.com.tr/istanbul-yetkili-servis`).
   Uri _serviceFinderUri(String template, String city) {
     return Uri.parse(template.replaceAll('{sehir}', citySlug(city)));
+  }
+
+  /// [meters] `null`sa (konum sıralaması kapalı ya da bu sonucun konumu
+  /// Places'te yoktu) `null` döner — [_ResultCard] etiketi hiç göstermez.
+  /// 1 km altı METRE ("500 m"), üstü KM (1 ondalık, ör. "3.2 km"; 10 km ve
+  /// üstünde ondalıksız, ör. "24 km" — o hassasiyet gereksiz).
+  String? _formatDistance(AppLocalizations l10n, double? meters) {
+    if (meters == null) return null;
+    if (meters < 1000) {
+      return l10n.serviceDirectoryDistanceMeters(meters.round().toString());
+    }
+    final km = meters / 1000;
+    return l10n.serviceDirectoryDistanceKm(km.toStringAsFixed(km < 10 ? 1 : 0));
   }
 
   Future<void> _launch(Uri uri) async {
@@ -380,6 +577,60 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
                 onTap: _pickCity,
               ),
               const SizedBox(height: 12),
+              // Konum izni OTOMATİK istenmez — yalnız bu anahtara basılınca
+              // (bkz. [_setLocationSort]). Şehir seçilmeden devre dışı: hem
+              // sunucu "city" alanını ZORUNLU tutuyor hem fallback referansı
+              // seçili ile ihtiyaç duyuyor.
+              _LocationSortRow(
+                colors: colors,
+                enabled: _selectedCity != null,
+                value:
+                    _locationMode == _LocationSortMode.gps ||
+                    _isFallbackMode(_locationMode),
+                loading: _locationMode == _LocationSortMode.loading,
+                onChanged: _setLocationSort,
+              ),
+              if (_selectedCity == null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    l10n.serviceDirectoryLocationSortNeedCityHint,
+                    style: TextStyle(
+                      color: colors.sectionLabel,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                )
+              else if (_locationHintText(l10n) != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _locationHintText(l10n)!,
+                          style: TextStyle(
+                            color: colors.sectionLabel,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
+                      if (_locationMode ==
+                          _LocationSortMode.fallbackDeniedForever)
+                        TextButton(
+                          key: const Key(
+                            'serviceDirectoryLocationOpenSettingsButton',
+                          ),
+                          onPressed: () => _locationService.openAppSettings(),
+                          child: Text(
+                            l10n.serviceDirectoryLocationOpenSettingsButton,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 12),
               // ZORUNLU uyarı şeridi — bölüm açılınca sonuç listesinin/boş
               // durumun HER ZAMAN üstünde, koşulsuz.
               _WarningBanner(
@@ -417,6 +668,7 @@ class _ServiceDirectoryScreenState extends State<ServiceDirectoryScreen> {
                         colors: colors,
                         result: r,
                         onLaunch: _launch,
+                        distanceLabel: _formatDistance(l10n, r.distanceMeters),
                       ),
                     ),
                 if (_result!.attribution.isNotEmpty) ...[
@@ -661,6 +913,63 @@ class _CityPickerField extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Konumuma göre sırala" satırı — [_CityPickerField]'ın hemen altında.
+/// [enabled] `false`sa (şehir henüz seçilmedi) anahtar devre dışı görünür
+/// (dokununca hiçbir şey olmaz — [onChanged] zaten şehirsiz çağrılmaz, bkz.
+/// [_ServiceDirectoryScreenState._setLocationSort]). [loading] `true`sa
+/// anahtar yerine küçük bir ilerleme göstergesi çizilir (izin isteniyor/GPS
+/// okunuyor — bu sırada yeniden dokunma engellenir, `onChanged: null`).
+class _LocationSortRow extends StatelessWidget {
+  final MuhurColors colors;
+  final bool enabled;
+  final bool value;
+  final bool loading;
+  final ValueChanged<bool> onChanged;
+
+  const _LocationSortRow({
+    required this.colors,
+    required this.enabled,
+    required this.value,
+    required this.loading,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        Icon(Icons.my_location_outlined, size: 18, color: colors.sectionLabel),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            l10n.serviceDirectoryLocationSortLabel,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: enabled ? null : colors.sectionLabel,
+            ),
+          ),
+        ),
+        if (loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12),
+            child: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          )
+        else
+          Switch(
+            key: const Key('serviceDirectoryLocationSortToggle'),
+            value: value,
+            onChanged: enabled ? onChanged : null,
+          ),
+      ],
     );
   }
 }
@@ -1048,16 +1357,21 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
-/// Bölüm 2'deki tek bir "yakındaki servis" sonucu.
+/// Bölüm 2'deki tek bir "yakındaki servis" sonucu. [distanceLabel] YALNIZ
+/// konum sıralaması AÇIKSA ve sunucu bu sonuç için `distanceMeters`
+/// döndürdüyse dolu (bkz. [_ServiceDirectoryScreenState._formatDistance]) —
+/// `null`sa hiçbir mesafe etiketi gösterilmez (davranış eskiyle birebir aynı).
 class _ResultCard extends StatelessWidget {
   final MuhurColors colors;
   final NearbyServiceResult result;
   final void Function(Uri uri) onLaunch;
+  final String? distanceLabel;
 
   const _ResultCard({
     required this.colors,
     required this.result,
     required this.onLaunch,
+    this.distanceLabel,
   });
 
   @override
@@ -1080,11 +1394,40 @@ class _ResultCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            result.name,
-            style: const TextStyle(fontWeight: FontWeight.bold),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  result.name,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (distanceLabel != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  key: Key('resultDistanceLabel_${result.name}'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.iconBoxBg,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    distanceLabel!,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: colors.sectionLabel,
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 4),
           Text(

@@ -123,3 +123,38 @@ describe("daysFromMaintenanceNotificationType", () => {
     expect(daysFromMaintenanceNotificationType("warranty_7")).toBeNull();
   });
 });
+
+describe("maintenanceNotificationContentFor — adlandırılmış hatırlatıcı", () => {
+  it("ad verilince başlık adı taşır, gövde ürünle bağlar (7 gün kala)", () => {
+    const { title, body } = maintenanceNotificationContentFor(
+      "Fiat Egea",
+      7,
+      "Muayene"
+    );
+    expect(title).toBe("Muayene yaklaşıyor");
+    expect(body).toContain("Fiat Egea");
+    expect(body).toContain("Muayene");
+  });
+
+  it("ad verilince gününde de adlandırılmış metin döner", () => {
+    const { title, body } = maintenanceNotificationContentFor(
+      "Vaillant Kombi",
+      0,
+      "Kombi bakımı"
+    );
+    expect(title).toBe("Kombi bakımı zamanı geldi");
+    expect(body).toContain("Vaillant Kombi");
+  });
+
+  it("ad BOŞ/verilmemişse eski genel metinler DEĞİŞMEDEN döner — legacy kayıtların bildirimi aynı kalır", () => {
+    expect(maintenanceNotificationContentFor("Kombi", 7)).toEqual(
+      maintenanceNotificationContentFor("Kombi", 7, "")
+    );
+    expect(maintenanceNotificationContentFor("Kombi", 7, "   ").title).toBe(
+      "Periyodik bakım yaklaşıyor"
+    );
+    expect(maintenanceNotificationContentFor("Kombi", 0, "").title).toBe(
+      "Periyodik bakım zamanı geldi"
+    );
+  });
+});

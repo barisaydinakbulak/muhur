@@ -34,11 +34,10 @@ class _FakeRepository implements ProductRepository {
   }) async {}
 
   @override
-  Future<void> updateMaintenance(
-    String id, {
-    required int? maintenanceIntervalMonths,
-    required DateTime? lastMaintenanceAt,
-  }) async {}
+  Future<void> updateMaintenanceReminders(
+    String id,
+    List<MaintenanceReminder> reminders,
+  ) async {}
 
   @override
   Future<void> updateProduct(Product product) async {
@@ -51,7 +50,6 @@ Product _product({
   String? brand = 'Apple',
   String? model = 'A2941',
   String? serialNumber = 'SN123',
-  int maintenanceIntervalMonths = 12,
 }) {
   final createdAt = DateTime(2024, 1, 5);
   return Product(
@@ -70,8 +68,14 @@ Product _product({
     receiptStoragePath: 'users/u1/receipts/r1.jpg',
     receiptMimeType: 'image/jpeg',
     notificationPrefs: const NotificationPrefs(notify60: false),
-    maintenanceIntervalMonths: maintenanceIntervalMonths,
-    lastMaintenanceAt: DateTime(2024, 6, 1),
+    maintenanceReminders: [
+      MaintenanceReminder(
+        id: 'r1',
+        name: 'Bakım',
+        intervalMonths: 12,
+        lastDoneAt: DateTime(2024, 6, 1),
+      ),
+    ],
     createdAt: createdAt,
     updatedAt: createdAt,
   );
@@ -216,11 +220,7 @@ void main() {
       expect(saved.receiptStoragePath, original.receiptStoragePath);
       expect(saved.receiptMimeType, original.receiptMimeType);
       expect(saved.notificationPrefs, original.notificationPrefs);
-      expect(
-        saved.maintenanceIntervalMonths,
-        original.maintenanceIntervalMonths,
-      );
-      expect(saved.lastMaintenanceAt, original.lastMaintenanceAt);
+      expect(saved.maintenanceReminders, original.maintenanceReminders);
       expect(saved.createdAt, original.createdAt);
     },
   );
