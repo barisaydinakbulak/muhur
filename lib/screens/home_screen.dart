@@ -713,7 +713,9 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       child: Scaffold(
         body: SafeArea(child: body),
-        floatingActionButton: _SealFab(onPressed: _onAddPressed),
+        floatingActionButton: _selectedIndex == 0
+            ? _SealFab(onPressed: _onAddPressed)
+            : null,
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         bottomNavigationBar: BottomAppBar(
           shape: const CircularNotchedRectangle(),
