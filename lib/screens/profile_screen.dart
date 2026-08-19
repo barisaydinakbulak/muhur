@@ -53,13 +53,28 @@ Future<void> openPlaySubscriptions({
   }
 }
 
-/// Yayındaki gizlilik politikası (Firebase Hosting — bkz. `hosting/`).
-/// Play Console'daki gizlilik URL'i ile AYNI adres olmalı: mağaza formunda bir
-/// adres verilip uygulama içinde başka/hiçbir adres gösterilmemesi hem
-/// politika ihlali hem kullanıcı güveni sorunu.
-final Uri _privacyPolicyUri = Uri.parse(
+/// Yayındaki gizlilik politikası (Firebase Hosting — bkz. `hosting/`), dil
+/// bazında iki ayrı sayfa: Play Console'daki gizlilik URL'i TR sürümle AYNI
+/// (mağaza formunda tek adres var), uygulama içi bağlantı ise EFEKTİF dile
+/// göre TR/EN arasında seçim yapar — İngilizce kullanan birine Türkçe yasal
+/// metin göstermek/dinlemek kullanıcı güveni sorunu.
+final Uri _privacyPolicyUriTr = Uri.parse(
   'https://muhur-kasa.web.app/gizlilik.html',
 );
+final Uri _privacyPolicyUriEn = Uri.parse(
+  'https://muhur-kasa.web.app/privacy.html',
+);
+
+/// Gizlilik politikası bağlantısı için EFEKTİF dil kodu: önce
+/// [LocaleService.localeNotifier] (profilden elle seçim — `null` ise "cihaz
+/// dili" demektir), o `null` ise `Localizations.localeOf(context)` üzerinden
+/// [MuhurApp]'in zaten çözdüğü dil (bkz. `main.dart` ->
+/// `localeListResolutionCallback` -> `resolveAppLocale`). Uygulama yalnız
+/// tr/en destekliyor; `tr` DIŞINDAKİ her kod İngilizce sayılır.
+String _effectivePrivacyPolicyLanguageCode(BuildContext context) {
+  return (LocaleService.localeNotifier.value ?? Localizations.localeOf(context))
+      .languageCode;
+}
 
 /// Google'a bağlanma akışı — Profil sekmesindeki "Google ile bağlan" kartı
 /// VE Kasa sekmesindeki misafir şeridinin ("Giriş yap" butonu, bkz.
@@ -289,8 +304,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       openPlaySubscriptions(launch: _openExternalLink);
 
   Future<void> _openPrivacyPolicy() async {
+    final languageCode = _effectivePrivacyPolicyLanguageCode(context);
+    final uri = languageCode == 'tr'
+        ? _privacyPolicyUriTr
+        : _privacyPolicyUriEn;
     try {
-      await _openExternalLink(_privacyPolicyUri);
+      await _openExternalLink(uri);
     } catch (_) {
       // Tarayıcı açılamazsa sessiz kal — [_openManageSubscription] ile aynı
       // davranış; kullanıcı tekrar dokunabilir.
@@ -533,6 +552,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             colors: colors,
                             revenueCatService: _revenueCatService,
                             onManageTap: _openManageSubscription,
+                            onTap: _openProScreen,
                           )
                         else
                           _ProEntryRow(colors: colors, onTap: _openProScreen),
@@ -870,99 +890,108 @@ class _ProActiveRow extends StatelessWidget {
   final MuhurColors colors;
   final RevenueCatService revenueCatService;
   final VoidCallback onManageTap;
+  final VoidCallback onTap;
 
   const _ProActiveRow({
     required this.colors,
     required this.revenueCatService,
     required this.onManageTap,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Container(
+    return InkWell(
       key: const Key('proActiveRow'),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: colors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.iconBoxBg,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Icon(
-              PhosphorIconsFill.crown,
-              size: 18,
-              color: AppPalette.accent,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  l10n.proActiveLabel,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 3),
-                // Bitiş/yenileme tarihi RevenueCat'ten okunabiliyorsa
-                // gösterilir; ağ hatası/entitlement bilgisi yoksa nötr bir
-                // "aboneliğin aktif" metnine düşülür (asla hata göstermez).
-                FutureBuilder<ProEntitlementStatus?>(
-                  future: revenueCatService.getProEntitlement(),
-                  builder: (context, snapshot) {
-                    final expiry = snapshot.data?.expirationDate;
-                    final subtitle = expiry != null
-                        ? l10n.proActiveExpirySubtitle(
-                            DateFormat('dd.MM.yyyy').format(expiry),
-                          )
-                        : l10n.proActiveNoExpirySubtitle;
-                    return Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: colors.sectionLabel,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          TextButton(
-            key: const Key('proManageSubscription'),
-            onPressed: onManageTap,
-            style: TextButton.styleFrom(
-              foregroundColor: AppPalette.primary,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            ),
-            child: Text(
-              l10n.proManageSubscriptionAction,
-              style: const TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.bold,
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.iconBoxBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                PhosphorIconsFill.crown,
+                size: 18,
+                color: AppPalette.accent,
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.proActiveLabel,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  // Bitiş/yenileme tarihi RevenueCat'ten okunabiliyorsa
+                  // gösterilir; ağ hatası/entitlement bilgisi yoksa nötr bir
+                  // "aboneliğin aktif" metnine düşülür (asla hata göstermez).
+                  FutureBuilder<ProEntitlementStatus?>(
+                    future: revenueCatService.getProEntitlement(),
+                    builder: (context, snapshot) {
+                      final expiry = snapshot.data?.expirationDate;
+                      final subtitle = expiry != null
+                          ? l10n.proActiveExpirySubtitle(
+                              DateFormat('dd.MM.yyyy').format(expiry),
+                            )
+                          : l10n.proActiveNoExpirySubtitle;
+                      return Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: colors.sectionLabel,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              key: const Key('proManageSubscription'),
+              onPressed: onManageTap,
+              style: TextButton.styleFrom(
+                foregroundColor: AppPalette.primary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+              ),
+              child: Text(
+                l10n.proManageSubscriptionAction,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

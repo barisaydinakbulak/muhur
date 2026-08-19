@@ -963,28 +963,30 @@ void main() {
       expect(persisted, ['en']);
     });
 
-    testWidgets('"Cihaz dili"ne geri dönünce seçim temizlenir (null kaydedilir)',
-        (tester) async {
-      final persisted = <String?>[];
-      await pump(
-        tester,
-        localeService: LocaleService(
-          loadLanguageCode: () async => null,
-          persistLanguageCode: (code) async => persisted.add(code),
-        ),
-      );
+    testWidgets(
+      '"Cihaz dili"ne geri dönünce seçim temizlenir (null kaydedilir)',
+      (tester) async {
+        final persisted = <String?>[];
+        await pump(
+          tester,
+          localeService: LocaleService(
+            loadLanguageCode: () async => null,
+            persistLanguageCode: (code) async => persisted.add(code),
+          ),
+        );
 
-      await scrollTo(tester, find.byKey(const Key('languageCard')));
-      await tester.tap(find.byKey(const Key('languageTrChip')));
-      await tester.pump();
-      expect(LocaleService.localeNotifier.value, const Locale('tr'));
+        await scrollTo(tester, find.byKey(const Key('languageCard')));
+        await tester.tap(find.byKey(const Key('languageTrChip')));
+        await tester.pump();
+        expect(LocaleService.localeNotifier.value, const Locale('tr'));
 
-      await tester.tap(find.byKey(const Key('languageSystemChip')));
-      await tester.pump();
+        await tester.tap(find.byKey(const Key('languageSystemChip')));
+        await tester.pump();
 
-      expect(LocaleService.localeNotifier.value, isNull);
-      expect(persisted, ['tr', null]);
-    });
+        expect(LocaleService.localeNotifier.value, isNull);
+        expect(persisted, ['tr', null]);
+      },
+    );
 
     testWidgets('kayıtlı dil tercihi (ör. Locale("tr","TR")) seçili görünür — '
         'karşılaştırma ülke koduna takılmaz', (tester) async {
@@ -994,10 +996,12 @@ void main() {
       await scrollTo(tester, find.byKey(const Key('languageCard')));
 
       final tile = tester.widget<Semantics>(
-        find.descendant(
-          of: find.byKey(const Key('languageTrChip')),
-          matching: find.byType(Semantics),
-        ).first,
+        find
+            .descendant(
+              of: find.byKey(const Key('languageTrChip')),
+              matching: find.byType(Semantics),
+            )
+            .first,
       );
       expect(tile.properties.selected, isTrue);
     });
@@ -1017,6 +1021,71 @@ void main() {
       await scrollTo(tester, find.byKey(const Key('privacyPolicyRow')));
       expect(find.text('Gizlilik Politikası'), findsOneWidget);
 
+      await tester.tap(find.byKey(const Key('privacyPolicyRow')));
+      await tester.pump();
+
+      expect(opened, [Uri.parse('https://muhur-kasa.web.app/gizlilik.html')]);
+    });
+
+    testWidgets('Gizlilik Politikası satırı, elle dil seçimi yokken cihaz dili '
+        'İngilizce ise privacy.html açar (Localizations.localeOf düşümü)', (
+      tester,
+    ) async {
+      final opened = <Uri>[];
+      await pump(
+        tester,
+        locale: const Locale('en'),
+        openExternalLink: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      );
+
+      await scrollTo(tester, find.byKey(const Key('privacyPolicyRow')));
+      await tester.tap(find.byKey(const Key('privacyPolicyRow')));
+      await tester.pump();
+
+      expect(opened, [Uri.parse('https://muhur-kasa.web.app/privacy.html')]);
+    });
+
+    testWidgets(
+      'Gizlilik Politikası satırı, LocaleService İngilizce seçiliyken '
+      'cihaz/MaterialApp dili tr olsa da privacy.html açar (elle seçim '
+      'cihaz dilini ezer)',
+      (tester) async {
+        LocaleService.localeNotifier.value = const Locale('en');
+        final opened = <Uri>[];
+        await pump(
+          tester,
+          locale: const Locale('tr'),
+          openExternalLink: (uri) async {
+            opened.add(uri);
+            return true;
+          },
+        );
+
+        await scrollTo(tester, find.byKey(const Key('privacyPolicyRow')));
+        await tester.tap(find.byKey(const Key('privacyPolicyRow')));
+        await tester.pump();
+
+        expect(opened, [Uri.parse('https://muhur-kasa.web.app/privacy.html')]);
+      },
+    );
+
+    testWidgets('Gizlilik Politikası satırı, LocaleService Türkçe seçiliyken '
+        'cihaz/MaterialApp dili en olsa da gizlilik.html açar', (tester) async {
+      LocaleService.localeNotifier.value = const Locale('tr');
+      final opened = <Uri>[];
+      await pump(
+        tester,
+        locale: const Locale('en'),
+        openExternalLink: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      );
+
+      await scrollTo(tester, find.byKey(const Key('privacyPolicyRow')));
       await tester.tap(find.byKey(const Key('privacyPolicyRow')));
       await tester.pump();
 
