@@ -227,8 +227,10 @@ void main() {
   group('purchasePlanChange (mock kanal) — çifte ödeme kapısı', () {
     test(
       'Play Billing\'e PLAN DEĞİŞİKLİĞİ olarak gider: kanal argümanlarında '
-      'base plansız googleOldProductIdentifier + WITH_TIME_PRORATION '
-      'replacement modu bulunur (ikinci bağımsız abonelik AÇILMAZ)',
+      'base plansız googleOldProductIdentifier + WITHOUT_PRORATION '
+      'replacement modu bulunur (ikinci bağımsız abonelik AÇILMAZ). '
+      'WITH_TIME_PRORATION OLMAMALI: aynı ürünün base planları arası geçişte '
+      'Play onu DEVELOPER_ERROR ile reddediyor (canlıda kanıtlandı, 2026-08-20)',
       () async {
         Map<Object?, Object?>? sentArgs;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -251,7 +253,7 @@ void main() {
         expect(result, isTrue);
         expect(sentArgs, isNotNull);
         expect(sentArgs!['googleOldProductIdentifier'], 'muhur_pro');
-        expect(sentArgs!['storeReplacementMode'], 'WITH_TIME_PRORATION');
+        expect(sentArgs!['storeReplacementMode'], 'WITHOUT_PRORATION');
         expect(sentArgs!['packageIdentifier'], r'$rc_monthly');
       },
     );

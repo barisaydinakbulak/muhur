@@ -323,8 +323,9 @@ class _ProScreenState extends State<ProScreen> {
 
   /// Aylık plan aktifken "Yıllığa geç" — Play Billing PLAN DEĞİŞİKLİĞİ
   /// akışı ([RevenueCatService.purchasePlanChange]): eski aylık abonelik
-  /// yıllıkla DEĞİŞTİRİLİR, ikinci bağımsız abonelik açılmaz, kalan aylık
-  /// süre yıllığa alacak kaydedilir (proration). Başarıda ekran `true` ile
+  /// yıllıkla DEĞİŞTİRİLİR, ikinci bağımsız abonelik açılmaz; plan anında
+  /// yıllığa döner, yıllık ücret ödenmiş aylık dönem bitince tahsil edilir
+  /// (WITHOUT_PRORATION — mod seçiminin gerekçesi serviste). Başarıda ekran `true` ile
   /// kapanır; "neler kazandın" özeti AÇILMAZ (kullanıcı zaten Pro,
   /// kazanılan yeni özellik yok — yalnız plan değişti).
   Future<void> _onSwitchToYearlyPressed() async {

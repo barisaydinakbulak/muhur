@@ -314,10 +314,25 @@ class RevenueCatService {
   /// - Eski satın alma cihazın aktif Play satın almaları içinde
   ///   [oldProductId] ile TAM eşleşme aranarak bulunur; bulunamazsa akış
   ///   HATA ile durur — yeni bağımsız abonelik ASLA açılmaz (fail-closed).
-  /// - [StoreReplacementMode.withTimeProration]: değişiklik anında geçer,
-  ///   aylıktan kalan süre yıllık plana SÜRE olarak alacak kaydedilir;
-  ///   kullanıcı aynı dönem için iki kez ödemez (Google'ın önerdiği
-  ///   varsayılan yükseltme modu).
+  /// - [StoreReplacementMode.withoutProration]: plan ANINDA değişir, yıllık
+  ///   ücret ödenmiş aylık dönem BİTİNCE tahsil edilir — kullanıcı aynı
+  ///   dönem için iki kez ödemez, ödediği aylık süreyi sonuna kadar kullanır.
+  ///
+  /// Replacement modu SEÇİMİ neden `withoutProration` (canlı cihazda
+  /// kanıtlandı, 2026-08-20): aylık→yıllık geçiş AYNI Play ürününün
+  /// (`muhur_pro`) base planları arasında. Play Billing, aynı ürünün
+  /// `SubscriptionOption`'ları arasında geçişte `WITH_TIME_PRORATION`'ı
+  /// REDDEDER — canlıda `DEVELOPER_ERROR: "Requested replacement mode is
+  /// not supported for this request"` üretir (RevenueCat
+  /// `GoogleReplacementMode.WITH_TIME_PRORATION` dokümanında da yazılı:
+  /// "purchase will fail if this mode is used when switching between
+  /// SubscriptionOptions of the same StoreProduct").
+  /// `CHARGE_PRORATED_PRICE` de olmaz: yalnız birim-zaman fiyatı ARTAN
+  /// geçişlerde geçerli; yıllıkta birim fiyat düşer. `DEFERRED` geçişi
+  /// dönem sonuna erteler ("Yıllığa geç" butonunun vaadiyle çelişir).
+  /// Aynı-ürün geçişinde güvenli iki moddan (`WITHOUT_PRORATION`,
+  /// `CHARGE_FULL_PRICE`) RevenueCat'in kendi varsayılanı olan ve anında
+  /// ek tahsilat yapmayan `WITHOUT_PRORATION` seçildi.
   ///
   /// [oldProductId] base plan eki İÇERMEMELİ (`muhur_pro`,
   /// `muhur_pro:monthly` DEĞİL) — SDK eki kırpsa da burada ayrıca
@@ -337,7 +352,7 @@ class RevenueCatService {
           package,
           productChangeInfo: StoreProductChangeInfo(
             normalizedOldId,
-            replacementMode: StoreReplacementMode.withTimeProration,
+            replacementMode: StoreReplacementMode.withoutProration,
           ),
         ),
       );
