@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/profile_screen.dart';
@@ -482,7 +483,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byIcon(Icons.copy_outlined));
+      await tester.tap(find.byIcon(PhosphorIconsFill.copy));
       await tester.pump();
       await tester.pump();
 
@@ -522,7 +523,7 @@ void main() {
       expect(find.text('Çok yakında'), findsOneWidget);
 
       final button = tester.widget<IconButton>(
-        find.widgetWithIcon(IconButton, Icons.copy_outlined),
+        find.widgetWithIcon(IconButton, PhosphorIconsFill.copy),
       );
       expect(button.onPressed, isNull);
     },

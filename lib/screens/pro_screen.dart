@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:purchases_flutter/purchases_flutter.dart' show Package;
 
 import '../data/product_repository.dart';
@@ -396,6 +397,26 @@ class _ProScreenState extends State<ProScreen> {
   Future<void> _onManagePressed() =>
       openPlaySubscriptions(launch: widget.openExternalLink);
 
+  /// Ekran hangi KİLİTLİ ÖZELLİK yüzünden açıldı — profildeki satırlar
+  /// `trigger: 'export'`/`'report'` ile gelir. Bağlamsal başlık yoksa
+  /// (`'profile'`, `'limit'`, …) `null` döner ve şerit hiç gösterilmez.
+  /// Pro zaten aktifken de gösterilmez: kilitli özellik kalmamıştır.
+  ({String title, String subtitle})? _triggerContext(BuildContext context) {
+    if (_isProAtOpen) return null;
+    final l10n = AppLocalizations.of(context);
+    return switch (widget.trigger) {
+      'export' => (
+        title: l10n.proGateExportTitle,
+        subtitle: l10n.proGateExportSubtitle,
+      ),
+      'report' => (
+        title: l10n.proGateReportTitle,
+        subtitle: l10n.proGateReportSubtitle,
+      ),
+      _ => null,
+    };
+  }
+
   /// Yalnız AYLIK plan doğrulanmış olarak aktifken `true` — diğer tüm
   /// durumlarda (yıllık, tür bilinmiyor, henüz yüklenmedi) geçiş butonu
   /// gösterilmez (fail-closed).
@@ -522,6 +543,10 @@ class _ProScreenState extends State<ProScreen> {
                 alignment: Alignment.topLeft,
                 child: IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),
+                  // NOT: kapatma ikonu bilinçli olarak Material `Icons.close` —
+                  // paywall'ı kapatma yolu 5 ayrı test dosyasında bu ikonla
+                  // aranıyor; ikon setini burada değiştirmenin görsel kazancı
+                  // yok, kırılma riski var.
                   icon: const Icon(Icons.close, color: AppPalette.proInk),
                 ),
               ),
@@ -555,95 +580,129 @@ class _ProScreenState extends State<ProScreen> {
                 ),
               ],
               Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                  child: Column(
-                    children: [
-                      const Icon(
-                        Icons.shield_rounded,
-                        size: 52,
-                        color: AppPalette.proCheck,
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        AppLocalizations.of(context).muhurProTitle,
-                        style: const TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                          color: AppPalette.proInk,
+                // Dikey ölü alan düzeltmesi: içerik ekrana sığdığında yukarı
+                // yapışıyor, plan kartlarıyla satın al butonu arasında ~300px
+                // boşluk kalıyordu. Kalan yüksekliği MİNİMUM yapıp içeriği
+                // ortalıyoruz; sığmadığında (büyük yazı ölçeği) eskisi gibi
+                // kaydırılır — taşma yok.
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final available = constraints.maxHeight - 16;
+                    final gate = _triggerContext(context);
+                    return SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: available > 0 ? available : 0,
                         ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        AppLocalizations.of(context).proSubtitle,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: AppPalette.proSubtitle,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 28),
-                      const _FeatureList(),
-                      const SizedBox(height: 28),
-                      // Pro ZATEN aktifken plan seçim kartları (satın alma
-                      // arayüzü) hiç gösterilmez — yerine mevcut plan durumu.
-                      if (_isProAtOpen)
-                        _ProActivePlanCard(
-                          activePlan: _activePlan,
-                          loaded: _activePlanLoaded,
-                        )
-                      else
-                        IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(
-                                child: _PlanCard(
-                                  title: AppLocalizations.of(
-                                    context,
-                                  ).planMonthly,
-                                  // SDK'dan gelen yerelleştirilmiş gerçek fiyat
-                                  // (bkz. `_offerings`); offering yüklenemezse
-                                  // Play'deki güncel TR fiyatına düşülür.
-                                  price:
-                                      _offerings
-                                          ?.monthly
-                                          ?.storeProduct
-                                          .priceString ??
-                                      '₺19,99',
-                                  subNote: '₺239,88/yıl',
-                                  selected: _selected == _ProPlan.monthly,
-                                  onTap: () => setState(
-                                    () => _selected = _ProPlan.monthly,
-                                  ),
-                                ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              PhosphorIconsFill.shieldStar,
+                              size: 46,
+                              color: AppPalette.proCheck,
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              AppLocalizations.of(context).muhurProTitle,
+                              style: const TextStyle(
+                                fontSize: 21,
+                                fontWeight: FontWeight.w800,
+                                color: AppPalette.proInk,
                               ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: _PlanCard(
-                                  title: AppLocalizations.of(
-                                    context,
-                                  ).planYearly,
-                                  price:
-                                      _offerings
-                                          ?.annual
-                                          ?.storeProduct
-                                          .priceString ??
-                                      '₺119,99',
-                                  subNote: '₺10/ay',
-                                  badgeText: '%50 avantaj',
-                                  selected: _selected == _ProPlan.yearly,
-                                  onTap: () => setState(
-                                    () => _selected = _ProPlan.yearly,
-                                  ),
-                                ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              AppLocalizations.of(context).proSubtitle,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppPalette.proSubtitle,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            // Ekran kilitli bir özellikten açıldıysa HANGİSİ
+                            // olduğunu söyle — bağlamsız paywall kullanıcıyı
+                            // "neden buradayım?" diye bırakıyordu.
+                            if (gate != null) ...[
+                              const SizedBox(height: 14),
+                              _TriggerGateBanner(
+                                title: gate.title,
+                                subtitle: gate.subtitle,
                               ),
                             ],
-                          ),
+                            const SizedBox(height: 18),
+                            const _FeatureList(),
+                            const SizedBox(height: 18),
+                            // Pro ZATEN aktifken plan seçim kartları (satın
+                            // alma arayüzü) hiç gösterilmez — yerine mevcut
+                            // plan durumu.
+                            if (_isProAtOpen)
+                              _ProActivePlanCard(
+                                activePlan: _activePlan,
+                                loaded: _activePlanLoaded,
+                              )
+                            else
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      child: _PlanCard(
+                                        title: AppLocalizations.of(
+                                          context,
+                                        ).planMonthly,
+                                        // SDK'dan gelen yerelleştirilmiş
+                                        // gerçek fiyat (bkz. `_offerings`);
+                                        // offering yüklenemezse Play'deki
+                                        // güncel TR fiyatına düşülür.
+                                        price:
+                                            _offerings
+                                                ?.monthly
+                                                ?.storeProduct
+                                                .priceString ??
+                                            '₺19,99',
+                                        // Yıllıkla KARŞILAŞTIRMA tutarı, ikinci
+                                        // bir gerçek fiyat değil — üstü çizili
+                                        // gösterilir.
+                                        subNote: '₺239,88/yıl',
+                                        subNoteStruckThrough: true,
+                                        selected: _selected == _ProPlan.monthly,
+                                        onTap: () => setState(
+                                          () => _selected = _ProPlan.monthly,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: _PlanCard(
+                                        title: AppLocalizations.of(
+                                          context,
+                                        ).planYearly,
+                                        price:
+                                            _offerings
+                                                ?.annual
+                                                ?.storeProduct
+                                                .priceString ??
+                                            '₺119,99',
+                                        subNote: '₺10/ay',
+                                        badgeText: '%50 avantaj',
+                                        selected: _selected == _ProPlan.yearly,
+                                        onTap: () => setState(
+                                          () => _selected = _ProPlan.yearly,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                          ],
                         ),
-                    ],
-                  ),
+                      ),
+                    );
+                  },
                 ),
               ),
               Padding(
@@ -723,7 +782,7 @@ class _ProActivePlanCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.verified_rounded, color: AppPalette.proCheck),
+          const Icon(PhosphorIconsFill.sealCheck, color: AppPalette.proCheck),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -744,6 +803,64 @@ class _ProActivePlanCard extends StatelessWidget {
                 valueColor: AlwaysStoppedAnimation<Color>(AppPalette.proInk),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Paywall'ın "neden buradayım?" sorusunu yanıtlayan bağlamsal şerit —
+/// yalnız ekran KİLİTLİ bir özellikten açıldığında (`trigger: 'export'` /
+/// `'report'`) gösterilir; bkz. [_ProScreenState._triggerContext].
+class _TriggerGateBanner extends StatelessWidget {
+  final String title;
+  final String subtitle;
+
+  const _TriggerGateBanner({required this.title, required this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('proTriggerGateBanner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppPalette.proAccentSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppPalette.accent.withValues(alpha: 0.55)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            PhosphorIconsFill.lockKey,
+            size: 18,
+            color: AppPalette.accent,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: AppPalette.proInk,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppPalette.proSubtitle,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -773,7 +890,11 @@ class _FeatureList extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.check, size: 16, color: AppPalette.proCheck),
+              const Icon(
+                PhosphorIconsFill.checkCircle,
+                size: 16,
+                color: AppPalette.proCheck,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -797,6 +918,11 @@ class _PlanCard extends StatelessWidget {
   final String title;
   final String price;
   final String? subNote;
+
+  /// [subNote] gerçek bir fiyat DEĞİL, karşılaştırma tutarıysa `true`
+  /// (aylıktaki "₺239,88/yıl") — üstü çizili gösterilir, ikinci bir fiyat
+  /// sanılmasın.
+  final bool subNoteStruckThrough;
   final String? badgeText;
   final bool selected;
   final VoidCallback onTap;
@@ -805,6 +931,7 @@ class _PlanCard extends StatelessWidget {
     required this.title,
     required this.price,
     this.subNote,
+    this.subNoteStruckThrough = false,
     this.badgeText,
     required this.selected,
     required this.onTap,
@@ -874,7 +1001,14 @@ class _PlanCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subNote!,
-                  style: TextStyle(fontSize: 10.5, color: subNoteColor),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    color: subNoteColor,
+                    decoration: subNoteStruckThrough
+                        ? TextDecoration.lineThrough
+                        : null,
+                    decorationColor: subNoteColor,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),

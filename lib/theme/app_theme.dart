@@ -31,14 +31,22 @@ class AppPalette {
 
   // Koyu tema
   static const Color primaryDark = Color(0xFF3FA79A);
-  static const Color backgroundDark = Color(0xFF0F1716);
+
+  /// Koyu zemin: nötr/soğuk siyah DEĞİL — markanın "deri ciltli defter"
+  /// kimliğine yakın, hafif sıcak petrol tonlu bir siyah (R kanalı bilinçli
+  /// olarak yükseltildi; eski `0xFF0F1716` sahada saf siyah gibi okunuyordu).
+  static const Color backgroundDark = Color(0xFF141C19);
   static const Color inkDark = Color(0xFFF7F9F8);
 
   // Koyu — kasa ekranı için yumuşak/kart tonları
-  static const Color cardDark = Color(0xFF17211F);
-  static const Color cardBorderDark = Color(0xFF243330);
+  static const Color cardDark = Color(0xFF1C2724);
+  static const Color cardBorderDark = Color(0xFF2B3936);
   static const Color sectionLabelDark = Color(0xFF8FA39D);
-  static const Color iconBoxBgDark = Color(0xFF1E2B28);
+
+  /// İkon kutucuğunun koyu zemini — kartın ÜSTÜNDE durur, o yüzden
+  /// [cardDark]'tan belirgin biçimde açık olmalı. Eski `0xFF1E2B28` kart
+  /// zeminine çok yakındı ve kutucuklar kaybolmuş görünüyordu.
+  static const Color iconBoxBgDark = Color(0xFF294541);
 
   static const Color warningBgDark = Color(0xFF2B2412);
   static const Color warningBorderDark = Color(0xFF4A3B1A);
@@ -150,6 +158,11 @@ class MuhurColors {
   Color get iconBoxBg =>
       isDark ? AppPalette.iconBoxBgDark : AppPalette.iconBoxBg;
 
+  /// [iconBoxBg] üstündeki ikonun rengi. Koyu temada AÇIK petrol şart —
+  /// koyu petrol (`AppPalette.primary`) koyu kutucuk zemininde ~1.3
+  /// kontrastla kayboluyordu (bkz. `app_theme_dark_surface_test.dart`).
+  Color get iconBoxFg => isDark ? AppPalette.primaryDark : AppPalette.primary;
+
   Color get warningBg =>
       isDark ? AppPalette.warningBgDark : AppPalette.warningBg;
   Color get warningBorder =>
@@ -161,7 +174,7 @@ class MuhurColors {
   /// derinlik" katmanı. Ürün satırı, güven kartı, detay bilgi kartı, belge
   /// kartı bunu kullanır; ham [Color] gömme.
   List<Color> get cardGradient => isDark
-      ? const [Color(0xFF18231F), Color(0xFF141E1B)]
+      ? const [Color(0xFF202B28), Color(0xFF1A2522)]
       : const [Colors.white, Color(0xFFF7FAF9)];
 
   /// [cardGradient] ile eşleşen yumuşak kart gölgesi.

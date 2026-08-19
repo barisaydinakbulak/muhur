@@ -538,6 +538,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   future: _planStatusFuture,
                   builder: (context, planSnapshot) {
                     final isPro = planSnapshot.data?.isPro ?? false;
+                    // Rozet YALNIZ plan durumu okunduktan sonra ve ücretsiz
+                    // kullanıcıya gösterilir — yükleme sırasında "PRO" yanıp
+                    // sönüp Pro kullanıcıdan kaybolmasın.
+                    final locked =
+                        planSnapshot.connectionState == ConnectionState.done &&
+                        !isPro;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -556,16 +562,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           )
                         else
                           _ProEntryRow(colors: colors, onTap: _openProScreen),
+                        const SizedBox(height: 16),
+                        // Bu iki satır Pro'ya kilitli — ücretsizken satırın
+                        // kendisinde söylenir; yoksa sıradan bir ayar satırı
+                        // gibi görünüp dokunulunca habersiz paywall açıyordu.
+                        _ExportVaultEntryRow(
+                          colors: colors,
+                          onTap: _openExport,
+                          locked: locked,
+                        ),
+                        const SizedBox(height: 16),
+                        _SpendingReportEntryRow(
+                          colors: colors,
+                          onTap: _openSpendingReport,
+                          locked: locked,
+                        ),
                       ],
                     );
                   },
-                ),
-                const SizedBox(height: 16),
-                _ExportVaultEntryRow(colors: colors, onTap: _openExport),
-                const SizedBox(height: 16),
-                _SpendingReportEntryRow(
-                  colors: colors,
-                  onTap: _openSpendingReport,
                 ),
                 const SizedBox(height: 16),
                 _AppearanceCard(colors: colors, themeService: _themeService),
@@ -602,13 +616,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 // olduğunu aynı yerde görebilsin.
                 _PrivacyPolicyRow(colors: colors, onTap: _openPrivacyPolicy),
                 const SizedBox(height: 16),
+                // "Çıkış yap" NÖTR: geri alınabilir, sıradan bir işlem.
+                // Kırmızı/tehlike vurgusu yalnız GERİ ALINAMAZ olan "Hesabı
+                // sil"e ait — ikisi aynı stildeyken misafir modda eşit ağırlıkta
+                // görünüp kafa karıştırıyordu.
                 OutlinedButton.icon(
                   onPressed: busy ? null : _signOut,
-                  icon: const Icon(Icons.logout),
+                  icon: const Icon(PhosphorIconsFill.signOut, size: 18),
                   label: Text(l10n.signOut),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppPalette.danger,
-                    side: const BorderSide(color: AppPalette.danger),
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
+                    side: BorderSide(color: colors.cardBorder),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -621,7 +639,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.delete_forever_outlined),
+                      : const Icon(PhosphorIconsFill.trash, size: 18),
                   label: Text(
                     _deletingAccount
                         ? l10n.deleteAccountDeletingLabel
@@ -857,7 +875,7 @@ class _ProEntryRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
-                Icons.shield_rounded,
+                PhosphorIconsFill.shieldStar,
                 size: 18,
                 color: AppPalette.accent,
               ),
@@ -874,7 +892,11 @@ class _ProEntryRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Icon(Icons.chevron_right, color: colors.sectionLabel),
+            Icon(
+              PhosphorIconsFill.caretRight,
+              size: 18,
+              color: colors.sectionLabel,
+            ),
           ],
         ),
       ),
@@ -1338,10 +1360,10 @@ class _PrivacyPolicyRow extends StatelessWidget {
                 color: colors.iconBoxBg,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
+              child: Icon(
                 PhosphorIconsFill.shieldCheck,
                 size: 18,
-                color: AppPalette.primary,
+                color: colors.iconBoxFg,
               ),
             ),
             const SizedBox(width: 12),
@@ -1372,7 +1394,11 @@ class _PrivacyPolicyRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.open_in_new, size: 18, color: colors.sectionLabel),
+            Icon(
+              PhosphorIconsFill.arrowSquareOut,
+              size: 18,
+              color: colors.sectionLabel,
+            ),
           ],
         ),
       ),
@@ -1409,10 +1435,10 @@ class _FeedbackEntryRow extends StatelessWidget {
                 color: colors.iconBoxBg,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
-                Icons.chat_bubble_outline,
+              child: Icon(
+                PhosphorIconsFill.chatCircleText,
                 size: 18,
-                color: AppPalette.primary,
+                color: colors.iconBoxFg,
               ),
             ),
             const SizedBox(width: 12),
@@ -1427,7 +1453,11 @@ class _FeedbackEntryRow extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Icon(Icons.chevron_right, color: colors.sectionLabel),
+            Icon(
+              PhosphorIconsFill.caretRight,
+              size: 18,
+              color: colors.sectionLabel,
+            ),
           ],
         ),
       ),
@@ -1442,7 +1472,14 @@ class _ExportVaultEntryRow extends StatelessWidget {
   final MuhurColors colors;
   final VoidCallback onTap;
 
-  const _ExportVaultEntryRow({required this.colors, required this.onTap});
+  /// Ücretsiz kullanıcıda `true` — başlığın yanında [ProLockBadge] görünür.
+  final bool locked;
+
+  const _ExportVaultEntryRow({
+    required this.colors,
+    required this.onTap,
+    this.locked = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1468,10 +1505,10 @@ class _ExportVaultEntryRow extends StatelessWidget {
                 color: colors.iconBoxBg,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
-                Icons.ios_share_outlined,
+              child: Icon(
+                PhosphorIconsFill.export,
                 size: 18,
-                color: AppPalette.primary,
+                color: colors.iconBoxFg,
               ),
             ),
             const SizedBox(width: 12),
@@ -1480,14 +1517,24 @@ class _ExportVaultEntryRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    l10n.exportVaultRowTitle,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.exportVaultRowTitle,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (locked) ...[
+                        const SizedBox(width: 6),
+                        const ProLockBadge(),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -1502,7 +1549,11 @@ class _ExportVaultEntryRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: colors.sectionLabel),
+            Icon(
+              PhosphorIconsFill.caretRight,
+              size: 18,
+              color: colors.sectionLabel,
+            ),
           ],
         ),
       ),
@@ -1516,7 +1567,14 @@ class _SpendingReportEntryRow extends StatelessWidget {
   final MuhurColors colors;
   final VoidCallback onTap;
 
-  const _SpendingReportEntryRow({required this.colors, required this.onTap});
+  /// Ücretsiz kullanıcıda `true` — başlığın yanında [ProLockBadge] görünür.
+  final bool locked;
+
+  const _SpendingReportEntryRow({
+    required this.colors,
+    required this.onTap,
+    this.locked = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1542,10 +1600,10 @@ class _SpendingReportEntryRow extends StatelessWidget {
                 color: colors.iconBoxBg,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
-                Icons.pie_chart_outline,
+              child: Icon(
+                PhosphorIconsFill.chartPie,
                 size: 18,
-                color: AppPalette.primary,
+                color: colors.iconBoxFg,
               ),
             ),
             const SizedBox(width: 12),
@@ -1554,14 +1612,24 @@ class _SpendingReportEntryRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    l10n.spendingReportRowTitle,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.spendingReportRowTitle,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (locked) ...[
+                        const SizedBox(width: 6),
+                        const ProLockBadge(),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 3),
                   Text(
@@ -1576,7 +1644,11 @@ class _SpendingReportEntryRow extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: colors.sectionLabel),
+            Icon(
+              PhosphorIconsFill.caretRight,
+              size: 18,
+              color: colors.sectionLabel,
+            ),
           ],
         ),
       ),
@@ -1617,10 +1689,10 @@ class _EmailConnectGate extends StatelessWidget {
                 color: colors.iconBoxBg,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
-                Icons.alternate_email,
+              child: Icon(
+                PhosphorIconsFill.at,
                 size: 18,
-                color: AppPalette.primary,
+                color: colors.iconBoxFg,
               ),
             ),
             const SizedBox(width: 12),
@@ -1650,7 +1722,11 @@ class _EmailConnectGate extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, color: colors.sectionLabel),
+            Icon(
+              PhosphorIconsFill.caretRight,
+              size: 18,
+              color: colors.sectionLabel,
+            ),
           ],
         ),
       ),
@@ -1718,10 +1794,10 @@ class _EmailIngestRowState extends State<_EmailIngestRow> {
                   color: colors.iconBoxBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
-                  Icons.alternate_email,
+                child: Icon(
+                  PhosphorIconsFill.at,
                   size: 18,
-                  color: AppPalette.primary,
+                  color: colors.iconBoxFg,
                 ),
               ),
               const SizedBox(width: 12),
@@ -1784,7 +1860,7 @@ class _EmailIngestRowState extends State<_EmailIngestRow> {
               ),
               if (!loading && !failed)
                 IconButton(
-                  icon: const Icon(Icons.copy_outlined, size: 18),
+                  icon: const Icon(PhosphorIconsFill.copy, size: 18),
                   tooltip: l10n.copyTooltip,
                   onPressed: active ? () => _copy(result!.alias) : null,
                 ),
@@ -1870,7 +1946,7 @@ class _ConnectGoogleCard extends StatelessWidget {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.g_mobiledata, size: 24),
+                  : const Icon(PhosphorIconsFill.googleLogo, size: 20),
               label: Text(AppLocalizations.of(context).connectWithGoogle),
               style: FilledButton.styleFrom(
                 backgroundColor: AppPalette.primary,
