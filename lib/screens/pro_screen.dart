@@ -334,6 +334,14 @@ class _ProScreenState extends State<ProScreen> {
         plan.planType != ProPlanType.monthly ||
         annual == null) {
       // Plan/paket bilgisi yok — geçiş güvenle başlatılamaz (fail-closed).
+      // Sahada teşhis edilebilsin diye hangi parçanın eksik olduğu loglanır
+      // (buton yalnız plan yüklüyken görünür ama offering ayrı yükleniyor —
+      // `annual` null kalmış olabilir).
+      debugPrint(
+        'ProScreen.yıllığa geçiş başlatılamadı: '
+        'planType=${plan?.planType} oldProductId=${plan?.oldProductId} '
+        'annualPaketiVar=${annual != null}',
+      );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(AppLocalizations.of(context).proPurchaseErrorSnackbar),

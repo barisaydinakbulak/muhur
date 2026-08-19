@@ -200,6 +200,13 @@ class RevenueCatService {
       final info = await Purchases.getCustomerInfo();
       final entitlement = info.entitlements.active[entitlementId];
       if (entitlement == null) return null;
+      // Kalıcı teşhis satırı: plan geçişi sahada ters giderse RevenueCat'in
+      // hangi kimlikleri döndürdüğü logcat'ten okunabilsin (PII içermez).
+      debugPrint(
+        'RevenueCatService.getActiveProPlan aktif entitlement: '
+        'productIdentifier=${entitlement.productIdentifier} '
+        'productPlanIdentifier=${entitlement.productPlanIdentifier}',
+      );
       return parseActiveProPlan(
         productIdentifier: entitlement.productIdentifier,
         productPlanIdentifier: entitlement.productPlanIdentifier,
@@ -275,7 +282,13 @@ class RevenueCatService {
       if (errorCode == PurchasesErrorCode.purchaseCancelledError) {
         return false;
       }
-      debugPrint('RevenueCatService.purchasePackage hata: $errorCode\n$stack');
+      // `errorCode` tek başına neden söylemez (ör. unknownError) — Play
+      // Billing'in gerçek mesajı PlatformException'ın message/details
+      // alanlarında taşınır, teşhis için birlikte loglanır.
+      debugPrint(
+        'RevenueCatService.purchasePackage hata: $errorCode '
+        '(${error.message}; details=${error.details})\n$stack',
+      );
       rethrow;
     } on MissingPluginException catch (error) {
       // Native taraf hiç yok (birim test ortamı ya da desteklenmeyen
@@ -334,8 +347,12 @@ class RevenueCatService {
       if (errorCode == PurchasesErrorCode.purchaseCancelledError) {
         return false;
       }
+      // `errorCode` tek başına neden söylemez (ör. unknownError) — Play
+      // Billing'in gerçek mesajı (örn. eski satın alma bulunamadı, base plan
+      // yapılandırması) message/details alanlarında taşınır.
       debugPrint(
-        'RevenueCatService.purchasePlanChange hata: $errorCode\n$stack',
+        'RevenueCatService.purchasePlanChange hata: $errorCode '
+        '(${error.message}; details=${error.details})\n$stack',
       );
       rethrow;
     } on MissingPluginException catch (error) {

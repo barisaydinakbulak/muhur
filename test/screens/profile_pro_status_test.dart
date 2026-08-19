@@ -168,7 +168,9 @@ void main() {
 
   testWidgets(
     'isPro=true: paywall satırı YERİNE "Pro aktif" satırı gösterilir, '
-    'dokununca paywall AÇILMAZ — bkz. regresyon notu',
+    'dokununca plan durumu ekranı (ProScreen) AÇILIR — Pro aktifken bu ekran '
+    'artık satın alma arayüzü değil, plan durumu + yıllığa geçiş sunar '
+    '(19 Ağu: satır tıklanamazdı, "Yıllığa geç" ekranına ulaşılamıyordu)',
     (tester) async {
       await _pumpProfile(tester, isPro: true);
 
@@ -180,7 +182,7 @@ void main() {
       await tester.tap(find.byKey(const Key('proActiveRow')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(ProScreen), findsNothing);
+      expect(find.byType(ProScreen), findsOneWidget);
     },
   );
 
