@@ -51,12 +51,15 @@ void main() {
       expect(RevenueCatService.entitlementId, 'Mühür Pro');
     });
 
-    test('getOfferings() platform kanalı yokken boş döner, çökertmez', () async {
-      final offerings = await const RevenueCatService().getOfferings();
-      expect(offerings.isEmpty, isTrue);
-      expect(offerings.monthly, isNull);
-      expect(offerings.annual, isNull);
-    });
+    test(
+      'getOfferings() platform kanalı yokken boş döner, çökertmez',
+      () async {
+        final offerings = await const RevenueCatService().getOfferings();
+        expect(offerings.isEmpty, isTrue);
+        expect(offerings.monthly, isNull);
+        expect(offerings.annual, isNull);
+      },
+    );
 
     test(
       'restorePurchases() platform kanalı yokken false döner, çökertmez',
@@ -93,21 +96,18 @@ void main() {
       },
     );
 
-    test(
-      'diğer PlatformException (ör. storeProblemError) fırlatılır — ekran '
-      'katmanı yakalayıp hata SnackBar\'ı gösterebilsin diye',
-      () async {
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, (call) async {
-              throw PlatformException(code: '2', message: 'store problem');
-            });
+    test('diğer PlatformException (ör. storeProblemError) fırlatılır — ekran '
+        'katmanı yakalayıp hata SnackBar\'ı gösterebilsin diye', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            throw PlatformException(code: '2', message: 'store problem');
+          });
 
-        await expectLater(
-          const RevenueCatService().purchasePackage(_fakePackage()),
-          throwsA(isA<PlatformException>()),
-        );
-      },
-    );
+      await expectLater(
+        const RevenueCatService().purchasePackage(_fakePackage()),
+        throwsA(isA<PlatformException>()),
+      );
+    });
 
     test('başarılı satın almada aktif entitlement true döner', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -125,24 +125,197 @@ void main() {
       expect(result, isTrue);
     });
 
+    test('satın alma sonrası entitlement aktif DEĞİLSE false döner', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method != 'purchasePackage') return null;
+            return {
+              'customerInfo': _customerInfoJson(proActive: false),
+              'transaction': _storeTransactionJson(),
+            };
+          });
+
+      final result = await const RevenueCatService().purchasePackage(
+        _fakePackage(),
+      );
+      expect(result, isFalse);
+    });
+  });
+
+  group('parseActiveProPlan (saf çözümleme)', () {
+    test('ürün kimliği base plan ekli: muhur_pro:monthly → aylık', () {
+      final plan = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'muhur_pro:monthly',
+      );
+      expect(plan.planType, ProPlanType.monthly);
+      expect(plan.oldProductId, 'muhur_pro');
+    });
+
+    test('ürün kimliği base plan ekli: muhur_pro:yearly → yıllık', () {
+      final plan = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'muhur_pro:yearly',
+      );
+      expect(plan.planType, ProPlanType.yearly);
+      expect(plan.oldProductId, 'muhur_pro');
+    });
+
+    test('ayrı productPlanIdentifier alanıyla da çözümlenir', () {
+      final monthly = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'muhur_pro',
+        productPlanIdentifier: 'monthly',
+      );
+      expect(monthly.planType, ProPlanType.monthly);
+      expect(monthly.oldProductId, 'muhur_pro');
+
+      final yearly = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'muhur_pro',
+        productPlanIdentifier: 'yearly',
+      );
+      expect(yearly.planType, ProPlanType.yearly);
+    });
+
+    test('base plan hiçbir kaynaktan okunamıyorsa planType null (fail-closed) '
+        'ama oldProductId yine base plansız döner', () {
+      final plan = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'muhur_pro',
+      );
+      expect(plan.planType, isNull);
+      expect(plan.oldProductId, 'muhur_pro');
+    });
+
+    test('bilinmeyen base plan kimliği → planType null (fail-closed)', () {
+      final plan = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'muhur_pro:weird_plan',
+      );
+      expect(plan.planType, isNull);
+      expect(plan.oldProductId, 'muhur_pro');
+    });
+  });
+
+  group('getActiveProPlan', () {
+    test('platform kanalı yokken null döner, çökertmez', () async {
+      final plan = await const RevenueCatService().getActiveProPlan();
+      expect(plan, isNull);
+    });
+
+    test('aktif entitlement varsa plan türü + base plansız ürün kimliği '
+        'döner', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method != 'getCustomerInfo') return null;
+            return _customerInfoJson(proActive: true);
+          });
+
+      final plan = await const RevenueCatService().getActiveProPlan();
+      expect(plan, isNotNull);
+      expect(plan!.planType, ProPlanType.monthly);
+      expect(plan.oldProductId, 'muhur_pro');
+    });
+
+    test('entitlement aktif değilse null döner', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method != 'getCustomerInfo') return null;
+            return _customerInfoJson(proActive: false);
+          });
+
+      final plan = await const RevenueCatService().getActiveProPlan();
+      expect(plan, isNull);
+    });
+  });
+
+  group('purchasePlanChange (mock kanal) — çifte ödeme kapısı', () {
     test(
-      'satın alma sonrası entitlement aktif DEĞİLSE false döner',
+      'Play Billing\'e PLAN DEĞİŞİKLİĞİ olarak gider: kanal argümanlarında '
+      'base plansız googleOldProductIdentifier + WITH_TIME_PRORATION '
+      'replacement modu bulunur (ikinci bağımsız abonelik AÇILMAZ)',
       () async {
+        Map<Object?, Object?>? sentArgs;
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(channel, (call) async {
               if (call.method != 'purchasePackage') return null;
+              sentArgs = Map<Object?, Object?>.from(
+                call.arguments as Map<Object?, Object?>,
+              );
               return {
-                'customerInfo': _customerInfoJson(proActive: false),
+                'customerInfo': _customerInfoJson(proActive: true),
                 'transaction': _storeTransactionJson(),
               };
             });
 
-        final result = await const RevenueCatService().purchasePackage(
+        final result = await const RevenueCatService().purchasePlanChange(
           _fakePackage(),
+          oldProductId: 'muhur_pro',
         );
-        expect(result, isFalse);
+
+        expect(result, isTrue);
+        expect(sentArgs, isNotNull);
+        expect(sentArgs!['googleOldProductIdentifier'], 'muhur_pro');
+        expect(sentArgs!['storeReplacementMode'], 'WITH_TIME_PRORATION');
+        expect(sentArgs!['packageIdentifier'], r'$rc_monthly');
       },
     );
+
+    test('oldProductId yanlışlıkla base plan ekiyle gelirse normalize edilir '
+        '(muhur_pro:monthly → muhur_pro) — eski abonelik Play\'de bulunamayıp '
+        'akış kırılmasın', () async {
+      Map<Object?, Object?>? sentArgs;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            if (call.method != 'purchasePackage') return null;
+            sentArgs = Map<Object?, Object?>.from(
+              call.arguments as Map<Object?, Object?>,
+            );
+            return {
+              'customerInfo': _customerInfoJson(proActive: true),
+              'transaction': _storeTransactionJson(),
+            };
+          });
+
+      await const RevenueCatService().purchasePlanChange(
+        _fakePackage(),
+        oldProductId: 'muhur_pro:monthly',
+      );
+
+      expect(sentArgs!['googleOldProductIdentifier'], 'muhur_pro');
+    });
+
+    test('kullanıcı iptali (kod 1) sessizce false döner, fırlatmaz', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            throw PlatformException(code: '1', message: 'cancelled');
+          });
+
+      final result = await const RevenueCatService().purchasePlanChange(
+        _fakePackage(),
+        oldProductId: 'muhur_pro',
+      );
+      expect(result, isFalse);
+    });
+
+    test('gerçek store hatası fırlatılır (ekran katmanı SnackBar için '
+        'ayırt edebilsin)', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+            throw PlatformException(code: '2', message: 'store problem');
+          });
+
+      await expectLater(
+        const RevenueCatService().purchasePlanChange(
+          _fakePackage(),
+          oldProductId: 'muhur_pro',
+        ),
+        throwsA(isA<PlatformException>()),
+      );
+    });
+
+    test('platform kanalı yokken false döner, çökertmez', () async {
+      final result = await const RevenueCatService().purchasePlanChange(
+        _fakePackage(),
+        oldProductId: 'muhur_pro',
+      );
+      expect(result, isFalse);
+    });
   });
 }
 

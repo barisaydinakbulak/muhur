@@ -11,7 +11,7 @@ import '../services/auth_service.dart';
 import '../services/plan_service.dart';
 import '../services/revenuecat_service.dart';
 import '../theme/app_theme.dart';
-import 'profile_screen.dart' show connectGoogleAccount;
+import 'profile_screen.dart' show connectGoogleAccount, openPlaySubscriptions;
 import 'pro_unlocked_screen.dart';
 
 /// [ProScreen]'i tam ekran modal olarak açar (alttan kayarak gelir).
@@ -98,6 +98,11 @@ class ProScreen extends StatefulWidget {
   /// hesap-çakışması diyaloğu için gereken ürün sayısı kaynağı.
   final ProductRepository? repository;
 
+  /// Pro aktifken "Yönet" butonunun Play Abonelikleri sayfasını açma
+  /// davranışı — profildeki "Yönet" satırıyla AYNI mekanizma
+  /// ([openPlaySubscriptions]). Testler için enjekte edilebilir.
+  final Future<bool> Function(Uri uri)? openExternalLink;
+
   const ProScreen({
     super.key,
     this.uid,
@@ -108,6 +113,7 @@ class ProScreen extends StatefulWidget {
     this.revenueCatService,
     this.authService,
     this.repository,
+    this.openExternalLink,
   });
 
   @override
@@ -131,17 +137,40 @@ class _ProScreenState extends State<ProScreen> {
   bool _purchasing = false;
   bool _restoring = false;
 
+  /// Ekran AÇILDIĞI ANDA Pro muydu — Pro aktifken bu ekran artık satın alma
+  /// arayüzü DEĞİL, plan durumu + (aylıksa) "Yıllığa geç" gösterir; Pro
+  /// zaten aktifken ikinci bir bağımsız abonelik satın alınmasına İZİN
+  /// VERİLMEZ (çifte ödeme riski). Açılış anında dondurulur — ekran
+  /// ortasında değişip arayüzü kaydırmasın.
+  late final bool _isProAtOpen = PlanService.isPro;
+
+  /// Pro aktifken aktif planın türü/eski ürün kimliği — `null` + yüklenmiş
+  /// durumda GÜVENLİ tarafa düşülür: yalnız "Yönet" gösterilir, hiçbir
+  /// satın alma/geçiş butonu görünmez (bkz. [ActiveProPlan.planType]).
+  ActiveProPlan? _activePlan;
+  bool _activePlanLoaded = false;
+
   @override
   void initState() {
     super.initState();
     unawaited(_analytics.proScreenShown(trigger: widget.trigger));
     unawaited(_loadOfferings());
+    if (_isProAtOpen) unawaited(_loadActivePlan());
   }
 
   Future<void> _loadOfferings() async {
     final offerings = await _revenueCat.getOfferings();
     if (!mounted) return;
     setState(() => _offerings = offerings);
+  }
+
+  Future<void> _loadActivePlan() async {
+    final plan = await _revenueCat.getActiveProPlan();
+    if (!mounted) return;
+    setState(() {
+      _activePlan = plan;
+      _activePlanLoaded = true;
+    });
   }
 
   Package? get _selectedPackage {
@@ -152,6 +181,10 @@ class _ProScreenState extends State<ProScreen> {
 
   Future<void> _onUpgradePressed() async {
     if (_purchasing) return;
+    // Savunma katmanı: Pro aktifken bu buton hiç render edilmez (bkz.
+    // `build`), yine de bir yoldan tetiklenirse ikinci bağımsız abonelik
+    // satın alınmasın — çifte ödeme kapısı burada da kapalı.
+    if (_isProAtOpen) return;
     unawaited(_analytics.proInterest());
 
     final uid = widget.uid;
@@ -287,6 +320,152 @@ class _ProScreenState extends State<ProScreen> {
     // Aksi halde kullanıcı satın almayı iptal etti — sessiz kal.
   }
 
+  /// Aylık plan aktifken "Yıllığa geç" — Play Billing PLAN DEĞİŞİKLİĞİ
+  /// akışı ([RevenueCatService.purchasePlanChange]): eski aylık abonelik
+  /// yıllıkla DEĞİŞTİRİLİR, ikinci bağımsız abonelik açılmaz, kalan aylık
+  /// süre yıllığa alacak kaydedilir (proration). Başarıda ekran `true` ile
+  /// kapanır; "neler kazandın" özeti AÇILMAZ (kullanıcı zaten Pro,
+  /// kazanılan yeni özellik yok — yalnız plan değişti).
+  Future<void> _onSwitchToYearlyPressed() async {
+    if (_purchasing) return;
+    final plan = _activePlan;
+    final annual = _offerings?.annual;
+    if (plan == null ||
+        plan.planType != ProPlanType.monthly ||
+        annual == null) {
+      // Plan/paket bilgisi yok — geçiş güvenle başlatılamaz (fail-closed).
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).proPurchaseErrorSnackbar),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _purchasing = true);
+    bool success = false;
+    Object? purchaseError;
+    try {
+      success = await _revenueCat.purchasePlanChange(
+        annual,
+        oldProductId: plan.oldProductId,
+      );
+    } catch (error) {
+      // Kullanıcı iptali serviste sessizce `false`'a düşer — burası yalnız
+      // gerçek hatalar için (aynı sözleşme: `_onUpgradePressed`).
+      purchaseError = error;
+    }
+    if (!mounted) return;
+    setState(() => _purchasing = false);
+
+    if (success) {
+      PlanService.cachedEntitlementActive = true;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).proSwitchToYearlySuccessSnackbar,
+          ),
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+      return;
+    }
+
+    if (purchaseError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).proPurchaseErrorSnackbar),
+        ),
+      );
+    }
+    // Aksi halde kullanıcı geçişi iptal etti — sessiz kal.
+  }
+
+  /// Yıllık (ya da türü ayırt edilemeyen) plan aktifken "Yönet" — Play
+  /// Abonelikleri sayfası, profildeki "Yönet" satırıyla AYNI mekanizma.
+  Future<void> _onManagePressed() =>
+      openPlaySubscriptions(launch: widget.openExternalLink);
+
+  /// Yalnız AYLIK plan doğrulanmış olarak aktifken `true` — diğer tüm
+  /// durumlarda (yıllık, tür bilinmiyor, henüz yüklenmedi) geçiş butonu
+  /// gösterilmez (fail-closed).
+  bool get _showSwitchToYearly =>
+      _isProAtOpen &&
+      _activePlanLoaded &&
+      _activePlan?.planType == ProPlanType.monthly;
+
+  /// Alt ana buton üç duruma dallanır:
+  /// - Pro değil → "Pro'ya geç" (mevcut satın alma akışı, AYNEN),
+  /// - Pro + aylık → "Yıllığa geç" (plan değişikliği),
+  /// - Pro + yıllık/bilinmiyor → "Yönet" (Play Abonelikleri; satın alma YOK).
+  Widget _buildPrimaryAction(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final style = ElevatedButton.styleFrom(
+      backgroundColor: AppPalette.accent,
+      foregroundColor: AppPalette.ink,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    );
+    const progress = SizedBox(
+      width: 22,
+      height: 22,
+      child: CircularProgressIndicator(
+        strokeWidth: 2.4,
+        valueColor: AlwaysStoppedAnimation<Color>(AppPalette.ink),
+      ),
+    );
+
+    if (!_isProAtOpen) {
+      return ElevatedButton(
+        onPressed: _purchasing ? null : _onUpgradePressed,
+        style: style,
+        child: _purchasing
+            ? progress
+            : Text(
+                l10n.upgradeToProButton,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+      );
+    }
+
+    if (_showSwitchToYearly) {
+      return ElevatedButton(
+        key: const Key('proSwitchToYearly'),
+        onPressed: _purchasing ? null : _onSwitchToYearlyPressed,
+        style: style,
+        child: _purchasing
+            ? progress
+            : Text(
+                l10n.switchToYearlyButton,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+      );
+    }
+
+    return ElevatedButton(
+      key: const Key('proManageSubscriptionPaywall'),
+      onPressed: _onManagePressed,
+      style: style,
+      child: Text(
+        l10n.proManageSubscriptionAction,
+        style: const TextStyle(fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+
+  /// Ana butonun altındaki küçük not — duruma göre değişir; yıllık dışı
+  /// Pro durumlarında (tür bilinmiyor/yüklenmedi) not gösterilmez.
+  String? _primaryNoteText(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (!_isProAtOpen) return l10n.cancelAnytimeNote;
+    if (_showSwitchToYearly) return l10n.proSwitchProrationNote;
+    if (_activePlan?.planType == ProPlanType.yearly) {
+      return l10n.proYearlyTopPlanNote;
+    }
+    return null;
+  }
+
   /// Cihaz/hesap değiştiren ya da satın alımı farklı bir oturumda yapmış
   /// kullanıcı için — Google Play politikası gereği ayrıca sunulmalı.
   Future<void> _onRestorePressed() async {
@@ -399,49 +578,62 @@ class _ProScreenState extends State<ProScreen> {
                       const SizedBox(height: 28),
                       const _FeatureList(),
                       const SizedBox(height: 28),
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              child: _PlanCard(
-                                title: AppLocalizations.of(context).planMonthly,
-                                // SDK'dan gelen yerelleştirilmiş gerçek fiyat
-                                // (bkz. `_offerings`); offering yüklenemezse
-                                // Play'deki güncel TR fiyatına düşülür.
-                                price:
-                                    _offerings
-                                        ?.monthly
-                                        ?.storeProduct
-                                        .priceString ??
-                                    '₺19,99',
-                                subNote: '₺239,88/yıl',
-                                selected: _selected == _ProPlan.monthly,
-                                onTap: () => setState(
-                                  () => _selected = _ProPlan.monthly,
+                      // Pro ZATEN aktifken plan seçim kartları (satın alma
+                      // arayüzü) hiç gösterilmez — yerine mevcut plan durumu.
+                      if (_isProAtOpen)
+                        _ProActivePlanCard(
+                          activePlan: _activePlan,
+                          loaded: _activePlanLoaded,
+                        )
+                      else
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: _PlanCard(
+                                  title: AppLocalizations.of(
+                                    context,
+                                  ).planMonthly,
+                                  // SDK'dan gelen yerelleştirilmiş gerçek fiyat
+                                  // (bkz. `_offerings`); offering yüklenemezse
+                                  // Play'deki güncel TR fiyatına düşülür.
+                                  price:
+                                      _offerings
+                                          ?.monthly
+                                          ?.storeProduct
+                                          .priceString ??
+                                      '₺19,99',
+                                  subNote: '₺239,88/yıl',
+                                  selected: _selected == _ProPlan.monthly,
+                                  onTap: () => setState(
+                                    () => _selected = _ProPlan.monthly,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: _PlanCard(
-                                title: AppLocalizations.of(context).planYearly,
-                                price:
-                                    _offerings
-                                        ?.annual
-                                        ?.storeProduct
-                                        .priceString ??
-                                    '₺119,99',
-                                subNote: '₺10/ay',
-                                badgeText: '%50 avantaj',
-                                selected: _selected == _ProPlan.yearly,
-                                onTap: () =>
-                                    setState(() => _selected = _ProPlan.yearly),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: _PlanCard(
+                                  title: AppLocalizations.of(
+                                    context,
+                                  ).planYearly,
+                                  price:
+                                      _offerings
+                                          ?.annual
+                                          ?.storeProduct
+                                          .priceString ??
+                                      '₺119,99',
+                                  subNote: '₺10/ay',
+                                  badgeText: '%50 avantaj',
+                                  selected: _selected == _ProPlan.yearly,
+                                  onTap: () => setState(
+                                    () => _selected = _ProPlan.yearly,
+                                  ),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -453,43 +645,18 @@ class _ProScreenState extends State<ProScreen> {
                     SizedBox(
                       width: double.infinity,
                       height: 52,
-                      child: ElevatedButton(
-                        onPressed: _purchasing ? null : _onUpgradePressed,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppPalette.accent,
-                          foregroundColor: AppPalette.ink,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: _purchasing
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.4,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppPalette.ink,
-                                  ),
-                                ),
-                              )
-                            : Text(
-                                AppLocalizations.of(context).upgradeToProButton,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                      ),
+                      child: _buildPrimaryAction(context),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      AppLocalizations.of(context).cancelAnytimeNote,
-                      style: const TextStyle(
-                        fontSize: 9.5,
-                        color: AppPalette.proSubtitle,
+                    if (_primaryNoteText(context) != null)
+                      Text(
+                        _primaryNoteText(context)!,
+                        style: const TextStyle(
+                          fontSize: 9.5,
+                          color: AppPalette.proSubtitle,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
                     const SizedBox(height: 4),
                     TextButton(
                       key: const Key('proRestorePurchases'),
@@ -514,6 +681,62 @@ class _ProScreenState extends State<ProScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Pro ZATEN aktifken plan seçim kartlarının yerini alan durum kartı —
+/// hangi planın aktif olduğunu söyler; hiçbir satın alma/seçim davranışı
+/// yoktur (Pro aktifken tekrar satın almaya izin verilmez).
+class _ProActivePlanCard extends StatelessWidget {
+  final ActiveProPlan? activePlan;
+  final bool loaded;
+
+  const _ProActivePlanCard({required this.activePlan, required this.loaded});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final title = switch (activePlan?.planType) {
+      ProPlanType.monthly => l10n.proActivePlanMonthly,
+      ProPlanType.yearly => l10n.proActivePlanYearly,
+      // Tür bilinmiyor ya da henüz yükleniyor — nötr "Pro aktif".
+      null => l10n.proActiveLabel,
+    };
+    return Container(
+      key: const Key('proActivePlanCard'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.verified_rounded, color: AppPalette.proCheck),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w800,
+                color: AppPalette.proInk,
+              ),
+            ),
+          ),
+          if (!loaded)
+            const SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(AppPalette.proInk),
+              ),
+            ),
+        ],
       ),
     );
   }

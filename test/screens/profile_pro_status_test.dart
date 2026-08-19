@@ -50,7 +50,18 @@ class _FakeRevenueCatService implements RevenueCatService {
   }) async => entitlement;
 
   @override
+  Future<ActiveProPlan?> getActiveProPlan({
+    String entitlementId = RevenueCatService.entitlementId,
+  }) async => null;
+
+  @override
   Future<bool> purchasePackage(Package package) async => false;
+
+  @override
+  Future<bool> purchasePlanChange(
+    Package package, {
+    required String oldProductId,
+  }) async => false;
 
   @override
   Future<bool> restorePurchases() async => false;

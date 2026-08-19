@@ -25,6 +25,28 @@ class ProOfferings {
   bool get isEmpty => monthly == null && annual == null;
 }
 
+/// Aktif Pro aboneliğinin plan türü — paywall'ın "Pro zaten aktif" dallanması
+/// için (bkz. [RevenueCatService.getActiveProPlan]).
+enum ProPlanType { monthly, yearly }
+
+/// Aktif "Mühür Pro" entitlement'ının hangi Play planına ait olduğu.
+class ActiveProPlan {
+  /// `null` = plan türü ayırt edilemedi (beklenmedik base plan kimliği).
+  /// Çağıran bu durumda GÜVENLİ tarafa düşmeli: hiçbir satın alma/plan
+  /// değişikliği butonu göstermemeli (çifte abonelik riskine karşı
+  /// fail-closed), yalnız "Pro aktif" + Yönet sunmalı.
+  final ProPlanType? planType;
+
+  /// Play ürün kimliği, base plan eki OLMADAN (örn. `muhur_pro` —
+  /// `muhur_pro:monthly` DEĞİL). Plan değişikliğinde
+  /// [RevenueCatService.purchasePlanChange]'e `oldProductId` olarak geçilir;
+  /// Play Billing eski satın almayı bu kimlikle arar (base plan ekiyle
+  /// aranırsa bulunamaz ve akış hata ile durur).
+  final String oldProductId;
+
+  const ActiveProPlan({required this.planType, required this.oldProductId});
+}
+
 /// Aktif "Mühür Pro" entitlement'ının profil ekranında gösterilecek özeti —
 /// bkz. [RevenueCatService.getProEntitlement]. `expirationDate` `null` olabilir
 /// (RevenueCat ömür boyu/karşılığı olmayan bir giriş için bunu boş bırakır);
@@ -162,6 +184,58 @@ class RevenueCatService {
     }
   }
 
+  /// Aktif "Mühür Pro" entitlement'ının hangi plana (aylık/yıllık) ait
+  /// olduğunu döner. Entitlement aktif değilse, SDK configure edilmemişse
+  /// ya da ağ/SDK hatası olursa `null` döner; asla fırlatmaz.
+  ///
+  /// Kaynak: `Purchases.getCustomerInfo()` →
+  /// `entitlements.active[entitlementId]`. Paket kimlikleri panelde
+  /// `muhur_pro:monthly` / `muhur_pro:yearly` (ürün `muhur_pro`, base plan
+  /// `monthly`/`yearly`) — çözümleme mantığı için bkz. [parseActiveProPlan].
+  Future<ActiveProPlan?> getActiveProPlan({
+    String entitlementId = RevenueCatService.entitlementId,
+  }) async {
+    if (!_isConfigured) return null;
+    try {
+      final info = await Purchases.getCustomerInfo();
+      final entitlement = info.entitlements.active[entitlementId];
+      if (entitlement == null) return null;
+      return parseActiveProPlan(
+        productIdentifier: entitlement.productIdentifier,
+        productPlanIdentifier: entitlement.productPlanIdentifier,
+      );
+    } catch (error, stack) {
+      debugPrint('RevenueCatService.getActiveProPlan hata: $error\n$stack');
+      return null;
+    }
+  }
+
+  /// [getActiveProPlan]'ın saf çözümleme çekirdeği — birim testi için ayrık.
+  ///
+  /// RevenueCat sürümüne göre `productIdentifier` iki biçimde gelebilir:
+  /// `muhur_pro:monthly` (base plan eki ürün kimliğinin içinde) ya da
+  /// yalnız `muhur_pro` + ayrı `productPlanIdentifier: 'monthly'`. İkisi de
+  /// desteklenir; base plan hiçbir kaynaktan okunamazsa ya da bilinmeyen bir
+  /// değerse `planType` `null` kalır (çağıran fail-closed davranır).
+  static ActiveProPlan parseActiveProPlan({
+    required String productIdentifier,
+    String? productPlanIdentifier,
+  }) {
+    final colon = productIdentifier.indexOf(':');
+    final oldProductId = colon >= 0
+        ? productIdentifier.substring(0, colon)
+        : productIdentifier;
+    final basePlan =
+        productPlanIdentifier ??
+        (colon >= 0 ? productIdentifier.substring(colon + 1) : null);
+    final planType = switch (basePlan) {
+      'monthly' => ProPlanType.monthly,
+      'yearly' || 'annual' => ProPlanType.yearly,
+      _ => null,
+    };
+    return ActiveProPlan(planType: planType, oldProductId: oldProductId);
+  }
+
   /// `default` offering'in aylık/yıllık paketlerini döner. Offering
   /// yüklenemezse (ağ hatası, configure edilmemiş SDK, panelde offering
   /// yoksa) boş [ProOfferings] döner — çökertmez.
@@ -211,6 +285,65 @@ class RevenueCatService {
     } catch (error, stack) {
       debugPrint(
         'RevenueCatService.purchasePackage beklenmeyen hata: $error\n$stack',
+      );
+      rethrow;
+    }
+  }
+
+  /// Mevcut aboneliği verilen pakete DEĞİŞTİRİR (aylık → yıllık geçişi) —
+  /// [purchasePackage]'ten farkı: Play Billing'e bunun yeni/bağımsız bir
+  /// abonelik değil bir PLAN DEĞİŞİKLİĞİ olduğu bildirilir
+  /// (`StoreProductChangeInfo`), böylece kullanıcı iki ayrı abonelikten
+  /// ÇİFTE ÖDEME yapamaz.
+  ///
+  /// Çifte ödeme riski nasıl kapalı (SDK kaynağından doğrulandı,
+  /// purchases-android 10.16.1 `replaceOldPurchaseWithNewProduct`):
+  /// - Eski satın alma cihazın aktif Play satın almaları içinde
+  ///   [oldProductId] ile TAM eşleşme aranarak bulunur; bulunamazsa akış
+  ///   HATA ile durur — yeni bağımsız abonelik ASLA açılmaz (fail-closed).
+  /// - [StoreReplacementMode.withTimeProration]: değişiklik anında geçer,
+  ///   aylıktan kalan süre yıllık plana SÜRE olarak alacak kaydedilir;
+  ///   kullanıcı aynı dönem için iki kez ödemez (Google'ın önerdiği
+  ///   varsayılan yükseltme modu).
+  ///
+  /// [oldProductId] base plan eki İÇERMEMELİ (`muhur_pro`,
+  /// `muhur_pro:monthly` DEĞİL) — SDK eki kırpsa da burada ayrıca
+  /// normalize edilir (bkz. [ActiveProPlan.oldProductId]).
+  ///
+  /// Hata sözleşmesi [purchasePackage] ile aynı: kullanıcı iptali sessizce
+  /// `false`, gerçek hatalar loglanıp tekrar fırlatılır.
+  Future<bool> purchasePlanChange(
+    Package package, {
+    required String oldProductId,
+  }) async {
+    if (!_isConfigured) return false;
+    final normalizedOldId = oldProductId.split(':').first;
+    try {
+      final result = await Purchases.purchase(
+        PurchaseParams.package(
+          package,
+          productChangeInfo: StoreProductChangeInfo(
+            normalizedOldId,
+            replacementMode: StoreReplacementMode.withTimeProration,
+          ),
+        ),
+      );
+      return result.customerInfo.entitlements.active.containsKey(entitlementId);
+    } on PlatformException catch (error, stack) {
+      final errorCode = PurchasesErrorHelper.getErrorCode(error);
+      if (errorCode == PurchasesErrorCode.purchaseCancelledError) {
+        return false;
+      }
+      debugPrint(
+        'RevenueCatService.purchasePlanChange hata: $errorCode\n$stack',
+      );
+      rethrow;
+    } on MissingPluginException catch (error) {
+      debugPrint('RevenueCatService.purchasePlanChange kanal yok: $error');
+      return false;
+    } catch (error, stack) {
+      debugPrint(
+        'RevenueCatService.purchasePlanChange beklenmeyen hata: $error\n$stack',
       );
       rethrow;
     }

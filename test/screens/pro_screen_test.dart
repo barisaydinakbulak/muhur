@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/pro_screen.dart';
+import 'package:muhur/screens/profile_screen.dart' show playSubscriptionsUri;
 import 'package:muhur/services/auth_service.dart';
 import 'package:muhur/services/plan_service.dart';
 import 'package:muhur/services/revenuecat_service.dart';
@@ -20,14 +21,23 @@ class _FakeRevenueCatService implements RevenueCatService {
   final bool purchaseResult;
   final Object? purchaseError;
   final bool restoreResult;
+  final ActiveProPlan? activePlan;
+  final bool planChangeResult;
+  final Object? planChangeError;
   int purchaseCallCount = 0;
   int restoreCallCount = 0;
+  int planChangeCallCount = 0;
+  String? lastPlanChangeOldProductId;
+  Package? lastPlanChangePackage;
 
   _FakeRevenueCatService({
     this.offerings = const ProOfferings(),
     this.purchaseResult = false,
     this.purchaseError,
     this.restoreResult = false,
+    this.activePlan,
+    this.planChangeResult = false,
+    this.planChangeError,
   });
 
   @override
@@ -47,11 +57,29 @@ class _FakeRevenueCatService implements RevenueCatService {
   }) async => null;
 
   @override
+  Future<ActiveProPlan?> getActiveProPlan({
+    String entitlementId = RevenueCatService.entitlementId,
+  }) async => activePlan;
+
+  @override
   Future<bool> purchasePackage(Package package) async {
     purchaseCallCount++;
     final error = purchaseError;
     if (error != null) throw error;
     return purchaseResult;
+  }
+
+  @override
+  Future<bool> purchasePlanChange(
+    Package package, {
+    required String oldProductId,
+  }) async {
+    planChangeCallCount++;
+    lastPlanChangeOldProductId = oldProductId;
+    lastPlanChangePackage = package;
+    final error = planChangeError;
+    if (error != null) throw error;
+    return planChangeResult;
   }
 
   @override
@@ -162,7 +190,7 @@ void main() {
       find.text('Kasanın sınırını kaldır, her şeyini güvenceye al'),
       findsOneWidget,
     );
-    expect(find.text('Sınırsız ürün (ücretsizde 15)'), findsOneWidget);
+    expect(find.text('Sınırsız ürün (ücretsizde 2)'), findsOneWidget);
     // Regresyon: paywall metninde kodda OLMAYAN bir özellik ("aile
     // paylaşımı") vaat ediliyordu — l10n'den tamamen kaldırıldı (bkz.
     // `app_tr.arb`), burada string sabit olarak arandığı için anahtar
@@ -1053,5 +1081,248 @@ void main() {
       );
       expect(PlanService.cachedEntitlementActive, isNull);
     });
+  });
+
+  group('Pro ZATEN aktifken paywall (tekrar satın alma kapalı)', () {
+    // Pro kararı merkezî: entitlement aktif + hesap Google'a bağlı
+    // (bkz. `PlanService.isPro`). Widget testinde Firebase yok —
+    // bağlılık override ile sabitlenir.
+    setUp(() {
+      PlanService.cachedEntitlementActive = true;
+      PlanService.debugIsAccountLinkedOverride = () => true;
+    });
+    tearDown(() {
+      PlanService.debugIsAccountLinkedOverride = null;
+    });
+
+    ProOfferings bothOfferings() => ProOfferings(
+      monthly: _fakePackage(r'$rc_monthly'),
+      annual: _fakePackage(r'$rc_annual'),
+    );
+
+    Widget app(
+      _FakeRevenueCatService fake, {
+      Future<bool> Function(Uri uri)? openExternalLink,
+    }) => MaterialApp(
+      locale: const Locale('tr'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      theme: AppTheme.light,
+      home: ProScreen(
+        uid: 'u1',
+        revenueCatService: fake,
+        authService: _linkedAuthService(),
+        repository: const _EmptyRepository(),
+        openExternalLink: openExternalLink,
+      ),
+    );
+
+    testWidgets('AYLIK aktif: satın alma kartları ve "Pro\'ya geç" YOK, yalnız '
+        '"Yıllığa geç" görünür; geri yükleme butonu durur', (tester) async {
+      final fake = _FakeRevenueCatService(
+        offerings: bothOfferings(),
+        activePlan: const ActiveProPlan(
+          planType: ProPlanType.monthly,
+          oldProductId: 'muhur_pro',
+        ),
+      );
+      await tester.pumpWidget(app(fake));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byKey(const Key('proActivePlanCard')), findsOneWidget);
+      expect(find.text('Pro aktif — Aylık plan'), findsOneWidget);
+      expect(find.byKey(const Key('proSwitchToYearly')), findsOneWidget);
+      expect(find.text('Yıllığa geç'), findsOneWidget);
+      // Normal satın alma arayüzünden HİÇBİR iz yok:
+      expect(find.text("Pro'ya geç"), findsNothing);
+      expect(find.text('₺19,99'), findsNothing);
+      expect(find.text('₺119,99'), findsNothing);
+      expect(find.text('%50 avantaj'), findsNothing);
+      expect(
+        find.byKey(const Key('proManageSubscriptionPaywall')),
+        findsNothing,
+      );
+      // Geri yükleme akışına dokunulmadı — butonu hâlâ yerinde.
+      expect(find.byKey(const Key('proRestorePurchases')), findsOneWidget);
+    });
+
+    testWidgets(
+      'AYLIK aktif: "Yıllığa geç" plan DEĞİŞİKLİĞİ akışını (purchasePlanChange) '
+      'yıllık paket + base plansız oldProductId ile çağırır; normal '
+      'purchasePackage HİÇ çağrılmaz (çifte abonelik yok); başarıda true ile '
+      'kapanır',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: bothOfferings(),
+          activePlan: const ActiveProPlan(
+            planType: ProPlanType.monthly,
+            oldProductId: 'muhur_pro',
+          ),
+          planChangeResult: true,
+        );
+        bool? popped;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      popped = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => ProScreen(
+                            uid: 'u1',
+                            revenueCatService: fake,
+                            authService: _linkedAuthService(),
+                            repository: const _EmptyRepository(),
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Aç'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Aç'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('proSwitchToYearly')));
+        await tester.pump();
+        await tester.pump();
+
+        expect(fake.planChangeCallCount, 1);
+        expect(fake.purchaseCallCount, 0);
+        expect(fake.lastPlanChangeOldProductId, 'muhur_pro');
+        expect(fake.lastPlanChangePackage?.identifier, r'$rc_annual');
+        expect(find.text('Yıllık plana geçildi'), findsOneWidget);
+        expect(PlanService.cachedEntitlementActive, isTrue);
+
+        await tester.pumpAndSettle(const Duration(milliseconds: 800));
+        expect(find.text('Mühür Pro'), findsNothing);
+        expect(popped, isTrue);
+      },
+    );
+
+    testWidgets(
+      'AYLIK aktif: geçişte gerçek hata fırlarsa hata SnackBar\'ı, ekran '
+      'açık kalır',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: bothOfferings(),
+          activePlan: const ActiveProPlan(
+            planType: ProPlanType.monthly,
+            oldProductId: 'muhur_pro',
+          ),
+          planChangeError: Exception('store problemi'),
+        );
+        await tester.pumpWidget(app(fake));
+        await tester.pump();
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('proSwitchToYearly')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Satın alma tamamlanamadı, tekrar dene'),
+          findsOneWidget,
+        );
+        expect(find.text('Mühür Pro'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'YILLIK aktif: hiçbir satın alma/geçiş butonu YOK; yalnız "Yönet" var '
+      've profildekiyle AYNI Play Abonelikleri adresini açar',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: bothOfferings(),
+          activePlan: const ActiveProPlan(
+            planType: ProPlanType.yearly,
+            oldProductId: 'muhur_pro',
+          ),
+        );
+        Uri? openedUri;
+        await tester.pumpWidget(
+          app(
+            fake,
+            openExternalLink: (uri) async {
+              openedUri = uri;
+              return true;
+            },
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Pro aktif — Yıllık plan'), findsOneWidget);
+        expect(find.text("Pro'ya geç"), findsNothing);
+        expect(find.text('Yıllığa geç'), findsNothing);
+        expect(find.byKey(const Key('proSwitchToYearly')), findsNothing);
+        expect(find.text('₺19,99'), findsNothing);
+        expect(find.text('₺119,99'), findsNothing);
+        expect(
+          find.byKey(const Key('proManageSubscriptionPaywall')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('proRestorePurchases')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('proManageSubscriptionPaywall')));
+        await tester.pump();
+
+        expect(openedUri, playSubscriptionsUri);
+        expect(fake.purchaseCallCount, 0);
+        expect(fake.planChangeCallCount, 0);
+      },
+    );
+
+    testWidgets(
+      'plan türü AYIRT EDİLEMİYORSA (bilinmeyen base plan) fail-closed: '
+      'hiçbir satın alma/geçiş butonu yok, yalnız "Yönet"',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: bothOfferings(),
+          activePlan: const ActiveProPlan(
+            planType: null,
+            oldProductId: 'muhur_pro',
+          ),
+        );
+        await tester.pumpWidget(app(fake));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('Pro aktif'), findsOneWidget);
+        expect(find.text("Pro'ya geç"), findsNothing);
+        expect(find.byKey(const Key('proSwitchToYearly')), findsNothing);
+        expect(
+          find.byKey(const Key('proManageSubscriptionPaywall')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'entitlement aktif ama hesap Google\'a BAĞLI DEĞİLSE (misafir kuralı: '
+      'Pro sayılmaz) normal satın alma arayüzü aynen gösterilir',
+      (tester) async {
+        PlanService.debugIsAccountLinkedOverride = () => false;
+        final fake = _FakeRevenueCatService(offerings: bothOfferings());
+        await tester.pumpWidget(app(fake));
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text("Pro'ya geç"), findsOneWidget);
+        expect(find.byKey(const Key('proActivePlanCard')), findsNothing);
+        expect(find.byKey(const Key('proSwitchToYearly')), findsNothing);
+      },
+    );
   });
 }
