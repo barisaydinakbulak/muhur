@@ -17,6 +17,7 @@ import '../services/pdf_thumbnail.dart';
 import '../services/receipt_document_service.dart';
 import '../services/warranty_defaults_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/amount_input_formatter.dart';
 import '../utils/category_icon.dart';
 import '../widgets/seal_stamp_overlay.dart';
 import 'feedback_screen.dart';
@@ -164,7 +165,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       _nameController.text = aiResult.product.name ?? '';
       _storeController.text = aiResult.store ?? '';
       if (aiResult.totalAmount != null) {
-        _amountController.text = _formatAmountForField(aiResult.totalAmount!);
+        _amountController.text = formatAmountForField(aiResult.totalAmount!);
       }
       if (aiResult.purchaseDate != null) {
         _purchaseDate = aiResult.purchaseDate!;
@@ -302,11 +303,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
     }
   }
 
-  double? _parseAmount(String raw) {
-    final normalized = raw.trim().replaceAll('.', '').replaceAll(',', '.');
-    return double.tryParse(normalized);
-  }
-
   Future<void> _submit() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -327,7 +323,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       store: _storeController.text.trim(),
       categoryId: _categoryId,
       purchaseDate: _purchaseDate,
-      amountValue: _parseAmount(_amountController.text) ?? 0,
+      amountValue: parseAmount(_amountController.text) ?? 0,
       warrantyMonths: int.tryParse(_warrantyController.text.trim()) ?? 0,
       warrantySource: widget.aiResult != null
           ? WarrantySource.ai
@@ -420,7 +416,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            // Alt padding sabit "Kasaya ekle" çubuğunun yüksekliği kadar:
+            // kaydırma sonunda son alan (garanti süresi / opsiyonel
+            // detaylar) düğmeye YAPIŞIK bitmesin, altında nefes payı kalsın
+            // (saha denetimi: alan kırpılmış gibi okunuyordu).
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 72),
             children: [
               if (aiResult != null) ...[
                 if (widget.documentMissing) ...[
@@ -524,17 +524,18 @@ class _AddProductScreenState extends State<AddProductScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                      ],
+                      inputFormatters: const [AmountInputFormatter()],
                       validator: (v) {
-                        final amount = _parseAmount(v ?? '');
+                        final amount = parseAmount(v ?? '');
                         if (amount == null || amount <= 0) {
                           return l10n.validationAmountInvalid;
                         }
                         return null;
                       },
-                      decoration: const InputDecoration(hintText: '0'),
+                      // İpucu metni yok: eskiden burada soluk bir "0" vardı ve
+                      // alan ÖN DOLU sanılıyordu (saha denetimi, 2026-08-20).
+                      // Etiket zaten "Tutar (₺)" diyor.
+                      decoration: const InputDecoration(),
                     ),
                   ),
                 ],
@@ -648,20 +649,31 @@ class _AddProductScreenState extends State<AddProductScreen> {
                     ),
                   ),
                   if (_detailsExpanded) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
                     _LabeledField(
                       label: l10n.labelBrand,
-                      child: TextFormField(controller: _brandController),
+                      child: TextFormField(
+                        controller: _brandController,
+                        textInputAction: TextInputAction.next,
+                        decoration: _denseDetailDecoration,
+                      ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
                     _LabeledField(
                       label: l10n.labelModel,
-                      child: TextFormField(controller: _modelController),
+                      child: TextFormField(
+                        controller: _modelController,
+                        textInputAction: TextInputAction.next,
+                        decoration: _denseDetailDecoration,
+                      ),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 8),
                     _LabeledField(
                       label: l10n.labelSerialNumber,
-                      child: TextFormField(controller: _serialController),
+                      child: TextFormField(
+                        controller: _serialController,
+                        decoration: _denseDetailDecoration,
+                      ),
                     ),
                   ],
                 ],
@@ -670,63 +682,102 @@ class _AddProductScreenState extends State<AddProductScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (widget.showSkipButton) ...[
-              TextButton(
-                onPressed: _saving ? null : _skip,
-                child: Text(
-                  l10n.batchSkipButton,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: colors.sectionLabel,
+      bottomNavigationBar: DecoratedBox(
+        // Formun kaydırılabilir alanı ile sabit düğme arasında görünür bir
+        // sınır — düğme "formun içindeki son eleman" gibi durup üstündeki
+        // alanı kırpıyormuş izlenimi vermesin.
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          border: Border(top: BorderSide(color: colors.cardBorder)),
+        ),
+        child: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.showSkipButton) ...[
+                TextButton(
+                  onPressed: _saving ? null : _skip,
+                  child: Text(
+                    l10n.batchSkipButton,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: colors.sectionLabel,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-            ],
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                onPressed: _saving ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppPalette.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                const SizedBox(height: 4),
+              ],
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton(
+                  onPressed: _saving ? null : _submit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppPalette.primary,
+                    foregroundColor: Colors.white,
+                    // Kaydederken `onPressed: null` veriliyor; Material'ın
+                    // varsayılan "devre dışı" rengi düğmeyi DÜZ GRİ bir bloğa
+                    // çeviriyor ve beyaz spinner o zeminde kayboluyordu
+                    // (saha denetimi: "bozulmuş gibi duruyor"). Marka rengi
+                    // korunur, yalnız hafifçe soldurulur.
+                    disabledBackgroundColor: AppPalette.primary.withValues(
+                      alpha: 0.78,
+                    ),
+                    disabledForegroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                   ),
-                ),
-                child: _saving
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
+                  child: _saving
+                      ? Row(
+                          key: const Key('addProductSavingIndicator'),
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.6,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Flexible(
+                              child: Text(
+                                l10n.savingLabel,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Text(
+                          l10n.addToVaultButton,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
-                      )
-                    : Text(
-                        l10n.addToVaultButton,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Tutarı Türkçe alan formatına çevirir (ondalık virgül) — [_parseAmount]
-/// bunu geri doğru şekilde çözer.
-String _formatAmountForField(double amount) {
-  return amount.toStringAsFixed(2).replaceAll('.', ',');
-}
+/// "Detaylar (opsiyonel)" bölümündeki alanların dekorasyonu. Material 3'ün
+/// varsayılan `InputDecoration` yüksekliği (~56 px) burada ETİKET + alan
+/// başına yüzen bir boşluk bırakıyordu; ipucu metni de olmadığı için alanlar
+/// "boş kutu" gibi görünüyordu (saha denetimi, 2026-08-20). Zorunlu alanların
+/// yüksekliği bilinçli olarak DEĞİŞMEDİ — yalnız opsiyonel blok sıkıldı.
+const InputDecoration _denseDetailDecoration = InputDecoration(
+  isDense: true,
+  contentPadding: EdgeInsets.only(top: 6, bottom: 8),
+);
 
 /// Belge önizleme kartı — görsel belgelerde satır içi küçük resim, PDF'lerde
 /// [PdfFirstPageRenderer] ile render edilen ilk sayfa, hiçbiri yoksa/hata
@@ -1111,7 +1162,9 @@ class _CategoryChip extends StatelessWidget {
             Icon(
               categoryIcon(category.key),
               size: 15,
-              color: selected ? Colors.white : AppPalette.primary,
+              // Seçilmemişte `AppPalette.primary` sabitti — koyu temada
+              // #0D5C55 ikon, #1E2B28 çip zemininde neredeyse görünmüyordu.
+              color: selected ? Colors.white : colors.selectionInk,
             ),
             const SizedBox(width: 6),
             Text(
@@ -1119,7 +1172,14 @@ class _CategoryChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: selected ? Colors.white : colors.sectionLabel,
+                // Seçilmemiş etiket `sectionLabel` ile yazılıyordu: açık
+                // temada #7B8B86 metin, #E2EEEC pastel çip zemininde ~2.4:1
+                // kontrast — WCAG AA'nın (4.5:1) çok altı, etiketler
+                // "soluk/pasif" okunuyordu. Gövde mürekkebi (onSurface =
+                // AppPalette.ink/inkDark) her iki temada da 12:1 üzerinde.
+                color: selected
+                    ? Colors.white
+                    : Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ],

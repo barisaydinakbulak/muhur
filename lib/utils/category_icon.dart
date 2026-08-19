@@ -26,7 +26,11 @@ IconData categoryIcon(String categoryId) {
     case 'electronics':
       return PhosphorIconsFill.devices;
     case 'appliance':
-      return PhosphorIconsFill.washingMachine;
+      // NOT `washingMachine`: Phosphor Fill'in çamaşır makinesi glifi dolu
+      // gövde + içinde eğik çizgili daire (tambur) — 15-18 px'te "yasak"
+      // işaretine benziyor (saha denetimi, 2026-08-20). `oven` aynı ailede,
+      // aynı optik ağırlıkta ve küçük boyutta okunur kalıyor.
+      return PhosphorIconsFill.oven;
     case 'furniture':
       return PhosphorIconsFill.armchair;
     case 'clothing':

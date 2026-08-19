@@ -165,7 +165,9 @@ void main() {
     expect(find.text('MacBook Air M3'), findsOneWidget);
     expect(find.text('Apple Store'), findsOneWidget);
     expect(find.text('10.03.2026'), findsOneWidget);
-    expect(find.text('54999,00'), findsOneWidget);
+    // Tutar alana binlik ayraçlı yazılır (2026-08-20 saha denetimi: çıplak
+    // "54999" okunmuyordu).
+    expect(find.text('54.999,00'), findsOneWidget);
     expect(find.text('24'), findsOneWidget);
     expect(
       find.text('Fatura okundu ✓'),

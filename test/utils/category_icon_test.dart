@@ -9,7 +9,7 @@ void main() {
     'Her kategori kendine özgü, Phosphor Fill ailesinden bir ikon döner',
     () {
       expect(categoryIcon('electronics'), PhosphorIconsFill.devices);
-      expect(categoryIcon('appliance'), PhosphorIconsFill.washingMachine);
+      expect(categoryIcon('appliance'), PhosphorIconsFill.oven);
       expect(categoryIcon('furniture'), PhosphorIconsFill.armchair);
       expect(categoryIcon('clothing'), PhosphorIconsFill.tShirt);
       expect(categoryIcon('jewelry'), PhosphorIconsFill.diamond);
@@ -44,6 +44,17 @@ void main() {
     expect(namedIcons.length, defaultCategories.length - 1);
     expect(namedIcons.contains(PhosphorIconsFill.package), isFalse);
   });
+
+  test(
+    'Beyaz eşya ikonu ARTIK washingMachine DEĞİL — o glif küçük boyutta '
+    'eğik çizgili daire (tambur) yüzünden "yasak" işareti gibi okunuyordu',
+    () {
+      expect(
+        categoryIcon('appliance'),
+        isNot(PhosphorIconsFill.washingMachine),
+      );
+    },
+  );
 
   test('Artık Material\'ın hazır ikon setini kullanmıyor (Phosphor\'a geçiş '
       'geri alınmamış) — fontFamily Phosphor ailesinden', () {
