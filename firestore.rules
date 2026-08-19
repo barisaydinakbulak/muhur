@@ -7,17 +7,36 @@ service cloud.firestore {
     // Admin SDK, bu kurallara tabi DEĞİL) tarafından yazılabilir; istemci bu
     // alanı oluşturamaz/değiştiremez — aksi halde bir kullanıcı başkasının
     // token'ını tahmin edip kendi hesabına yazarak fatura çalabilirdi.
+    //
+    // Aynı şekilde Pro abonelik alanları (`isProActive`,
+    // `proStatusUpdatedAtMs`, `proStatusSource`, `proStatusWrittenAt`)
+    // yalnızca `revenueCatWebhook` fonksiyonu (Admin SDK) tarafından yazılır
+    // — istemciye açık olsaydı ücretsiz kullanıcı kendi dokümanına
+    // `isProActive: true` yazıp sunucu tarafı ürün limitini atlatabilirdi.
+    //
     // Diğer alanlar (proInterestAt, fcmTokens, vb.) owner tarafından
     // serbestçe yazılabilir.
     match /users/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
 
       allow create: if request.auth != null && request.auth.uid == uid
-        && !('emailIngest' in request.resource.data);
+        && !('emailIngest' in request.resource.data)
+        && !('isProActive' in request.resource.data)
+        && !('proStatusUpdatedAtMs' in request.resource.data)
+        && !('proStatusSource' in request.resource.data)
+        && !('proStatusWrittenAt' in request.resource.data);
 
       allow update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.get('emailIngest', null)
-           == resource.data.get('emailIngest', null);
+           == resource.data.get('emailIngest', null)
+        && request.resource.data.get('isProActive', null)
+           == resource.data.get('isProActive', null)
+        && request.resource.data.get('proStatusUpdatedAtMs', null)
+           == resource.data.get('proStatusUpdatedAtMs', null)
+        && request.resource.data.get('proStatusSource', null)
+           == resource.data.get('proStatusSource', null)
+        && request.resource.data.get('proStatusWrittenAt', null)
+           == resource.data.get('proStatusWrittenAt', null);
 
       allow delete: if request.auth != null && request.auth.uid == uid;
     }

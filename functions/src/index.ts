@@ -10,3 +10,4 @@ export { inboundEmail } from "./inboundEmail";
 export { deleteAccount } from "./deleteAccount";
 export { thhPetition } from "./thhPetition";
 export { nearbyServices } from "./nearbyServices";
+export { revenueCatWebhook } from "./revenueCatWebhook";

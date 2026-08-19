@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   DAILY_EMAIL_LIMIT,
+  FREE_PRODUCT_LIMIT,
+  canIngestNewProduct,
   extractIngestToken,
   isUnderDailyLimit,
   pickSupportedAttachment,
@@ -101,6 +103,33 @@ describe("isUnderDailyLimit", () => {
   it("özel bir limit verilebilir", () => {
     expect(isUnderDailyLimit(5, 5)).toBe(false);
     expect(isUnderDailyLimit(4, 5)).toBe(true);
+  });
+});
+
+describe("canIngestNewProduct — tarama + e-posta TEK ortak havuz", () => {
+  it("ücretsiz kullanıcı limitin altındaysa işlenir (1 tarama yaptıysa 1 e-posta hakkı kalır)", () => {
+    expect(canIngestNewProduct(false, 0)).toBe(true);
+    expect(canIngestNewProduct(false, FREE_PRODUCT_LIMIT - 1)).toBe(true);
+  });
+
+  it("ücretsiz kullanıcı limitteyse/aştıysa e-postayla gelen ürün İŞLENMEZ", () => {
+    expect(canIngestNewProduct(false, FREE_PRODUCT_LIMIT)).toBe(false);
+    expect(canIngestNewProduct(false, FREE_PRODUCT_LIMIT + 5)).toBe(false);
+  });
+
+  it("Pro kullanıcı hiç sınırlanmaz", () => {
+    expect(canIngestNewProduct(true, 0)).toBe(true);
+    expect(canIngestNewProduct(true, FREE_PRODUCT_LIMIT)).toBe(true);
+    expect(canIngestNewProduct(true, 1000)).toBe(true);
+  });
+
+  it("limit istemcideki PlanService.freeProductLimit ile eş (2)", () => {
+    expect(FREE_PRODUCT_LIMIT).toBe(2);
+  });
+
+  it("özel bir limit verilebilir", () => {
+    expect(canIngestNewProduct(false, 14, 15)).toBe(true);
+    expect(canIngestNewProduct(false, 15, 15)).toBe(false);
   });
 });
 

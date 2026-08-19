@@ -67,6 +67,29 @@ export function isUnderDailyLimit(
   return currentCount < limit;
 }
 
+/**
+ * Ücretsiz katmanda izin verilen aktif ürün sayısı —
+ * `lib/services/plan_service.dart` → `PlanService.freeProductLimit` ile EŞ
+ * TUTULMALI (istemcideki tarama kapısı ile bu sunucu kapısı TEK ortak
+ * havuzdur: PDF taraması da e-posta da aynı aktif ürün sayısına sayılır).
+ */
+export const FREE_PRODUCT_LIMIT = 2;
+
+/**
+ * E-postayla gelen yeni ürün adayı işlensin mi? Pro kullanıcı hiç
+ * sınırlanmaz; ücretsiz kullanıcıda mevcut AKTİF ürün sayısı limitin
+ * altındaysa izin verilir. Limit doluysa çağıran inbox'a
+ * `failed_limit_reached` yazar — e-posta sessizce kaybolmaz.
+ */
+export function canIngestNewProduct(
+  isProActive: boolean,
+  activeProductCount: number,
+  limit: number = FREE_PRODUCT_LIMIT
+): boolean {
+  if (isProActive) return true;
+  return activeProductCount < limit;
+}
+
 export interface InboundAttachmentInfo {
   filename: string;
   contentType: string;

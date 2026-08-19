@@ -32,6 +32,7 @@ import {
 import { ParseReceiptResponse } from "./schema";
 import {
   DAILY_EMAIL_LIMIT,
+  canIngestNewProduct,
   extractIngestToken,
   isUnderDailyLimit,
   pickSupportedAttachment,
@@ -241,6 +242,60 @@ export const inboundEmail = onRequest(
       { count: FieldValue.increment(1), updatedAt: Timestamp.now() },
       { merge: true }
     );
+
+    // Ücretsiz katman ürün limiti — istemcideki tarama kapısının sunucu eşi
+    // (TEK ortak havuz: tarama + e-posta aynı aktif ürün sayısına sayılır).
+    // `isProActive` yalnız `revenueCatWebhook` (Admin SDK) yazar; istemci
+    // yazamaz (firestore.rules). Kapı, günlük sayaç artımından SONRA durur —
+    // önce dursaydı limiti dolu kullanıcıya spam gönderen biri günlük 20
+    // tavanını aşıp sınırsız inbox kaydı + push ürettirebilirdi.
+    const isProActive = userDoc.data()?.isProActive === true;
+    if (!isProActive) {
+      const activeCountSnap = await db
+        .collection("users")
+        .doc(uid)
+        .collection("products")
+        .where("status", "==", "active")
+        .count()
+        .get();
+      const activeProductCount = activeCountSnap.data().count;
+      if (!canIngestNewProduct(false, activeProductCount)) {
+        logger.warn("inboundEmail: ücretsiz ürün limiti dolu — işlenmedi", {
+          uid,
+          activeProductCount,
+        });
+        // Sessizce kaybolmasın: inbox'a görünür kayıt + bilgi push'u.
+        // (İstemcinin "işlenemeyenler" sorgusuna `failed_limit_reached`
+        // eklenmeli — lib/ bu oturumun kapsamı dışında, rapora not edildi.)
+        const limitInboxRef = db
+          .collection("users")
+          .doc(uid)
+          .collection("inbox")
+          .doc();
+        await limitInboxRef.set({
+          status: "failed_limit_reached",
+          receivedAt: Timestamp.now(),
+        });
+        const limitTokens =
+          (userDoc.data()?.fcmTokens as string[] | undefined) ?? [];
+        if (limitTokens.length > 0) {
+          const messaging = getMessaging();
+          await Promise.allSettled(
+            limitTokens.map((fcmToken) =>
+              messaging.send({
+                token: fcmToken,
+                notification: {
+                  title: "Mühür",
+                  body: "Kasan ücretsiz sınırına ulaştı — e-postayla gelen fatura eklenmedi. Sınırsız kasa için Mühür Pro'ya geçebilirsin.",
+                },
+              })
+            )
+          );
+        }
+        res.status(200).json({ status: "limit_reached" });
+        return;
+      }
+    }
 
     const inboxRef = db.collection("users").doc(uid).collection("inbox").doc();
     let attachment = pickSupportedAttachment(attachments);
