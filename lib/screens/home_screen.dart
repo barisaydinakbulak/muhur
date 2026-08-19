@@ -35,6 +35,7 @@ import '../utils/category_icon.dart';
 import '../utils/store_display.dart';
 import '../widgets/batch_scan_progress_dialog.dart';
 import '../widgets/guest_banner.dart';
+import '../widgets/pro_badge.dart';
 import '../widgets/seal_stamp_overlay.dart';
 import '../widgets/vault_hero_card.dart';
 import '../widgets/warranty_ring.dart';
@@ -301,6 +302,9 @@ class _HomeScreenState extends State<HomeScreen> {
       uid: widget.uid,
       trigger: 'limit',
     );
+    // Rozet/limit metni satın alma sonrası anında güncellensin diye —
+    // `cachedIsPro` değişimi kendiliğinden yeniden çizim tetiklemez.
+    if (bypassed && mounted) setState(() {});
     return (allowed: bypassed, bypassed: bypassed);
   }
 
@@ -575,6 +579,9 @@ class _HomeScreenState extends State<HomeScreen> {
           controller.limitSkippedCount,
         ),
       );
+      // Rozet satın alma sonrası anında güncellensin diye — `cachedIsPro`
+      // değişimi kendiliğinden yeniden çizim tetiklemez.
+      if (mounted) setState(() {});
     }
 
     if (!mounted) return;
@@ -1009,11 +1016,25 @@ class _VaultContentState extends State<_VaultContent> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: [
-        _TopBar(authService: authService, onAvatarTap: onAvatarTap),
+        _TopBar(
+          authService: authService,
+          onAvatarTap: onAvatarTap,
+          isPro: PlanService.cachedIsPro ?? false,
+        ),
         const SizedBox(height: 16),
         VaultHeroCard(
           products: products,
-          onBadgeTap: () => showProScreen(context, uid: uid, trigger: 'hero'),
+          onBadgeTap: () async {
+            final purchased = await showProScreen(
+              context,
+              uid: uid,
+              trigger: 'hero',
+            );
+            // Rozet + kart ("n/15 ürün") satın alma sonrası anında güncellensin
+            // diye — `cachedIsPro` değişimi kendiliğinden yeniden çizim
+            // tetiklemez (bkz. `plan_service.dart`).
+            if (purchased && mounted) setState(() {});
+          },
         ),
         const SizedBox(height: 16),
         GuestBanner(
@@ -1515,7 +1536,15 @@ class _TopBar extends StatelessWidget {
   final AuthService authService;
   final VoidCallback? onAvatarTap;
 
-  const _TopBar({required this.authService, this.onAvatarTap});
+  /// Pro aktifken başlığın yanında [ProBadge] gösterilir; değilken hiç
+  /// render edilmez.
+  final bool isPro;
+
+  const _TopBar({
+    required this.authService,
+    this.onAvatarTap,
+    required this.isPro,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1534,17 +1563,24 @@ class _TopBar extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            AppLocalizations.of(context).appName,
-            style: TextStyle(
-              color: MuhurColors.of(context).brandInk,
-              fontSize: 24,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-              height: 1.0,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  AppLocalizations.of(context).appName,
+                  style: TextStyle(
+                    color: MuhurColors.of(context).brandInk,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    height: 1.0,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (isPro) ...[const SizedBox(width: 8), const ProBadge()],
+            ],
           ),
         ),
         const SizedBox(width: 12),

@@ -25,6 +25,11 @@ class _FakeRevenueCatService implements RevenueCatService {
   Future<ProOfferings> getOfferings() async => const ProOfferings();
 
   @override
+  Future<ProEntitlementStatus?> getProEntitlement({
+    String entitlementId = RevenueCatService.entitlementId,
+  }) async => null;
+
+  @override
   Future<bool> purchasePackage(Package package) async => false;
 
   @override
@@ -197,26 +202,27 @@ void main() {
     test('başlangıçta null — watchStatus() bunu false sayar', () async {
       expect(PlanService.cachedIsPro, isNull);
 
-      final service = PlanService(repository: _FakeRepository([_product('p0')]));
+      final service = PlanService(
+        repository: _FakeRepository([_product('p0')]),
+      );
       final status = await service.watchStatus().first;
 
       expect(status.isPro, isFalse);
     });
 
-    test(
-      'cachedIsPro = true iken watchStatus() isPro:true döner — YENİ bir '
-      'PlanService örneği bile aynı önbelleği okur (home/profile ekranları '
-      'kendi örneğini kurar, static olması bu yüzden şart)',
-      () async {
-        PlanService.cachedIsPro = true;
+    test('cachedIsPro = true iken watchStatus() isPro:true döner — YENİ bir '
+        'PlanService örneği bile aynı önbelleği okur (home/profile ekranları '
+        'kendi örneğini kurar, static olması bu yüzden şart)', () async {
+      PlanService.cachedIsPro = true;
 
-        final service = PlanService(repository: _FakeRepository([_product('p0')]));
-        final status = await service.watchStatus().first;
+      final service = PlanService(
+        repository: _FakeRepository([_product('p0')]),
+      );
+      final status = await service.watchStatus().first;
 
-        expect(status.isPro, isTrue);
-        expect(status.isAtLimit, isFalse);
-      },
-    );
+      expect(status.isPro, isTrue);
+      expect(status.isAtLimit, isFalse);
+    });
 
     test(
       'refreshCachedIsPro() enjekte edilen RevenueCatService sonucunu yazar',
@@ -229,15 +235,12 @@ void main() {
       },
     );
 
-    test(
-      'refreshCachedIsPro() varsayılan RevenueCatService ile false yazar '
-      '(platform kanalı yok)',
-      () async {
-        await PlanService.refreshCachedIsPro();
+    test('refreshCachedIsPro() varsayılan RevenueCatService ile false yazar '
+        '(platform kanalı yok)', () async {
+      await PlanService.refreshCachedIsPro();
 
-        expect(PlanService.cachedIsPro, isFalse);
-      },
-    );
+      expect(PlanService.cachedIsPro, isFalse);
+    });
   });
 }
 

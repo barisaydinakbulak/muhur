@@ -38,6 +38,11 @@ class _FakeRevenueCatService implements RevenueCatService {
   Future<ProOfferings> getOfferings() async => offerings;
 
   @override
+  Future<ProEntitlementStatus?> getProEntitlement({
+    String entitlementId = RevenueCatService.entitlementId,
+  }) async => null;
+
+  @override
   Future<bool> purchasePackage(Package package) async {
     purchaseCallCount++;
     final error = purchaseError;
@@ -74,7 +79,6 @@ Package _fakePackage(String rcId, {String priceString = '₺19,99'}) {
 void main() {
   tearDown(() => PlanService.cachedIsPro = null);
 
-
   testWidgets('aydınlık temada tüm içerik render edilir', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -93,9 +97,18 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Sınırsız ürün (ücretsizde 15)'), findsOneWidget);
+    // Regresyon: paywall metninde kodda OLMAYAN bir özellik ("aile
+    // paylaşımı") vaat ediliyordu — l10n'den tamamen kaldırıldı (bkz.
+    // `app_tr.arb`), burada string sabit olarak arandığı için anahtar
+    // silinse de bu regresyon testi yaşıyor.
     expect(find.text('Aile paylaşımı — yakında'), findsNothing);
-    expect(find.text('Filigransız satış kartı'), findsOneWidget);
-    expect(find.text('Yedekleme & dışa aktarma (PDF/CSV)'), findsOneWidget);
+    expect(
+      find.text('Sınırsız toplu tarama (ücretsizde tek seferde 5 belge)'),
+      findsOneWidget,
+    );
+    expect(find.text('Filigransız Doğrulama Kartı'), findsOneWidget);
+    expect(find.text('Kasayı dışa aktar (PDF/CSV)'), findsOneWidget);
+    expect(find.text('Kategori/tarih bazlı harcama raporu'), findsOneWidget);
     expect(find.text('Aylık'), findsOneWidget);
     expect(find.text('₺19,99'), findsOneWidget);
     expect(find.text('Yıllık'), findsOneWidget);
@@ -489,28 +502,27 @@ void main() {
       },
     );
 
-    testWidgets(
-      'offering yüklenemezse (boş) sabit ₺ fiyatlarına düşülür',
-      (tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: const Locale('tr'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            theme: AppTheme.light,
-            home: ProScreen(
-              uid: 'u1',
-              revenueCatService: _FakeRevenueCatService(),
-            ),
+    testWidgets('offering yüklenemezse (boş) sabit ₺ fiyatlarına düşülür', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProScreen(
+            uid: 'u1',
+            revenueCatService: _FakeRevenueCatService(),
           ),
-        );
-        await tester.pump();
-        await tester.pump();
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
 
-        expect(find.text('₺19,99'), findsOneWidget);
-        expect(find.text('₺119,99'), findsOneWidget);
-      },
-    );
+      expect(find.text('₺19,99'), findsOneWidget);
+      expect(find.text('₺119,99'), findsOneWidget);
+    });
 
     testWidgets(
       'başarılı satın alma: başarı SnackBar\'ı gösterir, cachedIsPro=true '
@@ -537,10 +549,8 @@ void main() {
                     onPressed: () async {
                       popped = await Navigator.of(context).push<bool>(
                         MaterialPageRoute(
-                          builder: (_) => ProScreen(
-                            uid: 'u1',
-                            revenueCatService: fake,
-                          ),
+                          builder: (_) =>
+                              ProScreen(uid: 'u1', revenueCatService: fake),
                         ),
                       );
                     },
@@ -562,7 +572,16 @@ void main() {
         expect(PlanService.cachedIsPro, isTrue);
         expect(fake.purchaseCallCount, 1);
 
+        // 700ms bekleme sonrası "neler kazandın" özeti (ProUnlockedScreen)
+        // push edilir — ProScreen kullanıcı bunu KAPATANA kadar kendi
+        // `pop(true)`'sunu ÇAĞIRMAZ (bkz. `pro_screen.dart`).
         await tester.pumpAndSettle(const Duration(milliseconds: 800));
+
+        expect(find.text('Mühür Pro etkin!'), findsOneWidget);
+        expect(popped, isNull);
+
+        await tester.tap(find.byKey(const Key('proUnlockedContinue')));
+        await tester.pumpAndSettle();
 
         expect(find.text('Mühür Pro'), findsNothing);
         expect(popped, isTrue);
@@ -601,7 +620,10 @@ void main() {
           find.text('Satın alma tamamlanamadı, tekrar dene'),
           findsNothing,
         );
-        expect(find.text('Çok yakında — Pro satışa açıldığında haber vereceğiz'), findsNothing);
+        expect(
+          find.text('Çok yakında — Pro satışa açıldığında haber vereceğiz'),
+          findsNothing,
+        );
         expect(PlanService.cachedIsPro, isNull);
       },
     );
@@ -688,10 +710,8 @@ void main() {
                     onPressed: () async {
                       popped = await Navigator.of(context).push<bool>(
                         MaterialPageRoute(
-                          builder: (_) => ProScreen(
-                            uid: 'u1',
-                            revenueCatService: fake,
-                          ),
+                          builder: (_) =>
+                              ProScreen(uid: 'u1', revenueCatService: fake),
                         ),
                       );
                     },

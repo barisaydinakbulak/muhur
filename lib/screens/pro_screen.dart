@@ -9,6 +9,7 @@ import '../services/analytics_service.dart';
 import '../services/plan_service.dart';
 import '../services/revenuecat_service.dart';
 import '../theme/app_theme.dart';
+import 'pro_unlocked_screen.dart';
 
 /// [ProScreen]'i tam ekran modal olarak açar (alttan kayarak gelir).
 /// Push edilen ekranın kendi [Scaffold]'u var — Material atası eksikliği
@@ -131,9 +132,7 @@ class _ProScreenState extends State<ProScreen> {
   Package? get _selectedPackage {
     final offerings = _offerings;
     if (offerings == null) return null;
-    return _selected == _ProPlan.monthly
-        ? offerings.monthly
-        : offerings.annual;
+    return _selected == _ProPlan.monthly ? offerings.monthly : offerings.annual;
   }
 
   Future<void> _onUpgradePressed() async {
@@ -180,10 +179,19 @@ class _ProScreenState extends State<ProScreen> {
     if (success) {
       PlanService.cachedIsPro = true;
       final l10n = AppLocalizations.of(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.proPurchaseSuccessSnackbar)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.proPurchaseSuccessSnackbar)));
       await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!mounted) return;
+      // SnackBar'ın overlay girişi ROOT ScaffoldMessenger'a ait — push edilen
+      // yeni ekranın (ProUnlockedScreen) ÜSTÜNDE de görünmeye devam eder ve
+      // ~4sn boyunca alttaki "devam et" butonunu kapatabilir/dokunuşu
+      // engelleyebilir. "Neler kazandın" özeti — kullanıcı bunu KAPATANA
+      // kadar bekler, sonra bu ekran (ProScreen) `true` ile kapanır (bkz.
+      // `pro_unlocked_screen.dart`).
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      await showProUnlockedScreen(context);
       if (!mounted) return;
       Navigator.of(context).pop(true);
       return;
@@ -329,7 +337,9 @@ class _ProScreenState extends State<ProScreen> {
                                 // (bkz. `_offerings`); offering yüklenemezse
                                 // Play'deki güncel TR fiyatına düşülür.
                                 price:
-                                    _offerings?.monthly?.storeProduct
+                                    _offerings
+                                        ?.monthly
+                                        ?.storeProduct
                                         .priceString ??
                                     '₺19,99',
                                 subNote: '₺239,88/yıl',
@@ -344,7 +354,9 @@ class _ProScreenState extends State<ProScreen> {
                               child: _PlanCard(
                                 title: AppLocalizations.of(context).planYearly,
                                 price:
-                                    _offerings?.annual?.storeProduct
+                                    _offerings
+                                        ?.annual
+                                        ?.storeProduct
                                         .priceString ??
                                     '₺119,99',
                                 subNote: '₺10/ay',
@@ -480,10 +492,15 @@ class _FeatureList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    // Yalnız kodda GERÇEKTEN Pro'ya kilitli özellikler listelenir (bkz.
+    // `pro_unlocked_screen.dart`daki aynı uyarı) — arama/filtre gibi
+    // ücretsizde de açık olanlar burada YOKTUR.
     final features = [
       l10n.proFeatureUnlimited(PlanService.freeProductLimit),
+      l10n.proFeatureUnlimitedBatchScan,
       l10n.proFeatureNoWatermark,
       l10n.proFeatureBackupExport,
+      l10n.proFeatureSpendingReport,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

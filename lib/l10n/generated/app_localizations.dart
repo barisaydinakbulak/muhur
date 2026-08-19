@@ -1274,23 +1274,77 @@ abstract class AppLocalizations {
   /// **'Sınırsız ürün (ücretsizde {limit})'**
   String proFeatureUnlimited(int limit);
 
-  /// No description provided for @proFeatureFamilySharing.
+  /// No description provided for @proFeatureUnlimitedBatchScan.
   ///
   /// In tr, this message translates to:
-  /// **'Aile paylaşımı — yakında'**
-  String get proFeatureFamilySharing;
+  /// **'Sınırsız toplu tarama (ücretsizde tek seferde 5 belge)'**
+  String get proFeatureUnlimitedBatchScan;
 
   /// No description provided for @proFeatureNoWatermark.
   ///
   /// In tr, this message translates to:
-  /// **'Filigransız satış kartı'**
+  /// **'Filigransız Doğrulama Kartı'**
   String get proFeatureNoWatermark;
 
   /// No description provided for @proFeatureBackupExport.
   ///
   /// In tr, this message translates to:
-  /// **'Yedekleme & dışa aktarma (PDF/CSV)'**
+  /// **'Kasayı dışa aktar (PDF/CSV)'**
   String get proFeatureBackupExport;
+
+  /// No description provided for @proFeatureSpendingReport.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kategori/tarih bazlı harcama raporu'**
+  String get proFeatureSpendingReport;
+
+  /// No description provided for @proBadgeLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'PRO'**
+  String get proBadgeLabel;
+
+  /// No description provided for @proUnlockedTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mühür Pro etkin!'**
+  String get proUnlockedTitle;
+
+  /// No description provided for @proUnlockedSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Artık kasanda şunlar açık:'**
+  String get proUnlockedSubtitle;
+
+  /// No description provided for @proUnlockedContinueButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harika, devam et'**
+  String get proUnlockedContinueButton;
+
+  /// No description provided for @proActiveLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Pro aktif'**
+  String get proActiveLabel;
+
+  /// No description provided for @proActiveExpirySubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yenileme: {date}'**
+  String proActiveExpirySubtitle(String date);
+
+  /// No description provided for @proActiveNoExpirySubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aboneliğin aktif'**
+  String get proActiveNoExpirySubtitle;
+
+  /// No description provided for @proManageSubscriptionAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yönet'**
+  String get proManageSubscriptionAction;
 
   /// No description provided for @planMonthly.
   ///

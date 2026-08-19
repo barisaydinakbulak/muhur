@@ -25,6 +25,17 @@ class ProOfferings {
   bool get isEmpty => monthly == null && annual == null;
 }
 
+/// Aktif "Mühür Pro" entitlement'ının profil ekranında gösterilecek özeti —
+/// bkz. [RevenueCatService.getProEntitlement]. `expirationDate` `null` olabilir
+/// (RevenueCat ömür boyu/karşılığı olmayan bir giriş için bunu boş bırakır);
+/// bu durumda profil ekranı yalnız "Pro aktif" gösterir, tarih vermez.
+class ProEntitlementStatus {
+  final DateTime? expirationDate;
+  final bool willRenew;
+
+  const ProEntitlementStatus({this.expirationDate, required this.willRenew});
+}
+
 /// RevenueCat/Play Billing entegrasyonunun ince kabuğu.
 ///
 /// Panel tarafı tamamlandı: entitlement `Mühür Pro`, offering `default`,
@@ -75,6 +86,30 @@ class RevenueCatService {
     } catch (error, stack) {
       debugPrint('RevenueCatService.checkIsPro hata: $error\n$stack');
       return false;
+    }
+  }
+
+  /// Aktif "Mühür Pro" entitlement'ının bitiş tarihini/yenilenme durumunu
+  /// döner — profildeki "Pro aktif" satırı için. Entitlement aktif değilse
+  /// ya da SDK configure edilmemişse `null` döner; asla fırlatmaz.
+  Future<ProEntitlementStatus?> getProEntitlement({
+    String entitlementId = RevenueCatService.entitlementId,
+  }) async {
+    if (!_isConfigured) return null;
+    try {
+      final info = await Purchases.getCustomerInfo();
+      final entitlement = info.entitlements.active[entitlementId];
+      if (entitlement == null) return null;
+      final rawExpiration = entitlement.expirationDate;
+      return ProEntitlementStatus(
+        expirationDate: rawExpiration != null
+            ? DateTime.tryParse(rawExpiration)
+            : null,
+        willRenew: entitlement.willRenew,
+      );
+    } catch (error, stack) {
+      debugPrint('RevenueCatService.getProEntitlement hata: $error\n$stack');
+      return null;
     }
   }
 

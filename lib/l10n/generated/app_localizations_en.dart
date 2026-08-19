@@ -758,13 +758,43 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get proFeatureFamilySharing => 'Family sharing — coming soon';
+  String get proFeatureUnlimitedBatchScan =>
+      'Unlimited batch scanning (free plan: 5 documents at once)';
 
   @override
-  String get proFeatureNoWatermark => 'Watermark-free resale card';
+  String get proFeatureNoWatermark => 'Watermark-free Verification Card';
 
   @override
-  String get proFeatureBackupExport => 'Backup & export (PDF/CSV)';
+  String get proFeatureBackupExport => 'Export your vault (PDF/CSV)';
+
+  @override
+  String get proFeatureSpendingReport => 'Spending report by category/date';
+
+  @override
+  String get proBadgeLabel => 'PRO';
+
+  @override
+  String get proUnlockedTitle => 'Mühür Pro is active!';
+
+  @override
+  String get proUnlockedSubtitle => 'Here\'s what just unlocked in your vault:';
+
+  @override
+  String get proUnlockedContinueButton => 'Great, continue';
+
+  @override
+  String get proActiveLabel => 'Pro active';
+
+  @override
+  String proActiveExpirySubtitle(String date) {
+    return 'Renews: $date';
+  }
+
+  @override
+  String get proActiveNoExpirySubtitle => 'Your subscription is active';
+
+  @override
+  String get proManageSubscriptionAction => 'Manage';
 
   @override
   String get planMonthly => 'Monthly';

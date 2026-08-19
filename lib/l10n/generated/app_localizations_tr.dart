@@ -757,13 +757,43 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get proFeatureFamilySharing => 'Aile paylaşımı — yakında';
+  String get proFeatureUnlimitedBatchScan =>
+      'Sınırsız toplu tarama (ücretsizde tek seferde 5 belge)';
 
   @override
-  String get proFeatureNoWatermark => 'Filigransız satış kartı';
+  String get proFeatureNoWatermark => 'Filigransız Doğrulama Kartı';
 
   @override
-  String get proFeatureBackupExport => 'Yedekleme & dışa aktarma (PDF/CSV)';
+  String get proFeatureBackupExport => 'Kasayı dışa aktar (PDF/CSV)';
+
+  @override
+  String get proFeatureSpendingReport => 'Kategori/tarih bazlı harcama raporu';
+
+  @override
+  String get proBadgeLabel => 'PRO';
+
+  @override
+  String get proUnlockedTitle => 'Mühür Pro etkin!';
+
+  @override
+  String get proUnlockedSubtitle => 'Artık kasanda şunlar açık:';
+
+  @override
+  String get proUnlockedContinueButton => 'Harika, devam et';
+
+  @override
+  String get proActiveLabel => 'Pro aktif';
+
+  @override
+  String proActiveExpirySubtitle(String date) {
+    return 'Yenileme: $date';
+  }
+
+  @override
+  String get proActiveNoExpirySubtitle => 'Aboneliğin aktif';
+
+  @override
+  String get proManageSubscriptionAction => 'Yönet';
 
   @override
   String get planMonthly => 'Aylık';

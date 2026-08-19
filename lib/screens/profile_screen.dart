@@ -1,6 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart' show AuthCredential;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart' as url_launcher;
 
 import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -8,14 +10,23 @@ import '../models/product.dart';
 import '../services/auth_service.dart';
 import '../services/ingest_alias_service.dart';
 import '../services/plan_service.dart';
+import '../services/revenuecat_service.dart';
 import '../services/theme_service.dart';
 import '../services/vault_export_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
+import '../widgets/pro_badge.dart';
 import 'feedback_screen.dart';
 import 'pro_screen.dart';
 import 'spending_report_screen.dart';
 import 'vault_export_sheet.dart';
+
+/// Play'in "Abonelikleri Yönet" sayfası — "Yönet/İptal" satırı bunu açar.
+/// Play kendi hesap eşleşmesini yapar; belirli bir ürün/paket ID'si
+/// GEREKMEZ (`package` parametresi doğru uygulamayı önceden seçili getirir).
+final Uri _playSubscriptionsUri = Uri.parse(
+  'https://play.google.com/store/account/subscriptions?package=com.kirpictures.muhur',
+);
 
 /// Profil ekranı — gerçek kullanıcı bilgisi (Google'dan ad/e-posta/avatar),
 /// anonim kullanıcı için "Google ile bağlan" kartı ve her zaman "Çıkış yap".
@@ -46,6 +57,15 @@ class ProfileScreen extends StatefulWidget {
   /// sayfası açan uygulama tembel oluşturulur.
   final VaultExportService? exportService;
 
+  /// Pro aktifken "Pro aktif" satırındaki bitiş tarihini okumak için.
+  /// Testler için enjekte edilebilir; verilmezse gerçek [RevenueCatService].
+  final RevenueCatService? revenueCatService;
+
+  /// "Yönet/İptal" satırının Play Abonelikleri sayfasını açma davranışı.
+  /// Testler için enjekte edilebilir; verilmezse `url_launcher`'ın
+  /// `launchUrl`'ü (aynı desen: `service_directory_screen.dart`).
+  final Future<bool> Function(Uri uri)? openExternalLink;
+
   const ProfileScreen({
     super.key,
     required this.authService,
@@ -54,6 +74,8 @@ class ProfileScreen extends StatefulWidget {
     this.themeService,
     this.planService,
     this.exportService,
+    this.revenueCatService,
+    this.openExternalLink,
   });
 
   @override
@@ -75,6 +97,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final VaultExportService _exportService =
       widget.exportService ?? VaultExportService();
 
+  late final RevenueCatService _revenueCatService =
+      widget.revenueCatService ?? const RevenueCatService();
+
+  late final Future<bool> Function(Uri uri) _openExternalLink =
+      widget.openExternalLink ?? _defaultOpenExternalLink;
+
+  static Future<bool> _defaultOpenExternalLink(Uri uri) {
+    return url_launcher.launchUrl(
+      uri,
+      mode: url_launcher.LaunchMode.externalApplication,
+    );
+  }
+
+  /// "Mühür Pro" satırının şu anki durumu — bkz. [_refreshPlanStatus]. Pro
+  /// zaten aktifken bu satır artık paywall'a DEĞİL, "Pro aktif" durumuna
+  /// düşer (regresyon: eskiden `isPro` hiç kontrol edilmiyordu, Pro'ya
+  /// geçmiş bir kullanıcı bile tekrar paywall'a düşüyordu).
+  late Future<PlanStatus> _planStatusFuture = _planService.watchStatus().first;
+
+  void _refreshPlanStatus() {
+    if (!mounted) return;
+    // NOT: `setState(() => x = future)` YAZMA — arrow body atama ifadesinin
+    // DEĞERİNİ (bir `Future`) döner, Flutter "setState() callback argument
+    // returned a Future" ile çöker. Blok gövdesi şart.
+    setState(() {
+      _planStatusFuture = _planService.watchStatus().first;
+    });
+  }
+
   /// "Kasayı dışa aktar"/"Harcama raporu" için ortak Pro gate: ücretsizse
   /// [showProScreen] açar, kullanıcı "Şimdilik devam et" seçerse (bkz.
   /// `pro_screen.dart`daki GEÇİCİ kaçış yolu) yine `true` döner — akış
@@ -84,7 +135,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (status.isPro) return true;
     if (!mounted) return false;
     final user = widget.authService.currentUser;
-    return showProScreen(context, uid: user?.uid, trigger: trigger);
+    final result = await showProScreen(
+      context,
+      uid: user?.uid,
+      trigger: trigger,
+    );
+    _refreshPlanStatus();
+    return result;
+  }
+
+  Future<void> _openProScreen() async {
+    final user = widget.authService.currentUser;
+    await showProScreen(context, uid: user?.uid, trigger: 'profile');
+    _refreshPlanStatus();
+  }
+
+  Future<void> _openManageSubscription() async {
+    try {
+      await _openExternalLink(_playSubscriptionsUri);
+    } catch (_) {
+      // Harici uygulama açılamazsa sessiz kal — kullanıcı tekrar dener.
+    }
   }
 
   Future<void> _openExport() async {
@@ -357,15 +428,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                _ProfileHeader(user: user, colors: colors),
-                const SizedBox(height: 16),
-                _ProEntryRow(
-                  colors: colors,
-                  onTap: () => showProScreen(
-                    context,
-                    uid: user?.uid,
-                    trigger: 'profile',
-                  ),
+                // Header ve "Mühür Pro" satırı TEK kaynaktan (`_planStatusFuture`)
+                // besleniyor — regresyon: eskiden bu satır `isPro`'yu hiç
+                // kontrol etmiyordu, Pro'ya geçmiş bir kullanıcı tekrar
+                // paywall'a düşüyordu (bkz. `_ProActiveRow`/`_openProScreen`).
+                FutureBuilder<PlanStatus>(
+                  future: _planStatusFuture,
+                  builder: (context, planSnapshot) {
+                    final isPro = planSnapshot.data?.isPro ?? false;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _ProfileHeader(
+                          user: user,
+                          colors: colors,
+                          isPro: isPro,
+                        ),
+                        const SizedBox(height: 16),
+                        if (isPro)
+                          _ProActiveRow(
+                            colors: colors,
+                            revenueCatService: _revenueCatService,
+                            onManageTap: _openManageSubscription,
+                          )
+                        else
+                          _ProEntryRow(colors: colors, onTap: _openProScreen),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(height: 16),
                 _ExportVaultEntryRow(colors: colors, onTap: _openExport),
@@ -511,7 +601,15 @@ class _ProfileHeader extends StatelessWidget {
   final AuthUserInfo? user;
   final MuhurColors colors;
 
-  const _ProfileHeader({required this.user, required this.colors});
+  /// Pro aktifken başlığın yanında [ProBadge] gösterilir; değilken hiç
+  /// render edilmez (bkz. dosya başındaki `ProfileScreen` build metodu).
+  final bool isPro;
+
+  const _ProfileHeader({
+    required this.user,
+    required this.colors,
+    required this.isPro,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -540,14 +638,21 @@ class _ProfileHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (isPro) ...[const SizedBox(width: 6), const ProBadge()],
+                  ],
                 ),
                 if (subtitle != null && subtitle.isNotEmpty) ...[
                   const SizedBox(height: 3),
@@ -662,6 +767,112 @@ class _ProEntryRow extends StatelessWidget {
             Icon(Icons.chevron_right, color: colors.sectionLabel),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Pro AKTİFKEN [_ProEntryRow]'un yerini alır — bug düzeltmesi: eskiden bu
+/// alan `isPro` durumundan bağımsız her zaman paywall'a (`showProScreen`)
+/// gidiyordu. Artık dokunulmaz bir bilgi satırı + ayrı "Yönet" düğmesi
+/// (Play Abonelikleri sayfasını açar).
+class _ProActiveRow extends StatelessWidget {
+  final MuhurColors colors;
+  final RevenueCatService revenueCatService;
+  final VoidCallback onManageTap;
+
+  const _ProActiveRow({
+    required this.colors,
+    required this.revenueCatService,
+    required this.onManageTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      key: const Key('proActiveRow'),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.iconBoxBg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(
+              Icons.workspace_premium_rounded,
+              size: 18,
+              color: AppPalette.accent,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  l10n.proActiveLabel,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 3),
+                // Bitiş/yenileme tarihi RevenueCat'ten okunabiliyorsa
+                // gösterilir; ağ hatası/entitlement bilgisi yoksa nötr bir
+                // "aboneliğin aktif" metnine düşülür (asla hata göstermez).
+                FutureBuilder<ProEntitlementStatus?>(
+                  future: revenueCatService.getProEntitlement(),
+                  builder: (context, snapshot) {
+                    final expiry = snapshot.data?.expirationDate;
+                    final subtitle = expiry != null
+                        ? l10n.proActiveExpirySubtitle(
+                            DateFormat('dd.MM.yyyy').format(expiry),
+                          )
+                        : l10n.proActiveNoExpirySubtitle;
+                    return Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: colors.sectionLabel,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            key: const Key('proManageSubscription'),
+            onPressed: onManageTap,
+            style: TextButton.styleFrom(
+              foregroundColor: AppPalette.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            ),
+            child: Text(
+              l10n.proManageSubscriptionAction,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
