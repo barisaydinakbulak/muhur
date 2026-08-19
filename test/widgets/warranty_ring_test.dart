@@ -10,7 +10,10 @@ import 'package:muhur/widgets/warranty_ring.dart';
 double _paintedFraction(WidgetTester tester) {
   final customPaint = tester.widget<CustomPaint>(
     find
-        .descendant(of: find.byType(WarrantyRing), matching: find.byType(CustomPaint))
+        .descendant(
+          of: find.byType(WarrantyRing),
+          matching: find.byType(CustomPaint),
+        )
         .first,
   );
   return (customPaint.painter as dynamic).fraction as double;
@@ -79,36 +82,35 @@ void main() {
   });
 
   group('WarrantyRing — büyük halka etiketi', () {
-    testWidgets(
-      'Rakam tabular figürlerle çizilir (zıplamasız hizalanır)',
-      (tester) async {
-        await _pump(
-          tester,
-          const WarrantyRing(
-            remainingDays: 10,
-            totalWarrantyDays: 100,
-            ringColor: Colors.red,
-            trackColor: Colors.grey,
-            size: 136,
-            strokeWidth: 13,
-            large: true,
-          ),
-          disableAnimations: true,
-        );
+    testWidgets('Rakam tabular figürlerle çizilir (zıplamasız hizalanır)', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const WarrantyRing(
+          remainingDays: 10,
+          totalWarrantyDays: 100,
+          ringColor: Colors.red,
+          trackColor: Colors.grey,
+          size: 136,
+          strokeWidth: 13,
+          large: true,
+        ),
+        disableAnimations: true,
+      );
 
-        final richText = tester.widgetList<RichText>(find.byType(RichText)).firstWhere(
-          (rt) => rt.text.toPlainText().startsWith('10'),
-        );
-        // Text.rich, verilen TextSpan'i bir dış sarmalayıcının (DefaultTextStyle
-        // birleştirmesi için) çocuğu yapar — asıl stil bir seviye içeride.
-        final wrapper = richText.text as TextSpan;
-        final numberSpan = wrapper.children!.first as TextSpan;
-        expect(
-          numberSpan.style?.fontFeatures,
-          contains(const FontFeature.tabularFigures()),
-        );
-      },
-    );
+      final richText = tester
+          .widgetList<RichText>(find.byType(RichText))
+          .firstWhere((rt) => rt.text.toPlainText().startsWith('10'));
+      // Text.rich, verilen TextSpan'i bir dış sarmalayıcının (DefaultTextStyle
+      // birleştirmesi için) çocuğu yapar — asıl stil bir seviye içeride.
+      final wrapper = richText.text as TextSpan;
+      final numberSpan = wrapper.children!.first as TextSpan;
+      expect(
+        numberSpan.style?.fontFeatures,
+        contains(const FontFeature.tabularFigures()),
+      );
+    });
 
     testWidgets(
       'Detay boyutunda (>=120px) "GÜN KALDI" alt başlığı gösterilir, hero '
@@ -143,6 +145,55 @@ void main() {
           disableAnimations: true,
         );
         expect(find.text('GÜN KALDI'), findsNothing);
+      },
+    );
+
+    // Saha denetimi 2026-08-20: "731ᵍ" + altında "GÜN KALDI" birlikte
+    // "731 gün gün kaldı" gibi okunuyordu ve küçük "g" gram sanılıyordu.
+    testWidgets(
+      'Altyazı gösterilen halkada rakamın "g" soneki YOK; hero halkasında var',
+      (tester) async {
+        await _pump(
+          tester,
+          const WarrantyRing(
+            remainingDays: 731,
+            totalWarrantyDays: 731,
+            ringColor: Colors.green,
+            trackColor: Colors.grey,
+            size: 136,
+            strokeWidth: 13,
+            large: true,
+          ),
+          disableAnimations: true,
+        );
+
+        expect(find.text('GÜN KALDI'), findsOneWidget);
+        final detailText = tester
+            .widgetList<RichText>(find.byType(RichText))
+            .map((rt) => rt.text.toPlainText())
+            .firstWhere((t) => t.startsWith('731'));
+        expect(detailText, '731', reason: '"731g" birim tekrarı');
+
+        // Hero (80px) halkasında altyazı yok — birim orada sonekle taşınır.
+        await _pump(
+          tester,
+          const WarrantyRing(
+            remainingDays: 731,
+            totalWarrantyDays: 731,
+            ringColor: Colors.green,
+            trackColor: Colors.grey,
+            size: 80,
+            strokeWidth: 10,
+            large: true,
+          ),
+          disableAnimations: true,
+        );
+
+        final heroText = tester
+            .widgetList<RichText>(find.byType(RichText))
+            .map((rt) => rt.text.toPlainText())
+            .firstWhere((t) => t.startsWith('731'));
+        expect(heroText, '731g');
       },
     );
   });

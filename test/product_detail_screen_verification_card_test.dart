@@ -235,7 +235,7 @@ void main() {
       await tester.tap(_switchNear('Seri numarasını göster'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(ElevatedButton, 'Paylaş'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Paylaş'));
       await tester.pumpAndSettle();
 
       expect(sharedCard, isNotNull);
@@ -266,7 +266,7 @@ void main() {
     await tester.tap(find.text('Doğrulama Kartı oluştur'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Paylaş'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Paylaş'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Kart oluşturulamadı'), findsOneWidget);
@@ -312,4 +312,52 @@ void main() {
       expect(find.text('Doğrulama Kartı oluştur'), findsOneWidget);
     },
   );
+
+  // Saha denetimi 2026-08-20: sheet'in birincil eylemi olan "Paylaş",
+  // ElevatedButton'un Material 3 varsayılanıyla soluk gri-yeşil bir yüzeydi
+  // ve sayfadaki en zayıf buton gibi duruyordu.
+  for (final (themeName, theme) in [
+    ('aydınlık', AppTheme.light),
+    ('koyu', AppTheme.dark),
+  ]) {
+    testWidgets(
+      '"Paylaş" birincil eylem: marka rengiyle DOLU çizilir ($themeName tema)',
+      (tester) async {
+        tester.view.physicalSize = const Size(400, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: theme,
+            home: ProductDetailScreen(
+              product: _product(),
+              repository: _FakeRepository(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.tap(find.text('Doğrulama Kartı oluştur'));
+        await tester.pumpAndSettle();
+
+        final button = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Paylaş'),
+        );
+        const enabled = <WidgetState>{};
+        expect(
+          button.style?.backgroundColor?.resolve(enabled),
+          theme.colorScheme.primary,
+          reason: 'Dolgu marka rengi olmalı',
+        );
+        expect(
+          button.style?.foregroundColor?.resolve(enabled),
+          theme.colorScheme.onPrimary,
+        );
+      },
+    );
+  }
 }

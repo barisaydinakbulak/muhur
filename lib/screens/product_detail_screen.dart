@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
@@ -13,6 +14,7 @@ import '../models/category.dart';
 import '../models/product.dart';
 import '../services/analytics_service.dart';
 import '../services/document_picker.dart';
+import '../services/notification_service.dart';
 import '../services/pdf_thumbnail.dart';
 import '../services/plan_service.dart';
 import '../services/receipt_document_service.dart';
@@ -76,6 +78,18 @@ class ProductDetailScreen extends StatefulWidget {
   /// share_plus üzerinden çalışan uygulama tembel oluşturulur.
   final VerificationCardService? verificationCardService;
 
+  /// Sistem bildirim izninin O ANKİ durumunu okur — "GARANTİ BİLDİRİMLERİ"
+  /// kartı bunu yansıtır. İzin yokken üç anahtar AÇIK görünüyordu; kullanıcı
+  /// "Şimdi değil" dediyse hiçbir bildirim gelmeyecekken arayüz aksini
+  /// söylüyordu (saha denetimi, 2026-08-20). Testler için enjekte edilebilir;
+  /// verilmezse FirebaseMessaging'den okunur, okunamazsa (Firebase yoksa)
+  /// eski davranış korunur ve `true` döner.
+  final Future<bool> Function()? readNotificationPermission;
+
+  /// Karttaki "İzin ver" düğmesinin eylemi — sistem izin diyaloğunu açar ve
+  /// izin verilirse FCM token'ını kaydeder; yeni izin durumunu döner.
+  final Future<bool> Function()? requestNotificationPermission;
+
   const ProductDetailScreen({
     super.key,
     required this.product,
@@ -89,18 +103,26 @@ class ProductDetailScreen extends StatefulWidget {
     this.shareFile,
     this.analyticsService,
     this.verificationCardService,
+    this.readNotificationPermission,
+    this.requestNotificationPermission,
   });
 
   @override
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
 }
 
-class _ProductDetailScreenState extends State<ProductDetailScreen> {
+class _ProductDetailScreenState extends State<ProductDetailScreen>
+    with WidgetsBindingObserver {
   bool _deleting = false;
   bool _documentBusy = false;
   bool _attachingDocument = false;
   bool _prefsSaving = false;
   bool _maintenanceSaving = false;
+
+  /// Sistem bildirim izni. İYİMSER başlar: ilk kare izin okunmadan çizilir,
+  /// gereksiz "izin yok" uyarısı yanıp sönmesin.
+  bool _notificationsAllowed = true;
+  bool _requestingNotificationPermission = false;
 
   /// Belge ekleme başarılı olunca anında güncellenmesi için ürünün yerel
   /// kopyası — [widget.product] değişmez, ekran bir sonraki açılışta zaten
@@ -144,9 +166,80 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> Function(String path, String label) get _shareFile =>
       widget.shareFile ?? _defaultShareFile;
 
+  static bool _isGranted(AuthorizationStatus status) =>
+      status == AuthorizationStatus.authorized ||
+      status == AuthorizationStatus.provisional;
+
+  /// Firebase hazır değilse (widget testleri) okunamaz — o durumda eski
+  /// davranışı koruyup `true` döner, yani hiçbir uyarı gösterilmez.
+  static Future<bool> _defaultReadNotificationPermission() async {
+    try {
+      final settings = await FirebaseMessaging.instance
+          .getNotificationSettings();
+      return _isGranted(settings.authorizationStatus);
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Sistem izin diyaloğunu açar. İzin verilirse FCM token'ı da kaydedilir —
+  /// kullanıcı ilk sorulduğunda "Şimdi değil" dediyse token hiç yazılmamış
+  /// olur, yalnız izni açmak bildirim gelmesine yetmez.
+  Future<bool> _defaultRequestNotificationPermission() async {
+    try {
+      final uid = widget.uid;
+      if (uid != null) {
+        await NotificationService().requestPermissionAndRegister(uid: uid);
+      } else {
+        await FirebaseMessaging.instance.requestPermission();
+      }
+      return _defaultReadNotificationPermission();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> _refreshNotificationPermission() async {
+    final read =
+        widget.readNotificationPermission ?? _defaultReadNotificationPermission;
+    final allowed = await read();
+    if (!mounted || allowed == _notificationsAllowed) return;
+    setState(() => _notificationsAllowed = allowed);
+  }
+
+  Future<void> _onRequestNotificationPermission() async {
+    if (_requestingNotificationPermission) return;
+    setState(() => _requestingNotificationPermission = true);
+    final request =
+        widget.requestNotificationPermission ??
+        _defaultRequestNotificationPermission;
+    final allowed = await request();
+    if (!mounted) return;
+    setState(() {
+      _notificationsAllowed = allowed;
+      _requestingNotificationPermission = false;
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Kullanıcı sistem ayarlarından izni açıp dönebilir — kart bayat kalmasın.
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshNotificationPermission());
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_refreshNotificationPermission());
     // Asset yükleme tamamlandığında (ilk açılışta henüz bitmemiş olabilir)
     // "Yetkili servis" satırının eşleşme durumunu yeniden değerlendirsin
     // diye (bkz. add_product_screen.dart'taki WarrantyDefaultsService ile
@@ -159,6 +252,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   Future<void> _confirmDelete() async {
     final l10n = AppLocalizations.of(context);
+    // Yıkıcı eylem rengi: `ColorScheme.error` her iki temada da
+    // `AppPalette.danger`'a bağlıdır (bkz. app_theme.dart) — ham hex yok.
+    final danger = Theme.of(context).colorScheme.error;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -169,9 +265,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             onPressed: () => Navigator.of(context).pop(false),
             child: Text(l10n.cancel),
           ),
+          // Yıkıcı eylem "Vazgeç" ile AYNI petrol yeşiliydi, ikisi ayırt
+          // edilmiyordu (saha denetimi, 2026-08-20) — tehlike rengi + kalın.
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.delete),
+            style: TextButton.styleFrom(foregroundColor: danger),
+            child: Text(
+              l10n.delete,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -662,8 +764,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ),
                 ),
                 icon: const Icon(Icons.description_outlined, size: 16),
-                label: Text(l10n.thhCreatePetitionButton),
+                label: Text(
+                  l10n.thhCreatePetitionButton,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
+            ),
+            // "THH" kısaltması uygulamada hiçbir yerde açılmıyordu (saha
+            // denetimi, 2026-08-20) — kısaltmanın GEÇTİĞİ İLK YERDE açılır.
+            const SizedBox(height: 6),
+            Text(
+              l10n.thhAbbreviationHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11.5, color: colors.sectionLabel),
             ),
             const SizedBox(height: 16),
             _NotificationPrefsCard(
@@ -671,6 +786,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               prefs: _notificationPrefs,
               busy: _prefsSaving,
               onChanged: _updateNotificationPrefs,
+              permissionGranted: _notificationsAllowed,
+              requestingPermission: _requestingNotificationPermission,
+              onRequestPermission: _onRequestNotificationPermission,
             ),
             const SizedBox(height: 16),
             _MaintenanceCard(
@@ -1102,21 +1220,36 @@ class _InfoCard extends StatelessWidget {
 /// Garanti bildirimi (60/30/7 gün kala) toggle'ları — kapatılan tip için
 /// sunucudaki `onProductWritten` trigger'ı o ürünün zamanlanmış bildirimini
 /// siler, açılınca yeniden hesaplar.
+///
+/// [permissionGranted] `false` iken (kullanıcı izin diyaloğunda "Şimdi değil"
+/// dedi ya da izni sistemden kapattı) anahtarlar KAPALI ve devre dışı çizilir:
+/// kayıtlı tercih ne olursa olsun o ürüne bildirim gitmiyor, üç anahtarı açık
+/// göstermek yanlış durum bildirmekti (saha denetimi, 2026-08-20). Kayıtlı
+/// tercihe dokunulmaz — izin geri verilince eski değerleriyle görünür.
 class _NotificationPrefsCard extends StatelessWidget {
   final MuhurColors colors;
   final NotificationPrefs prefs;
   final bool busy;
   final ValueChanged<NotificationPrefs> onChanged;
+  final bool permissionGranted;
+  final bool requestingPermission;
+  final VoidCallback onRequestPermission;
 
   const _NotificationPrefsCard({
     required this.colors,
     required this.prefs,
     required this.busy,
     required this.onChanged,
+    required this.permissionGranted,
+    required this.requestingPermission,
+    required this.onRequestPermission,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locked = !permissionGranted;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -1129,7 +1262,7 @@ class _NotificationPrefsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            AppLocalizations.of(context).warrantyNotificationsLabel,
+            l10n.warrantyNotificationsLabel,
             style: TextStyle(
               color: colors.sectionLabel,
               fontSize: 11,
@@ -1137,27 +1270,113 @@ class _NotificationPrefsCard extends StatelessWidget {
               letterSpacing: 0.8,
             ),
           ),
+          if (locked) ...[
+            const SizedBox(height: 10),
+            _NotificationPermissionNotice(
+              colors: colors,
+              busy: requestingPermission,
+              onRequest: onRequestPermission,
+            ),
+          ],
           const SizedBox(height: 4),
           _ToggleRow(
-            label: AppLocalizations.of(context).notify60Label,
-            value: prefs.notify60,
-            onChanged: busy
+            label: l10n.notify60Label,
+            value: prefs.notify60 && permissionGranted,
+            onChanged: (busy || locked)
                 ? null
                 : (v) => onChanged(prefs.copyWith(notify60: v)),
           ),
           _ToggleRow(
-            label: AppLocalizations.of(context).notify30Label,
-            value: prefs.notify30,
-            onChanged: busy
+            label: l10n.notify30Label,
+            value: prefs.notify30 && permissionGranted,
+            onChanged: (busy || locked)
                 ? null
                 : (v) => onChanged(prefs.copyWith(notify30: v)),
           ),
           _ToggleRow(
-            label: AppLocalizations.of(context).notify7Label,
-            value: prefs.notify7,
-            onChanged: busy
+            label: l10n.notify7Label,
+            value: prefs.notify7 && permissionGranted,
+            onChanged: (busy || locked)
                 ? null
                 : (v) => onChanged(prefs.copyWith(notify7: v)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// İzin verilmediğinde bildirim kartının başına giren uyarı şeridi + tek
+/// çıkış yolu olan "İzin ver" düğmesi. Gerekçeli diyalog ömür boyu bir kez
+/// gösterildiği için (`NotificationService._askedPrefKey`) "Şimdi değil"
+/// diyen kullanıcının başka dönüş yolu YOKTU.
+class _NotificationPermissionNotice extends StatelessWidget {
+  final MuhurColors colors;
+  final bool busy;
+  final VoidCallback onRequest;
+
+  const _NotificationPermissionNotice({
+    required this.colors,
+    required this.busy,
+    required this.onRequest,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+      decoration: BoxDecoration(
+        color: colors.warningBg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.warningBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Row + Expanded: uzun uyarı metni büyük textScaler'da sarmalanır,
+          // ikonun yanından taşmaz.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.notifications_off_outlined,
+                size: 16,
+                color: colors.warningText,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.notifPermissionBlockedWarning,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.3,
+                    color: colors.warningText,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: busy ? null : onRequest,
+              style: TextButton.styleFrom(
+                foregroundColor: colors.warningText,
+                visualDensity: VisualDensity.compact,
+              ),
+              child: busy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      l10n.notifPermissionEnableButton,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+            ),
           ),
         ],
       ),
@@ -1592,6 +1811,7 @@ class _VerificationCardSheetState extends State<_VerificationCardSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = MuhurColors.of(context);
+    final scheme = Theme.of(context).colorScheme;
 
     return StreamBuilder<PlanStatus>(
       stream: _planStatus,
@@ -1663,17 +1883,33 @@ class _VerificationCardSheetState extends State<_VerificationCardSheet> {
                         onChanged: (v) => setState(() => _showSerialNumber = v),
                       ),
                     const SizedBox(height: 12),
+                    // Sayfanın BİRİNCİL eylemi. ElevatedButton'un Material 3
+                    // varsayılanı soluk gri-yeşil bir yüzeydi ve en zayıf
+                    // buton gibi duruyordu (saha denetimi, 2026-08-20) —
+                    // marka rengiyle DOLU çizilir.
                     SizedBox(
                       width: double.infinity,
                       height: 50,
-                      child: ElevatedButton.icon(
+                      child: FilledButton.icon(
                         onPressed: _sharing ? null : () => _share(isPro),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: scheme.primary,
+                          foregroundColor: scheme.onPrimary,
+                          textStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
                         icon: _sharing
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 18,
                                 height: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.2,
+                                  color: scheme.onPrimary,
                                 ),
                               )
                             : const Icon(Icons.share_outlined, size: 18),

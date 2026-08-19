@@ -11,6 +11,9 @@ import '../l10n/generated/app_localizations.dart';
 ///   "{gün}g" etiketi (ör. 44px'lik "yaklaşan garantiler" kartları).
 /// - Büyük ([large]=true): kasa hero kartı ve ürün detayında — ortada BÜYÜK
 ///   gün sayısı + altında küçük harf aralıklı "GÜN KALDI" altyazısı.
+///   Altyazı gösterildiğinde rakamın "g" soneki YAZILMAZ: ikisi birlikte
+///   "731g GÜN KALDI" ("731 gün gün kaldı") gibi okunuyordu ve küçük "g"
+///   gram sanılıyordu (saha denetimi, 2026-08-20).
 class WarrantyRing extends StatelessWidget {
   final int remainingDays;
   final int totalWarrantyDays;
@@ -139,6 +142,9 @@ class WarrantyRing extends StatelessWidget {
     // (136px) 34sp hedefine oturur; FittedBox zaten sığmazsa küçültür, bu
     // yalnız orantıyı belirler.
     final numberFontSize = (size * 0.25).clamp(16.0, 40.0);
+    // "GÜN KALDI" altyazısı yalnız 120px+ halkalarda sığıyor; birimi orada
+    // altyazı taşıdığı için rakamın soneki gereksiz (bkz. sınıf dokümanı).
+    final showCaption = size >= 120;
     final numberLine = Text.rich(
       TextSpan(
         text: '$remainingDays',
@@ -149,21 +155,22 @@ class WarrantyRing extends StatelessWidget {
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
         children: [
-          TextSpan(
-            text: AppLocalizations.of(context).warrantyRingDaySuffix,
-            style: TextStyle(
-              fontSize: numberFontSize * 0.48,
-              fontWeight: FontWeight.w700,
-              color: ringColor,
+          if (!showCaption)
+            TextSpan(
+              text: AppLocalizations.of(context).warrantyRingDaySuffix,
+              style: TextStyle(
+                fontSize: numberFontSize * 0.48,
+                fontWeight: FontWeight.w700,
+                color: ringColor,
+              ),
             ),
-          ),
         ],
       ),
       maxLines: 1,
       textAlign: TextAlign.center,
     );
 
-    if (size < 120) {
+    if (!showCaption) {
       return SizedBox(
         width: innerWidth,
         child: FittedBox(fit: BoxFit.scaleDown, child: numberLine),
