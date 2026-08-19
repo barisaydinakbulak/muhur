@@ -61,11 +61,11 @@ void main() {
         await tester.pump();
         expect(find.byType(OnboardingScreen), findsOneWidget);
 
-        // 3 sayfayı gez: İleri, İleri, sonra son sayfada "Başla".
-        await tester.tap(find.text('İleri'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('İleri'));
-        await tester.pumpAndSettle();
+        // 6 sayfayı gez: 5 kez İleri, sonra son sayfada "Başla".
+        for (var i = 0; i < 5; i++) {
+          await tester.tap(find.text('İleri'));
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.text('Başla'));
         await tester.pumpAndSettle();
 
@@ -146,14 +146,78 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Fişini çek, gerisini bırak'), findsOneWidget);
 
-      // Son sayfaya kadar ilerlerken de taşma olmamalı.
-      await tester.tap(find.text('İleri'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      await tester.tap(find.text('İleri'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
+      // Son sayfaya kadar (6 sayfa) ilerlerken de taşma olmamalı.
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(find.text('İleri'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
       expect(find.text('Başla'), findsOneWidget);
     });
+
+    testWidgets(
+      '360dp genişlik + 1.3x textScaler + açık temada + EN dilinde taşma olmaz',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(360, 800),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: MaterialApp(
+              locale: const Locale('en'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              theme: ThemeData.light(),
+              home: OnboardingScreen(onFinish: () {}),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+
+        for (var i = 0; i < 5; i++) {
+          await tester.tap(find.text('Next'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+        }
+        expect(find.text('Get started'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      '6 sayfanın tamamı (yeni özellikler dahil) sırayla görüntülenir',
+      (tester) async {
+        await tester.pumpWidget(_wrap(OnboardingScreen(onFinish: () {})));
+        await tester.pump();
+
+        const expectedTitles = [
+          'Fişini çek, gerisini bırak',
+          'Garantin bitmeden haber veririz',
+          'Bakımını da unutmayız',
+          'Sorun çıkarsa yanındayız',
+          'İkinci elde güven ver',
+          'Belgen hep yanında',
+        ];
+
+        for (var i = 0; i < expectedTitles.length; i++) {
+          expect(find.text(expectedTitles[i]), findsOneWidget);
+          if (i < expectedTitles.length - 1) {
+            await tester.tap(find.text('İleri'));
+            await tester.pumpAndSettle();
+          }
+        }
+
+        // Son sayfada artık "İleri" değil "Başla" gösterilir.
+        expect(find.text('İleri'), findsNothing);
+        expect(find.text('Başla'), findsOneWidget);
+      },
+    );
   });
 }

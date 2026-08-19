@@ -819,7 +819,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingBody1 =>
-      'Scan your receipt with the camera or gallery — AI reads the product, amount, and warranty info for you.';
+      'Scan with the camera or gallery — one receipt or dozens at once; AI reads the product, amount, and warranty info for you.';
 
   @override
   String get onboardingTitle2 => 'We\'ll remind you before your warranty ends';
@@ -829,11 +829,32 @@ class AppLocalizationsEn extends AppLocalizations {
       'We notify you 60, 30, and 7 days ahead — no warranty ever slips by.';
 
   @override
-  String get onboardingTitle3 => 'Your documents, always at hand';
+  String get onboardingTitle3 => 'We won\'t let maintenance slip either';
 
   @override
   String get onboardingBody3 =>
-      'Every receipt in your vault opens, downloads, or shares in one tap.';
+      'From boilers to vehicle inspections, set a maintenance reminder on your own schedule — even after the warranty ends.';
+
+  @override
+  String get onboardingTitle4 => 'We\'ve got your back if something goes wrong';
+
+  @override
+  String get onboardingBody4 =>
+      'Find the nearest authorized service, and generate a ready consumer-rights petition draft in one tap if you need it.';
+
+  @override
+  String get onboardingTitle5 => 'Build trust when reselling';
+
+  @override
+  String get onboardingBody5 =>
+      'Share a Verification Card that proves your warranty is real when you sell the item.';
+
+  @override
+  String get onboardingTitle6 => 'Your documents, always at hand';
+
+  @override
+  String get onboardingBody6 =>
+      'Every receipt in your vault opens, searches, exports, or shares in one tap.';
 
   @override
   String get feedbackMenuTitle => 'Send feedback';

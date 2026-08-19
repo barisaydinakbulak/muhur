@@ -1391,7 +1391,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingBody1.
   ///
   /// In tr, this message translates to:
-  /// **'Kamerayla ya da galeriden fişini tara — yapay zekâ ürün, tutar ve garanti bilgisini senin için okur.'**
+  /// **'Kamerayla ya da galeriden tara — tek fiş ya da onlarcasını birden; yapay zekâ ürün, tutar ve garanti bilgisini senin için okur.'**
   String get onboardingBody1;
 
   /// No description provided for @onboardingTitle2.
@@ -1409,14 +1409,50 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingTitle3.
   ///
   /// In tr, this message translates to:
-  /// **'Belgen hep yanında'**
+  /// **'Bakımını da unutmayız'**
   String get onboardingTitle3;
 
   /// No description provided for @onboardingBody3.
   ///
   /// In tr, this message translates to:
-  /// **'Kasandaki her fatura tek dokunuşla açılır, indirilir ya da paylaşılır.'**
+  /// **'Kombiden araç muayenesine, dilediğin aralıkla bakım hatırlatıcısı kur — garanti bitse bile cihazın bakımsız kalmaz.'**
   String get onboardingBody3;
+
+  /// No description provided for @onboardingTitle4.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sorun çıkarsa yanındayız'**
+  String get onboardingTitle4;
+
+  /// No description provided for @onboardingBody4.
+  ///
+  /// In tr, this message translates to:
+  /// **'En yakın yetkili servisi bul, gerekirse hazır THH dilekçe taslağını bir dokunuşla oluştur.'**
+  String get onboardingBody4;
+
+  /// No description provided for @onboardingTitle5.
+  ///
+  /// In tr, this message translates to:
+  /// **'İkinci elde güven ver'**
+  String get onboardingTitle5;
+
+  /// No description provided for @onboardingBody5.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ürününü satarken garantisinin gerçek olduğunu kanıtlayan Doğrulama Kartı\'nı paylaş.'**
+  String get onboardingBody5;
+
+  /// No description provided for @onboardingTitle6.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belgen hep yanında'**
+  String get onboardingTitle6;
+
+  /// No description provided for @onboardingBody6.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasandaki her fatura tek dokunuşla açılır, aranır, dışa aktarılır ya da paylaşılır.'**
+  String get onboardingBody6;
 
   /// No description provided for @feedbackMenuTitle.
   ///

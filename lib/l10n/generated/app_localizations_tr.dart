@@ -818,7 +818,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingBody1 =>
-      'Kamerayla ya da galeriden fişini tara — yapay zekâ ürün, tutar ve garanti bilgisini senin için okur.';
+      'Kamerayla ya da galeriden tara — tek fiş ya da onlarcasını birden; yapay zekâ ürün, tutar ve garanti bilgisini senin için okur.';
 
   @override
   String get onboardingTitle2 => 'Garantin bitmeden haber veririz';
@@ -828,11 +828,32 @@ class AppLocalizationsTr extends AppLocalizations {
       'Süre dolmadan 60, 30 ve 7 gün kala hatırlatırız — hiçbir garanti gözden kaçmaz.';
 
   @override
-  String get onboardingTitle3 => 'Belgen hep yanında';
+  String get onboardingTitle3 => 'Bakımını da unutmayız';
 
   @override
   String get onboardingBody3 =>
-      'Kasandaki her fatura tek dokunuşla açılır, indirilir ya da paylaşılır.';
+      'Kombiden araç muayenesine, dilediğin aralıkla bakım hatırlatıcısı kur — garanti bitse bile cihazın bakımsız kalmaz.';
+
+  @override
+  String get onboardingTitle4 => 'Sorun çıkarsa yanındayız';
+
+  @override
+  String get onboardingBody4 =>
+      'En yakın yetkili servisi bul, gerekirse hazır THH dilekçe taslağını bir dokunuşla oluştur.';
+
+  @override
+  String get onboardingTitle5 => 'İkinci elde güven ver';
+
+  @override
+  String get onboardingBody5 =>
+      'Ürününü satarken garantisinin gerçek olduğunu kanıtlayan Doğrulama Kartı\'nı paylaş.';
+
+  @override
+  String get onboardingTitle6 => 'Belgen hep yanında';
+
+  @override
+  String get onboardingBody6 =>
+      'Kasandaki her fatura tek dokunuşla açılır, aranır, dışa aktarılır ya da paylaşılır.';
 
   @override
   String get feedbackMenuTitle => 'Geri bildirim gönder';

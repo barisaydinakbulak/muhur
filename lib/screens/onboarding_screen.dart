@@ -78,7 +78,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _controller = PageController();
   int _page = 0;
 
-  static const _pageCount = 3;
+  static const _pageCount = 6;
 
   @override
   void dispose() {
@@ -115,9 +115,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         body: l10n.onboardingBody2,
       ),
       _OnboardingPageData(
-        icon: Icons.folder_shared_outlined,
+        icon: Icons.handyman_outlined,
         title: l10n.onboardingTitle3,
         body: l10n.onboardingBody3,
+      ),
+      _OnboardingPageData(
+        icon: Icons.support_agent_outlined,
+        title: l10n.onboardingTitle4,
+        body: l10n.onboardingBody4,
+      ),
+      _OnboardingPageData(
+        icon: Icons.verified_outlined,
+        title: l10n.onboardingTitle5,
+        body: l10n.onboardingBody5,
+      ),
+      _OnboardingPageData(
+        icon: Icons.folder_shared_outlined,
+        title: l10n.onboardingTitle6,
+        body: l10n.onboardingBody6,
       ),
     ];
 
