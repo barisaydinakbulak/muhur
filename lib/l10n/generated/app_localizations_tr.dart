@@ -270,6 +270,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get vaultFilterAllChip => 'Tümü';
 
   @override
+  String get vaultCategoryLabel => 'KATEGORİ';
+
+  @override
   String get vaultWarrantyStatusLabel => 'GARANTİ DURUMU';
 
   @override
@@ -333,6 +336,16 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String heroTotalValueLabel(String amount) {
     return 'Toplam değer $amount';
+  }
+
+  @override
+  String heroFreeQuotaChip(int count, int limit) {
+    return '$count/$limit ürün';
+  }
+
+  @override
+  String heroFreeQuotaTooltip(int limit) {
+    return 'Ücretsiz planda $limit ürüne kadar ekleyebilirsin — sınırsız için Pro';
   }
 
   @override
@@ -738,16 +751,42 @@ class AppLocalizationsTr extends AppLocalizations {
   String get editProductSavedSnackbar => 'Ürün güncellendi';
 
   @override
+  String get scanSheetTitle => 'Nasıl ekleyelim?';
+
+  @override
+  String get scanSheetSubtitle =>
+      'Belgeyi okutmak en hızlısı — alanları yapay zekâ doldurur';
+
+  @override
   String get scanCamera => 'Fatura tara (kamera)';
+
+  @override
+  String get scanCameraSubtitle => 'Belgeyi çek, alanlar kendiliğinden dolsun';
+
+  @override
+  String get scanRecommendedBadge => 'ÖNERİLEN';
 
   @override
   String get scanGallery => 'Galeriden seç';
 
   @override
+  String get scanGallerySubtitle =>
+      'Birden fazla görsel seçebilirsin — toplu tarama';
+
+  @override
   String get scanPdf => 'PDF seç';
 
   @override
+  String get scanPdfSubtitle => 'Birden fazla PDF seçebilirsin — toplu tarama';
+
+  @override
   String get scanManual => 'Elle ekle';
+
+  @override
+  String get scanManualSubtitle => 'Belge yok — alanları kendin doldur';
+
+  @override
+  String get savingLabel => 'Kaydediliyor…';
 
   @override
   String get proComingSoonSnackbar =>
@@ -784,6 +823,20 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get proBadgeLabel => 'PRO';
+
+  @override
+  String get proGateExportTitle => 'Dışa aktarma Pro\'da';
+
+  @override
+  String get proGateExportSubtitle =>
+      'Kasanın tamamını PDF ya da CSV olarak indir';
+
+  @override
+  String get proGateReportTitle => 'Harcama raporu Pro\'da';
+
+  @override
+  String get proGateReportSubtitle =>
+      'Kategori ve yıl bazında ne harcadığını gör';
 
   @override
   String get proUnlockedTitle => 'Mühür Pro etkin!';
@@ -862,7 +915,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get notifPermissionBody =>
-      'Garanti süresi dolmadan 60, 30 ve 7 gün kala sana bildirim gönderelim. İstediğin zaman Profil\'den kapatabilirsin.';
+      'Garanti süresi dolmadan 60, 30 ve 7 gün kala sana bildirim gönderelim. İstediğin zaman ürün detayındaki \"Garanti bildirimleri\" kartından kapatabilirsin.';
+
+  @override
+  String get notifPermissionBlockedWarning =>
+      'Bildirim izni verilmedi — bu ürün için hatırlatma gönderilemez.';
+
+  @override
+  String get notifPermissionEnableButton => 'İzin ver';
 
   @override
   String get onboardingSkip => 'Atla';
@@ -1175,6 +1235,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get thhCreatePetitionButton => 'THH dilekçe taslağı oluştur';
+
+  @override
+  String get thhAbbreviationHint => 'THH — Tüketici Hakem Heyeti';
 
   @override
   String get thhScreenTitle => 'THH Dilekçe Taslağı';

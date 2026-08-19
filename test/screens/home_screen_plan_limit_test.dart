@@ -156,7 +156,7 @@ void main() {
   });
 
   testWidgets(
-    '12 ürün: hero kartın "12/2" rozeti görünür ama eski uyarı şeridi yok',
+    '12 ürün: hero kartın "12/2 ürün" rozeti görünür ama eski uyarı şeridi yok',
     (tester) async {
       final repository = _FakeRepository(
         List.generate(12, (i) => _product('p$i')),
@@ -178,12 +178,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('sınırsız için Pro'), findsNothing);
-      expect(find.text('12/2'), findsOneWidget);
+      expect(find.text('12/2 ürün'), findsOneWidget);
     },
   );
 
   testWidgets(
-    '13 ürün: hero kartın "13/2" rozetine dokununca Pro ekranı açılır',
+    '13 ürün: hero kartın "13/2 ürün" rozetine dokununca Pro ekranı açılır',
     (tester) async {
       final repository = _FakeRepository(
         List.generate(13, (i) => _product('p$i')),
@@ -204,7 +204,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('13/2'), findsOneWidget);
+      expect(find.text('13/2 ürün'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('heroBadge')));
       await tester.pumpAndSettle();

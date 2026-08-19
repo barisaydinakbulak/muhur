@@ -172,6 +172,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
 
+  /// Kasa sekmesindeki arama/filtre paneli açık mı — FAB'ın görünürlüğünü
+  /// belirler (bkz. [_onVaultSearchActiveChanged]). Panelin kendi durumu
+  /// [_VaultContentState]'te tutulur, buraya yalnız yansıtılır.
+  bool _vaultSearchActive = false;
+
   /// Kök/ana ekranda sistem geri tuşuna TEK basışta uygulamadan çıkılmasın
   /// diye — bu ekran Navigator'ın en altındaki rotadır (pop edilecek başka
   /// sayfa yok), varsayılan davranış doğrudan uygulamayı kapatırdı. İlk
@@ -660,7 +665,22 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _onNavTap(int index) {
-    setState(() => _selectedIndex = index);
+    setState(() {
+      _selectedIndex = index;
+      // Sekme değişince Kasa gövdesi ağaçtan çıkar ve arama paneli durumu
+      // sıfırlanır — bayrak açık kalırsa Kasa'ya dönüldüğünde FAB gizli
+      // kalırdı.
+      _vaultSearchActive = false;
+    });
+  }
+
+  /// Kasa'daki arama/filtre paneli açıkken FAB gizlenir: panel açılınca klavye
+  /// de gelir ve merkeze yanaşmış FAB tam olarak arama kutusunun/sonuç
+  /// metninin üstüne oturuyordu (saha denetimi bulgusu). Arama modunda
+  /// kullanıcı ürün ARIYOR, ürün EKLEMİYOR — buton kapatılınca geri gelir.
+  void _onVaultSearchActiveChanged(bool active) {
+    if (_vaultSearchActive == active) return;
+    setState(() => _vaultSearchActive = active);
   }
 
   void _dismissGuestBanner() {
@@ -699,6 +719,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onGuestBannerDismiss: _dismissGuestBanner,
             guestConnectBusy: _guestConnectBusy,
             homeWidgetSyncService: widget.homeWidgetSyncService,
+            onSearchActiveChanged: _onVaultSearchActiveChanged,
           )
         : ProfileScreen(
             authService: _authService,
@@ -713,8 +734,8 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       child: Scaffold(
         body: SafeArea(child: body),
-        floatingActionButton: _selectedIndex == 0
-            ? _SealFab(onPressed: _onAddPressed)
+        floatingActionButton: _selectedIndex == 0 && !_vaultSearchActive
+            ? _SealFab(key: const Key('vaultAddFab'), onPressed: _onAddPressed)
             : null,
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         bottomNavigationBar: BottomAppBar(
@@ -771,6 +792,10 @@ class _VaultBody extends StatefulWidget {
   final bool guestConnectBusy;
   final HomeWidgetSyncService? homeWidgetSyncService;
 
+  /// Arama/filtre paneli açılıp kapandığında haber verir — ana ekran FAB'ı
+  /// buna göre gizler/gösterir.
+  final ValueChanged<bool>? onSearchActiveChanged;
+
   const _VaultBody({
     this.onAvatarTap,
     required this.repository,
@@ -783,6 +808,7 @@ class _VaultBody extends StatefulWidget {
     required this.onGuestBannerDismiss,
     this.guestConnectBusy = false,
     this.homeWidgetSyncService,
+    this.onSearchActiveChanged,
   });
 
   @override
@@ -862,6 +888,7 @@ class _VaultBodyState extends State<_VaultBody> {
             onGuestBannerConnectTap: widget.onGuestBannerConnectTap,
             onGuestBannerDismiss: widget.onGuestBannerDismiss,
             guestConnectBusy: widget.guestConnectBusy,
+            onSearchActiveChanged: widget.onSearchActiveChanged,
           );
         }
         return StreamBuilder<List<InboxItem>>(
@@ -886,6 +913,7 @@ class _VaultBodyState extends State<_VaultBody> {
                   onGuestBannerConnectTap: widget.onGuestBannerConnectTap,
                   onGuestBannerDismiss: widget.onGuestBannerDismiss,
                   guestConnectBusy: widget.guestConnectBusy,
+                  onSearchActiveChanged: widget.onSearchActiveChanged,
                 );
               },
             );
@@ -915,6 +943,9 @@ class _VaultContent extends StatefulWidget {
   final VoidCallback onGuestBannerDismiss;
   final bool guestConnectBusy;
 
+  /// Arama/filtre paneli açılıp kapandığında ana ekrana haber verir.
+  final ValueChanged<bool>? onSearchActiveChanged;
+
   const _VaultContent({
     this.onAvatarTap,
     required this.products,
@@ -929,6 +960,7 @@ class _VaultContent extends StatefulWidget {
     required this.onGuestBannerConnectTap,
     required this.onGuestBannerDismiss,
     this.guestConnectBusy = false,
+    this.onSearchActiveChanged,
   });
 
   @override
@@ -966,6 +998,9 @@ class _VaultContentState extends State<_VaultContent> {
         _warrantyFilter = null;
       }
     });
+    // Ana ekran FAB'ı arama modunda gizlensin (bkz.
+    // [_HomeScreenState._onVaultSearchActiveChanged]).
+    widget.onSearchActiveChanged?.call(_searchPanelOpen);
   }
 
   void _onSearchChanged(String value) {
@@ -1018,12 +1053,18 @@ class _VaultContentState extends State<_VaultContent> {
               .toList()
         : products;
 
-    // NOT (tasarım kararı): "yaklaşan garantiler" şeridi ve üst uyarı/güven
-    // kartı arama/filtre AKTİFKEN de her zaman görünür kalır — bunlar kasanın
-    // GENELİNİN sağlığını özetler (tüm ürünlere göre), aramanın daralttığı
-    // liste değil. Geçici bir arama sırasında bu genel görünümün kaybolması
-    // kullanıcının "büyük resmi" kaybetmesine yol açardı; bu yüzden hep
-    // `products` üzerinden hesaplanır, `filteredProducts` üzerinden DEĞİL.
+    // NOT (tasarım kararı, saha denetimiyle GÜNCELLENDİ): kasanın genel
+    // sağlığını özetleyen üst blok (kahraman kart, misafir şeridi, gelen
+    // kutusu şeritleri, yaklaşan garantiler / "hepsi güvende" kartı) arama
+    // paneli KAPALIYKEN her zaman görünür — ama panel açıkken tamamen
+    // gizlenir. Gerekçe: telefonda bu blok ekranın yarısını kaplıyordu,
+    // arama sonuçları katlamanın altında kalıyordu (bkz. gece denetimi).
+    // Arama modunda kullanıcı tek bir ürünü arıyor, "büyük resmi" değil;
+    // panel kapanınca blok olduğu gibi geri gelir.
+    //
+    // Hesap yine `products` üzerinden yapılır, `filteredProducts` üzerinden
+    // DEĞİL: blok göründüğünde kasanın tamamını özetlemelidir.
+    final headerVisible = !_searchPanelOpen;
     final upcoming =
         products
             .where(
@@ -1056,81 +1097,83 @@ class _VaultContentState extends State<_VaultContent> {
           // aktif olsa bile HER ZAMAN false (bkz. PlanService.isPro).
           isPro: PlanService.isPro,
         ),
-        const SizedBox(height: 16),
-        VaultHeroCard(
-          products: products,
-          onBadgeTap: () async {
-            final purchased = await showProScreen(
-              context,
-              uid: uid,
-              trigger: 'hero',
-              authService: widget.authService,
-              repository: widget.repository,
-            );
-            // Rozet + kart ("n/2 ürün") satın alma sonrası anında güncellensin
-            // diye — `PlanService.isPro` girdilerinin değişimi kendiliğinden yeniden çizim
-            // tetiklemez (bkz. `plan_service.dart`).
-            if (purchased && mounted) setState(() {});
-          },
-        ),
-        const SizedBox(height: 16),
-        GuestBanner(
-          authService: authService,
-          dismissed: guestBannerDismissed,
-          onConnectTap: onGuestBannerConnectTap,
-          onDismiss: onGuestBannerDismiss,
-          busy: guestConnectBusy,
-        ),
-        if (inboxItems.isNotEmpty) ...[
-          _InboxStrip(
-            count: inboxItems.length,
-            colors: colors,
-            onTap: () => onInboxItemTap(inboxItems.first),
+        if (headerVisible) ...[
+          const SizedBox(height: 16),
+          VaultHeroCard(
+            products: products,
+            onBadgeTap: () async {
+              final purchased = await showProScreen(
+                context,
+                uid: uid,
+                trigger: 'hero',
+                authService: widget.authService,
+                repository: widget.repository,
+              );
+              // Rozet + kart ("n/2 ürün") satın alma sonrası anında güncellensin
+              // diye — `PlanService.isPro` girdilerinin değişimi kendiliğinden yeniden çizim
+              // tetiklemez (bkz. `plan_service.dart`).
+              if (purchased && mounted) setState(() {});
+            },
           ),
-          const SizedBox(height: 8),
-        ],
-        if (failedInboxItems.isNotEmpty) ...[
-          _FailedInboxStrip(
-            count: failedInboxItems.length,
-            colors: colors,
-            onTap: () => showFailedInboxDialog(
-              context,
-              failedInboxItems,
-              inboxRepository!,
+          const SizedBox(height: 16),
+          GuestBanner(
+            authService: authService,
+            dismissed: guestBannerDismissed,
+            onConnectTap: onGuestBannerConnectTap,
+            onDismiss: onGuestBannerDismiss,
+            busy: guestConnectBusy,
+          ),
+          if (inboxItems.isNotEmpty) ...[
+            _InboxStrip(
+              count: inboxItems.length,
+              colors: colors,
+              onTap: () => onInboxItemTap(inboxItems.first),
             ),
-          ),
-          const SizedBox(height: 20),
-        ] else if (inboxItems.isNotEmpty)
-          const SizedBox(height: 12),
-        if (products.isNotEmpty) ...[
-          if (upcoming.isNotEmpty) ...[
-            _WarningBanner(count: upcoming.length, colors: colors),
-            const SizedBox(height: 20),
-            _SectionLabel(text: l10n.upcomingWarrantiesLabel, colors: colors),
-            const SizedBox(height: 10),
-            // Sabit yükseklik yerine SingleChildScrollView + Row: kartların
-            // yüksekliği içeriğe göre belirlenir, büyük textScaler'da taşmaz.
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < upcoming.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 10),
-                    _WarrantyRingCard(
-                      product: upcoming[i],
-                      colors: colors,
-                      repository: repository,
-                      uid: uid,
-                    ),
-                  ],
-                ],
+            const SizedBox(height: 8),
+          ],
+          if (failedInboxItems.isNotEmpty) ...[
+            _FailedInboxStrip(
+              count: failedInboxItems.length,
+              colors: colors,
+              onTap: () => showFailedInboxDialog(
+                context,
+                failedInboxItems,
+                inboxRepository!,
               ),
             ),
             const SizedBox(height: 20),
-          ] else ...[
-            _TrustCard(colors: colors, nearestEnd: nearestUpcomingEnd),
-            const SizedBox(height: 20),
+          ] else if (inboxItems.isNotEmpty)
+            const SizedBox(height: 12),
+          if (products.isNotEmpty) ...[
+            if (upcoming.isNotEmpty) ...[
+              _WarningBanner(count: upcoming.length, colors: colors),
+              const SizedBox(height: 20),
+              _SectionLabel(text: l10n.upcomingWarrantiesLabel, colors: colors),
+              const SizedBox(height: 10),
+              // Sabit yükseklik yerine SingleChildScrollView + Row: kartların
+              // yüksekliği içeriğe göre belirlenir, büyük textScaler'da taşmaz.
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < upcoming.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 10),
+                      _WarrantyRingCard(
+                        product: upcoming[i],
+                        colors: colors,
+                        repository: repository,
+                        uid: uid,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ] else ...[
+              _TrustCard(colors: colors, nearestEnd: nearestUpcomingEnd),
+              const SizedBox(height: 20),
+            ],
           ],
         ],
         Row(
@@ -1160,6 +1203,12 @@ class _VaultContentState extends State<_VaultContent> {
             onChanged: _onSearchChanged,
           ),
           const SizedBox(height: 12),
+          // Kategori satırının başlığı: alttaki "GARANTİ DURUMU" satırının
+          // başlığı vardı ama bunun yoktu — iki satır da "Tümü" çipiyle
+          // başladığı için ekranda üst üste iki aynı çip görünüyor, hangisinin
+          // neyi filtrelediği anlaşılmıyordu (saha denetimi bulgusu).
+          _SectionLabel(text: l10n.vaultCategoryLabel, colors: colors),
+          const SizedBox(height: 8),
           _FilterChipRow(
             colors: colors,
             children: [
@@ -1478,24 +1527,80 @@ class _VaultSearchField extends StatelessWidget {
 /// çıktığında (bkz. [defaultCategories]) bir [Wrap] dikeyde çok yer
 /// kaplardı; mevcut "yaklaşan garantiler" şeridiyle aynı yatay kaydırma
 /// deseni burada da kullanılıyor.
-class _FilterChipRow extends StatelessWidget {
+class _FilterChipRow extends StatefulWidget {
   final MuhurColors colors;
   final List<Widget> children;
 
   const _FilterChipRow({required this.colors, required this.children});
 
   @override
+  State<_FilterChipRow> createState() => _FilterChipRowState();
+}
+
+class _FilterChipRowState extends State<_FilterChipRow> {
+  /// Kaydırma ipucu (sağ kenardaki solma) yalnız gerçekten kaydırılacak
+  /// içerik varken çizilir — ilk kare çizilmeden `maxScrollExtent` bilinmez,
+  /// bu yüzden ilk kareden sonra bir kez daha kurulur.
+  final ScrollController _controller = ScrollController();
+  bool _hasMoreRight = false;
+
+  static const double _fadeWidth = 28;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_syncFade);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncFade());
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_syncFade);
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _syncFade() {
+    if (!mounted || !_controller.hasClients) return;
+    final hasMore = _controller.position.extentAfter > 1;
+    if (hasMore != _hasMoreRight) setState(() => _hasMoreRight = hasMore);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    final row = SingleChildScrollView(
+      controller: _controller,
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          for (var i = 0; i < children.length; i++) ...[
+          for (var i = 0; i < widget.children.length; i++) ...[
             if (i > 0) const SizedBox(width: 8),
-            children[i],
+            widget.children[i],
           ],
         ],
       ),
+    );
+    if (!_hasMoreRight) return row;
+    // Sağdaki çip eskiden kelimenin ortasından kesiliyordu ve satırın
+    // kaydırılabildiğine dair hiçbir işaret yoktu (saha denetimi bulgusu).
+    // Zemin rengine bağlı bir gradyan yerine içeriğin kendisini saydamlaştıran
+    // maske kullanılır — hem aydınlık hem karanlık temada aynı şekilde çalışır.
+    return ShaderMask(
+      key: const Key('vaultFilterScrollHint'),
+      shaderCallback: (bounds) => LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: const [Colors.white, Colors.white, Colors.transparent],
+        stops: [
+          0,
+          bounds.width <= _fadeWidth
+              ? 0
+              : (1 - _fadeWidth / bounds.width).clamp(0.0, 1.0),
+          1,
+        ],
+      ).createShader(bounds),
+      blendMode: BlendMode.dstIn,
+      child: row,
     );
   }
 }
@@ -1641,30 +1746,49 @@ class _Avatar extends StatelessWidget {
       initialData: authService.currentUser,
       builder: (context, snapshot) {
         final user = snapshot.data;
-        return InkWell(
-          key: const Key('topBarAvatar'),
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 32,
-            height: 32,
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                color: AppPalette.primary,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                // Baş harf her zaman aynı boyutta kalsın — büyük textScaler'da
-                // halkayı taşırmasın.
-                child: MediaQuery.withNoTextScaling(
-                  child: Text(
-                    avatarInitialFor(user),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    maxLines: 1,
+        final hasInitial = avatarHasInitialFor(user);
+        return Tooltip(
+          message: AppLocalizations.of(context).navProfile,
+          child: InkWell(
+            key: const Key('topBarAvatar'),
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Semantics(
+              button: true,
+              label: AppLocalizations.of(context).navProfile,
+              child: SizedBox(
+                width: 32,
+                height: 32,
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: AppPalette.primary,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    // Misafirde (ad/e-posta yokken) baş harf "?" olurdu ve koyu
+                    // daire içindeki soru işareti saha denetiminde "yardım
+                    // düğmesi" sanıldı — oysa buton Profil'e götürür. Artık
+                    // misafirde net bir kişi silueti çizilir.
+                    child: hasInitial
+                        // Baş harf her zaman aynı boyutta kalsın — büyük
+                        // textScaler'da halkayı taşırmasın.
+                        ? MediaQuery.withNoTextScaling(
+                            child: Text(
+                              avatarInitialFor(user),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                            ),
+                          )
+                        : const Icon(
+                            key: Key('topBarAvatarGuestIcon'),
+                            Icons.person_rounded,
+                            size: 19,
+                            color: Colors.white,
+                          ),
                   ),
                 ),
               ),
@@ -2257,7 +2381,7 @@ class _NavButton extends StatelessWidget {
 class _SealFab extends StatelessWidget {
   final VoidCallback onPressed;
 
-  const _SealFab({required this.onPressed});
+  const _SealFab({super.key, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {

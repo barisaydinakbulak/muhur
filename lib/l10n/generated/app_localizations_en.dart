@@ -271,6 +271,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get vaultFilterAllChip => 'All';
 
   @override
+  String get vaultCategoryLabel => 'CATEGORY';
+
+  @override
   String get vaultWarrantyStatusLabel => 'WARRANTY STATUS';
 
   @override
@@ -334,6 +337,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String heroTotalValueLabel(String amount) {
     return 'Total value $amount';
+  }
+
+  @override
+  String heroFreeQuotaChip(int count, int limit) {
+    return '$count/$limit products';
+  }
+
+  @override
+  String heroFreeQuotaTooltip(int limit) {
+    return 'The free plan holds up to $limit products — go Pro for unlimited';
   }
 
   @override
@@ -740,16 +753,42 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editProductSavedSnackbar => 'Product updated';
 
   @override
+  String get scanSheetTitle => 'How should we add it?';
+
+  @override
+  String get scanSheetSubtitle =>
+      'Scanning the document is fastest — AI fills the fields';
+
+  @override
   String get scanCamera => 'Scan receipt (camera)';
+
+  @override
+  String get scanCameraSubtitle =>
+      'Snap the document, the fields fill themselves';
+
+  @override
+  String get scanRecommendedBadge => 'RECOMMENDED';
 
   @override
   String get scanGallery => 'Choose from gallery';
 
   @override
+  String get scanGallerySubtitle => 'Pick more than one image — batch scan';
+
+  @override
   String get scanPdf => 'Choose PDF';
 
   @override
+  String get scanPdfSubtitle => 'Pick more than one PDF — batch scan';
+
+  @override
   String get scanManual => 'Add manually';
+
+  @override
+  String get scanManualSubtitle => 'No document — fill the fields yourself';
+
+  @override
+  String get savingLabel => 'Saving…';
 
   @override
   String get proComingSoonSnackbar =>
@@ -786,6 +825,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get proBadgeLabel => 'PRO';
+
+  @override
+  String get proGateExportTitle => 'Export is a Pro feature';
+
+  @override
+  String get proGateExportSubtitle => 'Download your whole vault as PDF or CSV';
+
+  @override
+  String get proGateReportTitle => 'Spending report is a Pro feature';
+
+  @override
+  String get proGateReportSubtitle => 'See what you spent by category and year';
 
   @override
   String get proUnlockedTitle => 'Mühür Pro is active!';
@@ -864,7 +915,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifPermissionBody =>
-      'We\'ll notify you 60, 30, and 7 days before your warranty expires. You can turn this off anytime from Profile.';
+      'We\'ll notify you 60, 30, and 7 days before your warranty expires. You can turn this off anytime from the \"Warranty notifications\" card on the product detail page.';
+
+  @override
+  String get notifPermissionBlockedWarning =>
+      'Notification permission not granted — no reminders can be sent for this product.';
+
+  @override
+  String get notifPermissionEnableButton => 'Allow';
 
   @override
   String get onboardingSkip => 'Skip';
@@ -1174,6 +1232,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get thhCreatePetitionButton => 'Create THH petition draft';
+
+  @override
+  String get thhAbbreviationHint =>
+      'THH — Consumer Arbitration Committee (Tüketici Hakem Heyeti)';
 
   @override
   String get thhScreenTitle => 'THH Petition Draft';

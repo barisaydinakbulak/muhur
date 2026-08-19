@@ -476,6 +476,12 @@ abstract class AppLocalizations {
   /// **'Tümü'**
   String get vaultFilterAllChip;
 
+  /// No description provided for @vaultCategoryLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'KATEGORİ'**
+  String get vaultCategoryLabel;
+
   /// No description provided for @vaultWarrantyStatusLabel.
   ///
   /// In tr, this message translates to:
@@ -553,6 +559,18 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Toplam değer {amount}'**
   String heroTotalValueLabel(String amount);
+
+  /// No description provided for @heroFreeQuotaChip.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count}/{limit} ürün'**
+  String heroFreeQuotaChip(int count, int limit);
+
+  /// No description provided for @heroFreeQuotaTooltip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ücretsiz planda {limit} ürüne kadar ekleyebilirsin — sınırsız için Pro'**
+  String heroFreeQuotaTooltip(int limit);
 
   /// No description provided for @vaultAllSafeTitle.
   ///
@@ -1244,11 +1262,35 @@ abstract class AppLocalizations {
   /// **'Ürün güncellendi'**
   String get editProductSavedSnackbar;
 
+  /// No description provided for @scanSheetTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Nasıl ekleyelim?'**
+  String get scanSheetTitle;
+
+  /// No description provided for @scanSheetSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belgeyi okutmak en hızlısı — alanları yapay zekâ doldurur'**
+  String get scanSheetSubtitle;
+
   /// No description provided for @scanCamera.
   ///
   /// In tr, this message translates to:
   /// **'Fatura tara (kamera)'**
   String get scanCamera;
+
+  /// No description provided for @scanCameraSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belgeyi çek, alanlar kendiliğinden dolsun'**
+  String get scanCameraSubtitle;
+
+  /// No description provided for @scanRecommendedBadge.
+  ///
+  /// In tr, this message translates to:
+  /// **'ÖNERİLEN'**
+  String get scanRecommendedBadge;
 
   /// No description provided for @scanGallery.
   ///
@@ -1256,17 +1298,41 @@ abstract class AppLocalizations {
   /// **'Galeriden seç'**
   String get scanGallery;
 
+  /// No description provided for @scanGallerySubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birden fazla görsel seçebilirsin — toplu tarama'**
+  String get scanGallerySubtitle;
+
   /// No description provided for @scanPdf.
   ///
   /// In tr, this message translates to:
   /// **'PDF seç'**
   String get scanPdf;
 
+  /// No description provided for @scanPdfSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birden fazla PDF seçebilirsin — toplu tarama'**
+  String get scanPdfSubtitle;
+
   /// No description provided for @scanManual.
   ///
   /// In tr, this message translates to:
   /// **'Elle ekle'**
   String get scanManual;
+
+  /// No description provided for @scanManualSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Belge yok — alanları kendin doldur'**
+  String get scanManualSubtitle;
+
+  /// No description provided for @savingLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydediliyor…'**
+  String get savingLabel;
 
   /// No description provided for @proComingSoonSnackbar.
   ///
@@ -1327,6 +1393,30 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'PRO'**
   String get proBadgeLabel;
+
+  /// No description provided for @proGateExportTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dışa aktarma Pro\'da'**
+  String get proGateExportTitle;
+
+  /// No description provided for @proGateExportSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kasanın tamamını PDF ya da CSV olarak indir'**
+  String get proGateExportSubtitle;
+
+  /// No description provided for @proGateReportTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harcama raporu Pro\'da'**
+  String get proGateReportTitle;
+
+  /// No description provided for @proGateReportSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kategori ve yıl bazında ne harcadığını gör'**
+  String get proGateReportSubtitle;
 
   /// No description provided for @proUnlockedTitle.
   ///
@@ -1469,8 +1559,20 @@ abstract class AppLocalizations {
   /// No description provided for @notifPermissionBody.
   ///
   /// In tr, this message translates to:
-  /// **'Garanti süresi dolmadan 60, 30 ve 7 gün kala sana bildirim gönderelim. İstediğin zaman Profil\'den kapatabilirsin.'**
+  /// **'Garanti süresi dolmadan 60, 30 ve 7 gün kala sana bildirim gönderelim. İstediğin zaman ürün detayındaki \"Garanti bildirimleri\" kartından kapatabilirsin.'**
   String get notifPermissionBody;
+
+  /// No description provided for @notifPermissionBlockedWarning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildirim izni verilmedi — bu ürün için hatırlatma gönderilemez.'**
+  String get notifPermissionBlockedWarning;
+
+  /// No description provided for @notifPermissionEnableButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'İzin ver'**
+  String get notifPermissionEnableButton;
 
   /// No description provided for @onboardingSkip.
   ///
@@ -1993,6 +2095,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'THH dilekçe taslağı oluştur'**
   String get thhCreatePetitionButton;
+
+  /// No description provided for @thhAbbreviationHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'THH — Tüketici Hakem Heyeti'**
+  String get thhAbbreviationHint;
 
   /// No description provided for @thhScreenTitle.
   ///

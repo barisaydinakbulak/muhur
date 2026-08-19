@@ -100,9 +100,7 @@ class VaultHeroCard extends StatelessWidget {
                 child: SizedBox(
                   height: 1,
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Color(0x33FFFFFF),
-                    ),
+                    decoration: BoxDecoration(color: Color(0x33FFFFFF)),
                   ),
                 ),
               ),
@@ -157,56 +155,65 @@ class _HeroContent extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-          if (nearest != null)
-            WarrantyRing(
-              remainingDays: nearest.remainingWarrantyDays,
-              totalWarrantyDays: nearest.warrantyEndDate
-                  .difference(nearest.purchaseDate)
-                  .inDays,
-              ringColor: ringColorFor(nearest.remainingWarrantyDays, colors),
-              trackColor: Colors.white.withValues(alpha: 0.18),
-              size: 80,
-              strokeWidth: 10,
-              large: true,
-            )
-          else
-            const _NeutralRing(),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
+        if (nearest != null)
+          WarrantyRing(
+            remainingDays: nearest.remainingWarrantyDays,
+            totalWarrantyDays: nearest.warrantyEndDate
+                .difference(nearest.purchaseDate)
+                .inDays,
+            ringColor: ringColorFor(nearest.remainingWarrantyDays, colors),
+            trackColor: Colors.white.withValues(alpha: 0.18),
+            size: 80,
+            strokeWidth: 10,
+            large: true,
+          )
+        else
+          const _NeutralRing(),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.heroValueCaption,
+                style: const TextStyle(
+                  color: AppPalette.heroSubtitleInk,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 2),
+              _HeroValueCounter(value: totalValue),
+              if (nearest != null) ...[
+                const SizedBox(height: 4),
                 Text(
-                  l10n.heroValueCaption,
+                  l10n.heroSummaryLine(
+                    products.length,
+                    nearest.remainingWarrantyDays,
+                  ),
                   style: const TextStyle(
                     color: AppPalette.heroSubtitleInk,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
+                    fontSize: 11.5,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
-                _HeroValueCounter(value: totalValue),
-                if (nearest != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.heroSummaryLine(
-                      products.length,
-                      nearest.remainingWarrantyDays,
-                    ),
-                    style: const TextStyle(
-                      color: AppPalette.heroSubtitleInk,
-                      fontSize: 11.5,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-                const SizedBox(height: 10),
-                InkWell(
+              ],
+              const SizedBox(height: 10),
+              // Çipin etiketi: çıplak "1/2" saha denetiminde "bu ne?" diye
+              // sorulan bir rakam çiftiydi — neyin sayıldığı yazılmadan
+              // ücretsiz ürün limiti anlaşılmıyordu. Artık "1/2 ürün" yazar,
+              // uzun basınca (ve ekran okuyucuda) limitin ne olduğunu
+              // anlatan ipucu görünür.
+              Tooltip(
+                message: l10n.heroFreeQuotaTooltip(
+                  PlanService.freeProductLimit,
+                ),
+                child: InkWell(
                   key: const Key('heroBadge'),
                   borderRadius: BorderRadius.circular(999),
                   onTap: onBadgeTap,
@@ -222,7 +229,10 @@ class _HeroContent extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      '${products.length}/${PlanService.freeProductLimit}',
+                      l10n.heroFreeQuotaChip(
+                        products.length,
+                        PlanService.freeProductLimit,
+                      ),
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.bold,
@@ -231,14 +241,17 @@ class _HeroContent extends StatelessWidget {
                             : AppPalette.heroSubtitleInk,
                       ),
                       maxLines: 1,
+                      // Büyük textScaler'da çip kart genişliğini aşmasın.
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      );
+        ),
+      ],
+    );
   }
 }
 

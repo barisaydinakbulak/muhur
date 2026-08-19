@@ -64,7 +64,7 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('Ürün yokken halka nötr "—" gösterir, rozet "0/2" olur', (
+  testWidgets('Ürün yokken halka nötr "—" gösterir, rozet "0/2 ürün" olur', (
     tester,
   ) async {
     await _pump(tester, const []);
@@ -74,7 +74,7 @@ void main() {
     expect(find.textContaining('₺0'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
     expect(find.byType(WarrantyRing), findsNothing);
-    expect(find.text('0/2'), findsOneWidget);
+    expect(find.text('0/2 ürün'), findsOneWidget);
   });
 
   testWidgets('200 gün kalan ürün: halka yeşil renk kullanır', (tester) async {

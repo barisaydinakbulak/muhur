@@ -115,6 +115,7 @@ flutter:
     - assets/data/turkey_districts.json
     - assets/brand/seal_petrol.svg
     - assets/brand/seal_cream.svg
+    - assets/brand/empty_vault.svg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
