@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -170,6 +170,35 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+
+  /// Kök/ana ekranda sistem geri tuşuna TEK basışta uygulamadan çıkılmasın
+  /// diye — bu ekran Navigator'ın en altındaki rotadır (pop edilecek başka
+  /// sayfa yok), varsayılan davranış doğrudan uygulamayı kapatırdı. İlk
+  /// basışta bir SnackBar gösterilir; bu alandaki zaman damgasından 2 saniye
+  /// içinde ikinci kez basılırsa gerçekten çıkılır. İç ekranlar (ürün
+  /// detayı, profil alt sayfaları vb.) [MaterialPageRoute] ile push
+  /// edildiğinden kendi rotalarını normal şekilde pop eder — bu davranış
+  /// yalnız burada, kökte devrededir.
+  DateTime? _lastBackPressAt;
+
+  static const _backPressExitWindow = Duration(seconds: 2);
+
+  void _handleBackPress() {
+    final now = DateTime.now();
+    final last = _lastBackPressAt;
+    if (last != null && now.difference(last) <= _backPressExitWindow) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBackPressAt = now;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(AppLocalizations.of(context).exitConfirmMessage),
+        duration: _backPressExitWindow,
+      ),
+    );
+  }
 
   /// Misafir şeridi bu oturum için kapatıldı mı — bellekte tutulur, kalıcı
   /// değildir (her yeni açılışta şerit tekrar değerlendirilir).
@@ -645,32 +674,39 @@ class _HomeScreenState extends State<HomeScreen> {
             repository: widget.repository,
           );
 
-    return Scaffold(
-      body: SafeArea(child: body),
-      floatingActionButton: _SealFab(onPressed: _onAddPressed),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
-        height: 72,
-        child: SafeArea(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _NavButton(
-                icon: Icons.inventory_2_outlined,
-                label: AppLocalizations.of(context).navVault,
-                selected: _selectedIndex == 0,
-                onTap: () => _onNavTap(0),
-              ),
-              const SizedBox(width: 48),
-              _NavButton(
-                icon: Icons.person_outline,
-                label: AppLocalizations.of(context).navProfile,
-                selected: _selectedIndex == 1,
-                onTap: () => _onNavTap(1),
-              ),
-            ],
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _handleBackPress();
+      },
+      child: Scaffold(
+        body: SafeArea(child: body),
+        floatingActionButton: _SealFab(onPressed: _onAddPressed),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        bottomNavigationBar: BottomAppBar(
+          shape: const CircularNotchedRectangle(),
+          notchMargin: 8,
+          height: 72,
+          child: SafeArea(
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _NavButton(
+                  icon: Icons.inventory_2_outlined,
+                  label: AppLocalizations.of(context).navVault,
+                  selected: _selectedIndex == 0,
+                  onTap: () => _onNavTap(0),
+                ),
+                const SizedBox(width: 48),
+                _NavButton(
+                  icon: Icons.person_outline,
+                  label: AppLocalizations.of(context).navProfile,
+                  selected: _selectedIndex == 1,
+                  onTap: () => _onNavTap(1),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -1269,4 +1269,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get spendingEmptyState => 'Bu dönemde ürün yok.';
+
+  @override
+  String get exitConfirmMessage => 'Çıkmak için tekrar basın';
 }

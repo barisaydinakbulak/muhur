@@ -1268,4 +1268,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spendingEmptyState => 'No products in this period.';
+
+  @override
+  String get exitConfirmMessage => 'Press back again to exit';
 }

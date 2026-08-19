@@ -2161,6 +2161,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Bu dönemde ürün yok.'**
   String get spendingEmptyState;
+
+  /// No description provided for @exitConfirmMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkmak için tekrar basın'**
+  String get exitConfirmMessage;
 }
 
 class _AppLocalizationsDelegate

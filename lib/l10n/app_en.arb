@@ -433,5 +433,7 @@
   "spendingTotalLabel": "Total",
   "spendingItemCount": "{count, plural, one{{count} item} other{{count} items}}",
   "@spendingItemCount": {"placeholders": {"count": {"type": "int"}}},
-  "spendingEmptyState": "No products in this period."
+  "spendingEmptyState": "No products in this period.",
+
+  "exitConfirmMessage": "Press back again to exit"
 }
