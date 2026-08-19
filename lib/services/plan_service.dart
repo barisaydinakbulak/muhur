@@ -32,7 +32,7 @@ class PlanStatus {
 /// tarafı abonelik doğrulaması) ile birlikte gelecek.
 class PlanService {
   /// Ücretsiz katımda izin verilen aktif ürün sayısı — tek kaynak burası.
-  static const int freeProductLimit = 15;
+  static const int freeProductLimit = 2;
 
   /// Kasa ekranındaki nazik "sınıra yaklaşıyorsun" şeridinin görüneceği eşik.
   static const int nearLimitWarningThreshold = 13;

@@ -37,7 +37,7 @@ void main() {
 
     expect(find.text('Mühür Pro etkin!'), findsOneWidget);
     expect(find.text('Artık kasanda şunlar açık:'), findsOneWidget);
-    expect(find.text('Sınırsız ürün (ücretsizde 15)'), findsOneWidget);
+    expect(find.text('Sınırsız ürün (ücretsizde 2)'), findsOneWidget);
     expect(
       find.text('Sınırsız toplu tarama (ücretsizde tek seferde 5 belge)'),
       findsOneWidget,

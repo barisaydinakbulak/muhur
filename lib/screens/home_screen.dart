@@ -1065,7 +1065,7 @@ class _VaultContentState extends State<_VaultContent> {
               authService: widget.authService,
               repository: widget.repository,
             );
-            // Rozet + kart ("n/15 ürün") satın alma sonrası anında güncellensin
+            // Rozet + kart ("n/2 ürün") satın alma sonrası anında güncellensin
             // diye — `PlanService.isPro` girdilerinin değişimi kendiliğinden yeniden çizim
             // tetiklemez (bkz. `plan_service.dart`).
             if (purchased && mounted) setState(() {});

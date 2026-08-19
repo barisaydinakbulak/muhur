@@ -19,8 +19,12 @@ import '../support/fake_auth_service.dart';
 
 /// Toplu tarama sınırının ("tek işlemde en fazla [PlanService
 /// .freeBatchScanLimit] belge") ücretsiz kullanıcıda genel ürün limitinden
-/// BAĞIMSIZ, ayrı bir tavan olduğunu doğrular — kasada hiç ürün yokken
-/// (kalan hak tamamı: 15) bile tek seferde 5'ten fazla belge işlenmez.
+/// AYRI bir tavan olarak var olduğunu, ama ikisinden hangisi daha darsa onun
+/// geçerli olduğunu doğrular. NOT (freeProductLimit 15→2, 2026-08-19):
+/// ürün limiti (2) artık toplu tarama sınırından (5) küçük — kasası boş bir
+/// ücretsiz kullanıcı için bile bağlayıcı olan her zaman ürün limiti (2),
+/// toplu tarama sınırı (5) fiilen hiç bağlayıcı olmuyor. Davranış tasarım
+/// kararı olarak böyle bırakıldı (bkz. plan_service.dart, kullanıcı kararı).
 /// Paylaşım akışı ([HomeScreen._handleShareResult] -> `_startBatchScan`)
 /// üzerinden tetikleniyor çünkü resim/dosya seçici platform kanallarını
 /// mock'lamaya gerek bırakmıyor — `home_screen_share_test.dart`daki AYNI
@@ -128,8 +132,10 @@ void main() {
     if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
   });
 
-  testWidgets('ücretsiz kullanıcı 6 belge paylaşırsa yalnız 5 tanesi işlenir, '
-      'kalanı için Pro ekranı (batch_limit) açılır', (tester) async {
+  testWidgets('ücretsiz kullanıcı (boş kasa) 6 belge paylaşırsa kalan ürün '
+      'hakkı kadarı (2) işlenir, kalanı için Pro ekranı (batch_limit) açılır', (
+    tester,
+  ) async {
     final uploader = _FakeUploader();
     final paths = <String>[];
     for (var i = 0; i < 6; i++) {
@@ -168,7 +174,7 @@ void main() {
       );
       await _waitUntil(
         tester,
-        () => uploader.uploadCount >= PlanService.freeBatchScanLimit,
+        () => uploader.uploadCount >= PlanService.freeProductLimit,
       );
       // Kuyruk kapanana kadar biraz daha bekleyip pump et — kalan
       // dosyalar `limitSkipped` olarak hızlıca işaretlenir (ağa hiç
@@ -178,13 +184,14 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    // Serbest sınır (5) aşılmadı — 6. dosya hiç ağa gönderilmedi.
-    expect(uploader.uploadCount, PlanService.freeBatchScanLimit);
+    // Boş kasada bağlayıcı olan ürün limiti (2) — toplu tarama sınırı (5)
+    // ondan geniş olduğu için hiç devreye girmiyor, 3. dosya ağa gitmedi.
+    expect(uploader.uploadCount, PlanService.freeProductLimit);
 
     // Limit dolduğu için Pro ekranı (batch_limit) bilgilendirmesiyle açık.
     expect(find.text('Mühür Pro'), findsOneWidget);
     expect(
-      find.textContaining('5 belge işlendi, 1 tanesi için limit doldu'),
+      find.textContaining('2 belge işlendi, 4 tanesi için limit doldu'),
       findsOneWidget,
     );
 
@@ -204,9 +211,9 @@ void main() {
       }
       final controller = StreamController<ShareIntentResult>();
 
-      // 14 ürünle kalan hak yalnız 1 — toplu tarama sınırı (5) daha geniş
+      // 1 ürünle kalan hak yalnız 1 — toplu tarama sınırı (5) daha geniş
       // olsa da geçerli olan bu daha dar hak.
-      final repository = _RepositoryWithProducts(14);
+      final repository = _RepositoryWithProducts(1);
 
       await tester.pumpWidget(
         MuhurApp(
@@ -251,7 +258,7 @@ void main() {
   testWidgets(
     // Regresyon: RevenueCat/Play canlıya alınıp satın alma doğrulandıktan
     // sonra "Şimdilik devam et" ücretsiz-geçiş butonu kaldırıldı (19 Ağu
-    // kararı, bkz. `pro_screen_test.dart`). Ürün limitinde (15/15) artık
+    // kararı, bkz. `pro_screen_test.dart`). Ürün limitinde (2/2) artık
     // kapatma (X) dışında çıkış yok ve HİÇBİR dosya işlenmez.
     'ürün limitinde Pro ekranında ücretsiz-geçiş butonu yok, kapatınca (X) '
     'hiçbir dosya işlenmez',
@@ -265,8 +272,8 @@ void main() {
       }
       final controller = StreamController<ShareIntentResult>();
 
-      // Tam limitte (15/15) — kalan hak 0, hiçbir dosya işlenmemeli.
-      final repository = _RepositoryWithProducts(15);
+      // Tam limitte (2/2) — kalan hak 0, hiçbir dosya işlenmemeli.
+      final repository = _RepositoryWithProducts(2);
 
       await tester.pumpWidget(
         MuhurApp(

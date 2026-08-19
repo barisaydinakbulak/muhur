@@ -30,7 +30,18 @@ class _FakeRevenueCatService implements RevenueCatService {
   }) async => null;
 
   @override
+  Future<ActiveProPlan?> getActiveProPlan({
+    String entitlementId = RevenueCatService.entitlementId,
+  }) async => null;
+
+  @override
   Future<bool> purchasePackage(Package package) async => false;
+
+  @override
+  Future<bool> purchasePlanChange(
+    Package package, {
+    required String oldProductId,
+  }) async => false;
 
   @override
   Future<bool> restorePurchases() async => false;
@@ -98,39 +109,39 @@ void main() {
     PlanService.debugIsAccountLinkedOverride = null;
   });
 
-  test('sabitler: ücretsiz limit 15, yaklaşma eşiği 13', () {
-    expect(PlanService.freeProductLimit, 15);
+  test('sabitler: ücretsiz limit 2, yaklaşma eşiği 13', () {
+    expect(PlanService.freeProductLimit, 2);
     expect(PlanService.nearLimitWarningThreshold, 13);
   });
 
-  test('14 ürün: limitte değil, ekleyebilir', () async {
+  test('1 ürün: limitte değil, ekleyebilir', () async {
     final repository = _FakeRepository(
-      List.generate(14, (i) => _product('p$i')),
+      List.generate(1, (i) => _product('p$i')),
     );
     final service = PlanService(repository: repository);
 
     final status = await service.watchStatus().first;
 
-    expect(status.activeProductCount, 14);
+    expect(status.activeProductCount, 1);
     expect(status.isPro, isFalse);
     expect(status.isAtLimit, isFalse);
   });
 
-  test('15 ürün: limitte, paywall gerekir', () async {
+  test('2 ürün: limitte, paywall gerekir', () async {
     final repository = _FakeRepository(
-      List.generate(15, (i) => _product('p$i')),
+      List.generate(2, (i) => _product('p$i')),
     );
     final service = PlanService(repository: repository);
 
     final status = await service.watchStatus().first;
 
-    expect(status.activeProductCount, 15);
+    expect(status.activeProductCount, 2);
     expect(status.isAtLimit, isTrue);
   });
 
-  test('16 ürün (limit üstü, eski kullanıcı): hâlâ limitte sayılır', () async {
+  test('3 ürün (limit üstü, eski kullanıcı): hâlâ limitte sayılır', () async {
     final repository = _FakeRepository(
-      List.generate(16, (i) => _product('p$i')),
+      List.generate(3, (i) => _product('p$i')),
     );
     final service = PlanService(repository: repository);
 
@@ -155,15 +166,15 @@ void main() {
     final statuses = <PlanStatus>[];
     final sub = service.watchStatus().listen(statuses.add);
 
-    controller.emit(List.generate(5, (i) => _product('a$i')));
-    controller.emit(List.generate(15, (i) => _product('b$i')));
+    controller.emit(List.generate(1, (i) => _product('a$i')));
+    controller.emit(List.generate(2, (i) => _product('b$i')));
     await Future<void>.delayed(Duration.zero);
     await sub.cancel();
 
     expect(statuses.length, 2);
-    expect(statuses[0].activeProductCount, 5);
+    expect(statuses[0].activeProductCount, 1);
     expect(statuses[0].isAtLimit, isFalse);
-    expect(statuses[1].activeProductCount, 15);
+    expect(statuses[1].activeProductCount, 2);
     expect(statuses[1].isAtLimit, isTrue);
   });
 

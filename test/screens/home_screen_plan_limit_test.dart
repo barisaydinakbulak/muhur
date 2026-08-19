@@ -58,41 +58,40 @@ Product _product(String id) => Product(
 );
 
 void main() {
-  testWidgets(
-    '14 ürün: FAB\'a dokununca ekleme sayfası (bottom sheet) açılır',
-    (tester) async {
-      final repository = _FakeRepository(
-        List.generate(14, (i) => _product('p$i')),
-      );
+  testWidgets('1 ürün: FAB\'a dokununca ekleme sayfası (bottom sheet) açılır', (
+    tester,
+  ) async {
+    final repository = _FakeRepository(
+      List.generate(1, (i) => _product('p$i')),
+    );
 
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('tr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light,
-          home: HomeScreen(
-            repository: repository,
-            uid: 'u1',
-            authService: fakeAuthService(),
-          ),
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('tr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: AppTheme.light,
+        home: HomeScreen(
+          repository: repository,
+          uid: 'u1',
+          authService: fakeAuthService(),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Elle ekle'), findsOneWidget);
-      expect(find.text('Mühür Pro'), findsNothing);
-    },
-  );
+    expect(find.text('Elle ekle'), findsOneWidget);
+    expect(find.text('Mühür Pro'), findsNothing);
+  });
 
   testWidgets(
-    '15 ürün: FAB\'a dokununca ekleme akışı yerine Pro ekranı açılır',
+    '2 ürün: FAB\'a dokununca ekleme akışı yerine Pro ekranı açılır',
     (tester) async {
       final repository = _FakeRepository(
-        List.generate(15, (i) => _product('p$i')),
+        List.generate(2, (i) => _product('p$i')),
       );
 
       await tester.pumpWidget(
@@ -118,10 +117,10 @@ void main() {
     },
   );
 
-  testWidgets('15 ürün: Pro ekranında ücretsiz-geçiş butonu yok, kapatınca (X) '
+  testWidgets('2 ürün: Pro ekranında ücretsiz-geçiş butonu yok, kapatınca (X) '
       'ekleme akışı AÇILMAZ', (tester) async {
     final repository = _FakeRepository(
-      List.generate(15, (i) => _product('p$i')),
+      List.generate(2, (i) => _product('p$i')),
     );
 
     await tester.pumpWidget(
@@ -157,7 +156,7 @@ void main() {
   });
 
   testWidgets(
-    '12 ürün: hero kartın "12/15" rozeti görünür ama eski uyarı şeridi yok',
+    '12 ürün: hero kartın "12/2" rozeti görünür ama eski uyarı şeridi yok',
     (tester) async {
       final repository = _FakeRepository(
         List.generate(12, (i) => _product('p$i')),
@@ -179,12 +178,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('sınırsız için Pro'), findsNothing);
-      expect(find.text('12/15'), findsOneWidget);
+      expect(find.text('12/2'), findsOneWidget);
     },
   );
 
   testWidgets(
-    '13 ürün: hero kartın "13/15" rozetine dokununca Pro ekranı açılır',
+    '13 ürün: hero kartın "13/2" rozetine dokununca Pro ekranı açılır',
     (tester) async {
       final repository = _FakeRepository(
         List.generate(13, (i) => _product('p$i')),
@@ -205,7 +204,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('13/15'), findsOneWidget);
+      expect(find.text('13/2'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('heroBadge')));
       await tester.pumpAndSettle();
