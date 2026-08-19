@@ -1268,6 +1268,18 @@ abstract class AppLocalizations {
   /// **'Çok yakında — Pro satışa açıldığında haber vereceğiz'**
   String get proComingSoonSnackbar;
 
+  /// No description provided for @proSignInPromptSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Satın almadan önce Google ile giriş yap — Pro üyeliğin hesabına bağlansın'**
+  String get proSignInPromptSnackbar;
+
+  /// No description provided for @proSignInRequiredSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Giriş yapılmadı — satın alma başlatılmadı'**
+  String get proSignInRequiredSnackbar;
+
   /// No description provided for @proSubtitle.
   ///
   /// In tr, this message translates to:
@@ -2257,6 +2269,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Çıkmak için tekrar basın'**
   String get exitConfirmMessage;
+
+  /// No description provided for @addProductSpotlightMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fatura/fiş eklemek için buraya dokun'**
+  String get addProductSpotlightMessage;
 }
 
 class _AppLocalizationsDelegate

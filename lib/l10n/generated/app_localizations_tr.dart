@@ -752,6 +752,14 @@ class AppLocalizationsTr extends AppLocalizations {
       'Çok yakında — Pro satışa açıldığında haber vereceğiz';
 
   @override
+  String get proSignInPromptSnackbar =>
+      'Satın almadan önce Google ile giriş yap — Pro üyeliğin hesabına bağlansın';
+
+  @override
+  String get proSignInRequiredSnackbar =>
+      'Giriş yapılmadı — satın alma başlatılmadı';
+
+  @override
   String get proSubtitle => 'Kasanın sınırını kaldır, her şeyini güvenceye al';
 
   @override
@@ -1323,4 +1331,8 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get exitConfirmMessage => 'Çıkmak için tekrar basın';
+
+  @override
+  String get addProductSpotlightMessage =>
+      'Fatura/fiş eklemek için buraya dokun';
 }

@@ -753,6 +753,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Coming soon — we\'ll let you know when Pro launches';
 
   @override
+  String get proSignInPromptSnackbar =>
+      'Sign in with Google before purchasing — so your Pro membership stays tied to your account';
+
+  @override
+  String get proSignInRequiredSnackbar =>
+      'Not signed in — purchase was not started';
+
+  @override
   String get proSubtitle => 'Remove your vault\'s limit, protect everything';
 
   @override
@@ -1322,4 +1330,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exitConfirmMessage => 'Press back again to exit';
+
+  @override
+  String get addProductSpotlightMessage =>
+      'Tap here to add a receipt or invoice';
 }

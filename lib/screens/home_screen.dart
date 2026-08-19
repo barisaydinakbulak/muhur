@@ -16,6 +16,7 @@ import '../models/category.dart';
 import '../models/inbox_item.dart';
 import '../models/parsed_receipt.dart';
 import '../models/product.dart';
+import '../services/add_product_hint_service.dart';
 import '../services/analytics_service.dart';
 import '../services/auth_service.dart';
 import '../services/batch_scan_queue_controller.dart';
@@ -33,6 +34,7 @@ import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
 import '../utils/category_icon.dart';
 import '../utils/store_display.dart';
+import '../widgets/add_product_spotlight.dart';
 import '../widgets/batch_scan_progress_dialog.dart';
 import '../widgets/guest_banner.dart';
 import '../widgets/pro_badge.dart';
@@ -149,6 +151,13 @@ class HomeScreen extends StatefulWidget {
   /// olmasa bile ekranı çökertmez).
   final HomeWidgetSyncService? homeWidgetSyncService;
 
+  /// Ana ekrana ilk gelişte FAB'ı tanıtan spotlight ipucunun "görüldü"
+  /// bayrağı için. Testler için enjekte edilebilir; verilmezse gerçek
+  /// SharedPreferences üzerinden çalışan uygulama tembel oluşturulur (bkz.
+  /// [AddProductHintService] — hata durumunda "görülmüş" sayar, test
+  /// ortamında platform kanalı kayıtlı olmasa bile ekranı çökertmez).
+  final AddProductHintService? addProductHintService;
+
   const HomeScreen({
     super.key,
     this.repository = const SampleProductRepository(),
@@ -163,6 +172,7 @@ class HomeScreen extends StatefulWidget {
     this.analyticsService,
     this.notificationService,
     this.homeWidgetSyncService,
+    this.addProductHintService,
   });
 
   @override
@@ -237,6 +247,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   StreamSubscription<ShareIntentResult>? _shareSub;
 
+  late final AddProductHintService _hintService =
+      widget.addProductHintService ?? AddProductHintService();
+
+  /// FAB'ın çizildiği [RenderBox]'ı bulmak için — spotlight bunu kullanarak
+  /// halkayı/balonu FAB'ın tam üzerine yerleştirir (bkz. [_SealFab]).
+  final GlobalKey _fabKey = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -252,6 +269,29 @@ class _HomeScreenState extends State<HomeScreen> {
     if (events != null) {
       _shareSub = events.listen(_handleShareResult);
     }
+    // İlk frame çizildikten SONRA (FAB'ın gerçek konumu belli olduktan
+    // sonra) — daha önce görülmediyse ürün ekleme spotlight'ı gösterilir.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _maybeShowAddProductSpotlight(),
+    );
+  }
+
+  /// Ana ekrana ilk gelişte (onboarding'den hemen sonra VEYA hiç onboarding
+  /// görmeden doğrudan buraya gelindiyse) FAB'ı tanıtan spotlight'ı bir
+  /// KEZ gösterir — bayrak kalıcıdır ([AddProductHintService]), bir daha
+  /// gösterilmez. Gösterilmeye karar verilir verilmez bayrak hemen
+  /// işaretlenir (animasyon sırasında ekran kapansa bile tekrar çıkmasın).
+  Future<void> _maybeShowAddProductSpotlight() async {
+    final seen = await _hintService.hasSeenAddProductHint();
+    if (seen || !mounted) return;
+    await _hintService.markSeen();
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    await showAddProductSpotlight(
+      context,
+      targetKey: _fabKey,
+      message: l10n.addProductSpotlightMessage,
+    );
   }
 
   @override
@@ -304,6 +344,8 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       uid: widget.uid,
       trigger: 'limit',
+      authService: widget.authService,
+      repository: widget.repository,
     );
     // Rozet/limit metni satın alma sonrası anında güncellensin diye —
     // `cachedIsPro` değişimi kendiliğinden yeniden çizim tetiklemez.
@@ -580,6 +622,8 @@ class _HomeScreenState extends State<HomeScreen> {
           controller.successCount + controller.errorCount,
           controller.limitSkippedCount,
         ),
+        authService: widget.authService,
+        repository: widget.repository,
       );
       // Rozet satın alma sonrası anında güncellensin diye — `cachedIsPro`
       // değişimi kendiliğinden yeniden çizim tetiklemez.
@@ -709,7 +753,7 @@ class _HomeScreenState extends State<HomeScreen> {
       },
       child: Scaffold(
         body: SafeArea(child: body),
-        floatingActionButton: _SealFab(onPressed: _onAddPressed),
+        floatingActionButton: _SealFab(key: _fabKey, onPressed: _onAddPressed),
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         bottomNavigationBar: BottomAppBar(
           shape: const CircularNotchedRectangle(),
@@ -1056,6 +1100,8 @@ class _VaultContentState extends State<_VaultContent> {
               context,
               uid: uid,
               trigger: 'hero',
+              authService: widget.authService,
+              repository: widget.repository,
             );
             // Rozet + kart ("n/15 ürün") satın alma sonrası anında güncellensin
             // diye — `cachedIsPro` değişimi kendiliğinden yeniden çizim
@@ -2247,7 +2293,7 @@ class _NavButton extends StatelessWidget {
 class _SealFab extends StatelessWidget {
   final VoidCallback onPressed;
 
-  const _SealFab({required this.onPressed});
+  const _SealFab({super.key, required this.onPressed});
 
   @override
   Widget build(BuildContext context) {

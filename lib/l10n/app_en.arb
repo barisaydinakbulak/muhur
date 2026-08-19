@@ -254,6 +254,8 @@
   "scanManual": "Add manually",
 
   "proComingSoonSnackbar": "Coming soon — we'll let you know when Pro launches",
+  "proSignInPromptSnackbar": "Sign in with Google before purchasing — so your Pro membership stays tied to your account",
+  "proSignInRequiredSnackbar": "Not signed in — purchase was not started",
   "proSubtitle": "Remove your vault's limit, protect everything",
   "proFeatureUnlimited": "Unlimited products (free plan: {limit})",
   "@proFeatureUnlimited": {"placeholders": {"limit": {"type": "int"}}},
@@ -451,5 +453,7 @@
   "@spendingItemCount": {"placeholders": {"count": {"type": "int"}}},
   "spendingEmptyState": "No products in this period.",
 
-  "exitConfirmMessage": "Press back again to exit"
+  "exitConfirmMessage": "Press back again to exit",
+
+  "addProductSpotlightMessage": "Tap here to add a receipt or invoice"
 }

@@ -254,6 +254,8 @@
   "scanManual": "Elle ekle",
 
   "proComingSoonSnackbar": "Çok yakında — Pro satışa açıldığında haber vereceğiz",
+  "proSignInPromptSnackbar": "Satın almadan önce Google ile giriş yap — Pro üyeliğin hesabına bağlansın",
+  "proSignInRequiredSnackbar": "Giriş yapılmadı — satın alma başlatılmadı",
   "proSubtitle": "Kasanın sınırını kaldır, her şeyini güvenceye al",
   "proFeatureUnlimited": "Sınırsız ürün (ücretsizde {limit})",
   "@proFeatureUnlimited": {"placeholders": {"limit": {"type": "int"}}},
@@ -451,5 +453,7 @@
   "@spendingItemCount": {"placeholders": {"count": {"type": "int"}}},
   "spendingEmptyState": "Bu dönemde ürün yok.",
 
-  "exitConfirmMessage": "Çıkmak için tekrar basın"
+  "exitConfirmMessage": "Çıkmak için tekrar basın",
+
+  "addProductSpotlightMessage": "Fatura/fiş eklemek için buraya dokun"
 }
