@@ -1,34 +1,60 @@
-# Mühür — Durum (19 Ağustos 2026, gece devri)
+# Mühür — Durum (19 Ağustos 2026, gece devri — GECE PROGRAMI TAMAMLANDI)
 
-## 🌙 GECE PROGRAMI (19 Ağu, kullanıcı onayladı — sıradaki oturum bunları yapacak)
+## ✅ 19 AĞUSTOS GECE OTURUMU — 9 maddelik liste, hepsi bitti ve push edildi
 
-Son push main@c39d781 (gerçek RevenueCat satın alma akışı bağlandı, 602/602 test yeşil,
-sürüm 1.0.0+6, debug APK telefonda kurulu). Kullanıcının gece için istediği liste:
+Kullanıcı "bypassa aldım, 9'a kadar hepsini yap, soru sorma, tam yetki sende" dedi; 5 ajan
+(hizli×2, kodci×5, denetci×1) art arda/paralel çalıştırıldı. Commit sırası (main):
+`3026b3e`(geri tuşu) → `b545b04`(onboarding) → `3cd370a`(Pro paketi) → `8a08124`(ikon geçişi)
+→ `e035bbb`(rozet ikon tutarlılığı, denetim bulgusu düzeltmesi). Tümünde `flutter analyze`
+temiz + `flutter test` yeşil (son sayaç: 626 test) + `npm --prefix functions test` yeşil.
 
-1. **Üretime çıkış için eksiksiz hazırlık** — Play Console'da eksik evrak/adım kalmamalı
-   (mağaza girişi, veri güvenliği formu, içerik derecelendirme, vb. — tam bir kontrol listesi
-   çıkarıp gözden geçir).
-2. **Pro'ya geçince "neler kazandın" ekranı** — satın alma başarılı olunca kullanıcıya hangi
-   avantajlara eriştiğini gösteren bir özet/ekran.
-3. **Tek geri tuşuna basınca uygulama kapanıyor** — bunu düzelt (çift basışta çık gibi bir
-   davranış ya da daha iyi bir UX; hangi ekranlarda olduğunu tespit et).
-4. **Bug**: Pro zaten aktifken profil sekmesinde Pro satın alma ekranı tekrar açılıyor —
-   `isPro` durumu profil sekmesinde kontrol edilmiyor olabilir. Ayrıca Pro aktifken bunu
-   gösteren bir rozet/simge YOK, eklenmeli.
-5. **Pro ekranında (satın almadan önce) neler yapılabildiğini net göster** — mevcut özellik
-   listesi yeterli mi gözden geçir, gerekirse zenginleştir.
-6. **İlk açılışta tanıtım turu** — kullanıcı uygulamada neyin nereden yapıldığını, neler
-   yapılabildiğini gösteren bir onboarding istiyor. NOT: 16 Ağustos'ta "onboarding (3 sayfa)"
-   zaten tamamlanmış görünüyor (bkz. aşağıdaki "Faz 1 TAMAM" notu) — kullanıcının kastı muhtemelen
-   mevcut onboarding'in yetersiz kalması / daha kapsamlı bir özellik turu istemesi, mevcut ekranı
-   incele, çelişkiyi kullanıcıyla netleştirmeden varsayımla üzerine yazma.
-7. **Ana ekranda ürün ekleme akışındaki ikonlar** görsel olarak zayıf, iyileştirilmeli.
-8. **Ana ekranda Pro aktifken logo yanında bir Pro rozeti/damgası** olsun.
-9. **Rakip uygulama analizi** — benzer uygulamalarda olup Mühür'de olmayan, eksikliğimiz olan
-   bir özellik varsa bulup kapatmalıyız (rakip taraması + fark analizi yap, önceliklendir).
+1. **Play Console üretim hazırlığı** — KOD DEĞİŞMEDİ, kontrol listesi çıkarıldı (aşağıda).
+2. ✅ **"Neler kazandın" ekranı** — `pro_unlocked_screen.dart` (yeni), satın alma başarısında
+   açılıyor; restore purchases akışında AÇILMIYOR (bilinçli ayrım, denetçi doğruladı).
+3. ✅ **Geri tuşu düzeltmesi** — kök ekranda (`home_screen.dart`) çift-basışta-çık + SnackBar.
+   Denetim notu: alt sekmeler arasında ayrı bir back-stack yok, Profil sekmesindeyken de
+   doğrudan çıkış akışına giriyor (regresyon değil, kaçırılmış iyileştirme — backlog'a alındı,
+   aşağıya bkz).
+4. ✅ **Pro-tekrar-paywall bug'ı + rozet** — profilde `isPro` iken artık "Pro aktif" satırı
+   (bitiş tarihi + "Yönet"→Play abonelikleri); rozet hem profilde hem ana ekranda logo yanında.
+5. ✅ **Paywall özellik listesi** zenginleştirildi (toplu tarama + harcama raporu eklendi);
+   kod tabanında karşılığı olmayan "aile paylaşımı" l10n anahtarı tamamen silindi (grep ile
+   referans kalmadığı doğrulandı — DURUM.md'deki eski risk notu artık geçersiz).
+6. ✅ **Onboarding 3→6 sayfa** — eski hali AI toplu tarama, yetkili servis+THH dilekçe,
+   Doğrulama Kartı, bakım hatırlatıcılarından hiç bahsetmiyordu (17-18 Ağu'da eklenen
+   özellikler, onboarding'den sonra gelmişti) — artık hepsi anlatılıyor.
+7. ✅ **Ürün ekleme ikonları** — `receipt_scan_sheet.dart` (kamera/galeri/PDF/elle ekle)
+   Material'dan Phosphor Fill'e geçti, kategori ikonlarıyla tutarlı. Kapsam dışı bırakılan
+   (ayrı akış): `vault_export_sheet.dart`, `product_detail_screen.dart`.
+8. ✅ **Pro rozeti ana ekranda logo yanında** — madde 4 ile birlikte yapıldı.
+9. **Rakip analizi** — yapıldı ama sonuç ZAYIF: bulunan "eksikler" (QuickBooks/Xero entegrasyonu,
+   kilometre takibi, SMS ile fiş gönderme) muhasebe/masraf uygulamalarından (Expensify, Wave,
+   Smart Receipts) geliyor, Mühür'ün "AI belge kasası" konumlamasıyla örtüşmüyor — UYGULANMADI,
+   bilgi notu olarak aşağıda duruyor.
 
-Kullanıcı bu turda "clear atıp bypass modunda" yeni bir oturum başlatacağını söyledi — bu liste
-o oturumun başlangıç görev listesi.
+### 🔍 Denetim (gece sonu, e41a305..8a08124 diff'i tarandı)
+Güvenlik/yetki temiz (Pro durumu client-only UI kozmetiği, sunucu tarafında hiçbir Cloud
+Function isPro'ya dayanmıyor), l10n parity temiz, ölü kod yok. 2 küçük bulgu:
+- Rozet ikon tutarsızlığı (workspace_premium_rounded vs Phosphor) → **düzeltildi** (e035bbb).
+- Sekme geçişlerinde geri tuşu davranışı (madde 3'teki not) → **backlog**, kritik değil.
+
+### 📋 Play Console üretim hazırlık kontrol listesi (madde 1 çıktısı, kod değişmedi)
+Eksik/kontrol edilecek: (1) Play Console'da 5-6 anahtar kelime girilmesi, (2) feature graphic
+1024×500 son hali doğrulanmalı, (3) 5 mağaza ekran görüntüsü telefonda çekilip final onaylı
+mı, (4) **sürüm kodu 4'e çıkarılmalı** (pubspec.yaml'da bekleyen `1.0.0+5→+6` diff'i var,
+commit'lenmedi — yayıncı kararı bekliyor), (5) **Data Safety formunda Konum→EVET** (hâlâ elle
+yapılmamış), (6) testçi e-posta listesi (kullanıcıdan 5-10 adres) toplanmalı, (7) Play App
+Signing SHA'sı ilk üretim yüklemesinden SONRA Firebase'e eklenmeli, (8) IAP beyanı formda
+kontrol edilmeli (RevenueCat artık canlı), (9) Pricing sayfasında TR + abonelik fiyatı
+girilmeli, (10) gizlilik URL'i formda doğru mu kontrol, (11) İngilizce mağaza metinleri
+karakter limitine uygunluk kontrolü, (12) App Check enforcement üretim öncesi açılmalı
+(şu an yaptırımsız).
+
+### Backlog (bu gece kapsam dışı bırakılan/ertelenen)
+- Alt sekmeler arası geri tuşu davranışı (Profil sekmesindeyken geri → önce Kasa'ya dönmeli).
+- `pubspec.yaml` 1.0.0+5→+6 bekleyen sürüm bump'ı — commit'lenmedi, yayıncı/kullanıcı kararı.
+- Rakip analizinden gerçekten uygun bir fikir çıkmadı; istenirse "AI belge kasası" kategorisine
+  daha yakın rakiplerle (garanti takip uygulamaları, TR pazarı) yeniden denenebilir.
 
 ## ✅ 18 AĞUSTOS OTURUMU — P0-P3 yol haritası + ek özellikler, HEPSİ TAMAMLANDI VE PUSH EDİLDİ
 
