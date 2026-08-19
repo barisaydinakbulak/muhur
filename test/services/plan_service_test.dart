@@ -5,6 +5,7 @@ import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/services/plan_service.dart';
 import 'package:muhur/services/revenuecat_service.dart';
+import 'package:purchases_flutter/purchases_flutter.dart' show Package;
 
 /// `checkIsPro()` sonucunu sabitlemek için — gerçek [RevenueCatService] key
 /// boşken zaten hep `false` döner, bu sahte sınıf "key dolduğunda `isPro`
@@ -19,6 +20,15 @@ class _FakeRevenueCatService implements RevenueCatService {
 
   @override
   Future<bool> checkIsPro({String entitlementId = 'pro'}) async => isPro;
+
+  @override
+  Future<ProOfferings> getOfferings() async => const ProOfferings();
+
+  @override
+  Future<bool> purchasePackage(Package package) async => false;
+
+  @override
+  Future<bool> restorePurchases() async => false;
 }
 
 class _FakeRepository implements ProductRepository {
@@ -71,6 +81,11 @@ Product _product(String id) => Product(
 );
 
 void main() {
+  // `cachedIsPro` `static` — testler arası sızmasın diye her testten sonra
+  // sıfırlanır (bkz. `plan_service.dart` yorumu: tüm ekranlar aynı gerçek
+  // kaynağı paylaşsın diye örnek değil sınıf alanı).
+  tearDown(() => PlanService.cachedIsPro = null);
+
   test('sabitler: ücretsiz limit 15, yaklaşma eşiği 13', () {
     expect(PlanService.freeProductLimit, 15);
     expect(PlanService.nearLimitWarningThreshold, 13);
@@ -177,6 +192,53 @@ void main() {
       expect(await service.checkIsPro(), isTrue);
     },
   );
+
+  group('cachedIsPro (static önbellek)', () {
+    test('başlangıçta null — watchStatus() bunu false sayar', () async {
+      expect(PlanService.cachedIsPro, isNull);
+
+      final service = PlanService(repository: _FakeRepository([_product('p0')]));
+      final status = await service.watchStatus().first;
+
+      expect(status.isPro, isFalse);
+    });
+
+    test(
+      'cachedIsPro = true iken watchStatus() isPro:true döner — YENİ bir '
+      'PlanService örneği bile aynı önbelleği okur (home/profile ekranları '
+      'kendi örneğini kurar, static olması bu yüzden şart)',
+      () async {
+        PlanService.cachedIsPro = true;
+
+        final service = PlanService(repository: _FakeRepository([_product('p0')]));
+        final status = await service.watchStatus().first;
+
+        expect(status.isPro, isTrue);
+        expect(status.isAtLimit, isFalse);
+      },
+    );
+
+    test(
+      'refreshCachedIsPro() enjekte edilen RevenueCatService sonucunu yazar',
+      () async {
+        await PlanService.refreshCachedIsPro(
+          revenueCatService: const _FakeRevenueCatService(isPro: true),
+        );
+
+        expect(PlanService.cachedIsPro, isTrue);
+      },
+    );
+
+    test(
+      'refreshCachedIsPro() varsayılan RevenueCatService ile false yazar '
+      '(platform kanalı yok)',
+      () async {
+        await PlanService.refreshCachedIsPro();
+
+        expect(PlanService.cachedIsPro, isFalse);
+      },
+    );
+  });
 }
 
 class _StreamRepository implements ProductRepository {

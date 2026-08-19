@@ -782,6 +782,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get proContinueForNowButton => 'Continue for now';
 
   @override
+  String get restorePurchasesAction => 'Restore purchases';
+
+  @override
+  String get proPurchaseSuccessSnackbar => 'Mühür Pro is now active';
+
+  @override
+  String get proPurchaseErrorSnackbar =>
+      'Purchase couldn\'t be completed, try again';
+
+  @override
+  String get restoreSuccessSnackbar => 'Your purchases were restored';
+
+  @override
+  String get restoreNothingFoundSnackbar => 'No purchases found to restore';
+
+  @override
   String get notifPermissionTitle =>
       'Let us remind you before your warranty ends?';
 

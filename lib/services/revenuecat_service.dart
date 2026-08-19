@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
 import 'package:purchases_flutter/purchases_flutter.dart';
 
 /// RevenueCat Android genel (public) SDK anahtarı.
@@ -7,21 +9,39 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 /// anahtarı (19 Ağu 2026'da bağlandı). Gizli bir sır DEĞİLDİR — istemci
 /// koduna gömülmesi tasarım gereğidir; satın alma doğrulaması sunucu
 /// tarafında Play service account ile yapılır.
-///
-/// NOT: Play service account bağlantısı ve abonelik ürünleri henüz
-/// tamamlanmadı; SDK başlatılıyor ama hiçbir entitlement dönmediği için
-/// `isPro` pratikte `false` kalmaya devam ediyor.
 const String _revenueCatAndroidApiKey = 'goog_rTPHWinqJMxsIldOIyjqzvQttuj';
+
+/// `default` offering'in aylık/yıllık paketleri (bkz. [RevenueCatService.getOfferings]).
+///
+/// Yalnız Play ürünü olan paketler burada yer alır — RevenueCat panelindeki
+/// `$rc_lifetime` paketi yalnız Test Store'a bağlı (Play ürünü YOK), o yüzden
+/// bilinçli olarak listelenmez.
+class ProOfferings {
+  final Package? monthly;
+  final Package? annual;
+
+  const ProOfferings({this.monthly, this.annual});
+
+  bool get isEmpty => monthly == null && annual == null;
+}
 
 /// RevenueCat/Play Billing entegrasyonunun ince kabuğu.
 ///
-/// Amaç şu an TAM satın alma akışı değil: `purchases_flutter` paketinin
-/// Android native bağımlılığı APK manifestine `com.android.vending.BILLING`
-/// iznini otomatik kazandırır — Play Console'da abonelik ürünü açabilmek
-/// için önce bu izin gerekiyor. Gerçek key gelene kadar bu sınıf sessizce
-/// hiçbir şey yapmaz.
+/// Panel tarafı tamamlandı: entitlement `Mühür Pro`, offering `default`,
+/// paketler `$rc_monthly` → `muhur_pro:monthly` ve `$rc_annual` →
+/// `muhur_pro:yearly`. `configure`/`checkIsPro`/`getOfferings`/
+/// `restorePurchases` hiçbir zaman fırlatmaz — ağ/SDK hatasında güvenli
+/// tarafa (null/boş/false) düşerler. [purchasePackage] tek istisna: kullanıcı
+/// iptalini sessizce `false`'a düşürür ama GERÇEK hataları (ekran katmanının
+/// hata/iptal ayrımı yapabilmesi için, bkz. o metodun yorumu) tekrar fırlatır
+/// — çağıranı çökertmez çünkü çağıran (`pro_screen.dart`) her zaman
+/// `try/catch` ile karşılar.
 class RevenueCatService {
   const RevenueCatService();
+
+  /// Pro entitlement kimliği — RevenueCat panelinde tanımlı, tek kaynak
+  /// burası (boşluklu ve Türkçe karakterli, aynen böyle kullanılmalı).
+  static const String entitlementId = 'Mühür Pro';
 
   bool get _isConfigured => _revenueCatAndroidApiKey.isNotEmpty;
 
@@ -40,18 +60,88 @@ class RevenueCatService {
     }
   }
 
-  /// Kullanıcının verilen entitlement'a (varsayılan `pro`) sahip olup
-  /// olmadığını döner. Key boşken (SDK configure edilmemişken)
-  /// `Purchases.getCustomerInfo()` hiç çağrılmaz — configure edilmemiş SDK'da
-  /// bu çağrı hata fırlatır. Ağ/SDK hatası olursa da uygulama çökmesin diye
-  /// `false`'a düşülür.
-  Future<bool> checkIsPro({String entitlementId = 'pro'}) async {
+  /// Kullanıcının verilen entitlement'a (varsayılan [entitlementId]) sahip
+  /// olup olmadığını döner. Key boşken (SDK configure edilmemişken)
+  /// `Purchases.getCustomerInfo()` hiç çağrılmaz — configure edilmemiş
+  /// SDK'da bu çağrı hata fırlatır. Ağ/SDK hatası olursa da uygulama
+  /// çökmesin diye `false`'a düşülür.
+  Future<bool> checkIsPro({
+    String entitlementId = RevenueCatService.entitlementId,
+  }) async {
     if (!_isConfigured) return false;
     try {
       final info = await Purchases.getCustomerInfo();
       return info.entitlements.active.containsKey(entitlementId);
     } catch (error, stack) {
       debugPrint('RevenueCatService.checkIsPro hata: $error\n$stack');
+      return false;
+    }
+  }
+
+  /// `default` offering'in aylık/yıllık paketlerini döner. Offering
+  /// yüklenemezse (ağ hatası, configure edilmemiş SDK, panelde offering
+  /// yoksa) boş [ProOfferings] döner — çökertmez.
+  Future<ProOfferings> getOfferings() async {
+    if (!_isConfigured) return const ProOfferings();
+    try {
+      final offerings = await Purchases.getOfferings();
+      final current = offerings.current;
+      if (current == null) return const ProOfferings();
+      return ProOfferings(monthly: current.monthly, annual: current.annual);
+    } catch (error, stack) {
+      debugPrint('RevenueCatService.getOfferings hata: $error\n$stack');
+      return const ProOfferings();
+    }
+  }
+
+  /// Verilen paketi satın alır, başarıda güncel `CustomerInfo`'dan
+  /// [entitlementId]'in aktif olup olmadığını döner.
+  ///
+  /// Kullanıcı satın almayı iptal ederse (`purchaseCancelledError`) sessizce
+  /// `false` döner — çağıran (bkz. `pro_screen.dart`) bunu sessizce ele alır.
+  /// Diğer tüm hatalar (store sorunu, ağ, vb.) burada loglanır ve TEKRAR
+  /// fırlatılır — bu, "iptal" ile "gerçek hata"yı çağıranın ayırt edip
+  /// yalnız gerçek hatada bir SnackBar göstermesini sağlar; uygulamayı
+  /// çökertmez çünkü çağıran her zaman bunu `try/catch` ile karşılar.
+  Future<bool> purchasePackage(Package package) async {
+    if (!_isConfigured) return false;
+    try {
+      // `purchasePackage` bu SDK sürümünde deprecated (`purchase(PurchaseParams)`
+      // lehine) ama panelde tanımlı paket akışıyla en dolaysız eşleşen API bu —
+      // bilinçli olarak kullanılıyor.
+      // ignore: deprecated_member_use
+      final result = await Purchases.purchasePackage(package);
+      return result.customerInfo.entitlements.active.containsKey(entitlementId);
+    } on PlatformException catch (error, stack) {
+      final errorCode = PurchasesErrorHelper.getErrorCode(error);
+      if (errorCode == PurchasesErrorCode.purchaseCancelledError) {
+        return false;
+      }
+      debugPrint('RevenueCatService.purchasePackage hata: $errorCode\n$stack');
+      rethrow;
+    } on MissingPluginException catch (error) {
+      // Native taraf hiç yok (birim test ortamı ya da desteklenmeyen
+      // platform) — "gerçek hata" değil, sessizce güvenli tarafa düş.
+      debugPrint('RevenueCatService.purchasePackage kanal yok: $error');
+      return false;
+    } catch (error, stack) {
+      debugPrint(
+        'RevenueCatService.purchasePackage beklenmeyen hata: $error\n$stack',
+      );
+      rethrow;
+    }
+  }
+
+  /// Cihaz/hesap değiştiren kullanıcı için satın alımları geri yükler,
+  /// güncel `CustomerInfo`'dan [entitlementId]'in aktif olup olmadığını
+  /// döner. Hata durumunda `false`'a düşer, çökertmez.
+  Future<bool> restorePurchases() async {
+    if (!_isConfigured) return false;
+    try {
+      final info = await Purchases.restorePurchases();
+      return info.entitlements.active.containsKey(entitlementId);
+    } catch (error, stack) {
+      debugPrint('RevenueCatService.restorePurchases hata: $error\n$stack');
       return false;
     }
   }

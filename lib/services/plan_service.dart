@@ -3,9 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../data/product_repository.dart';
 import 'revenuecat_service.dart';
 
-/// Kullanıcının plan durumu — `isPro` şimdilik hep `false` (herkes ücretsiz
-/// katmanda). Gerçek durum [PlanService.checkIsPro] ile ayrıca sorgulanır
-/// (bkz. o metodun yorumu neden `watchStatus()`'a gömülmediği için).
+/// Kullanıcının plan durumu — `isPro`, [PlanService.cachedIsPro] önbelleğinin
+/// bir okumasıdır (bkz. o alanın ve [PlanService.watchStatus]'un yorumu).
 class PlanStatus {
   final bool isPro;
   final int activeProductCount;
@@ -56,28 +55,47 @@ class PlanService {
     this.revenueCatService = const RevenueCatService(),
   });
 
+  /// Son bilinen Pro (entitlement) durumu — `null` henüz hiç sorgulanmadığı
+  /// anlamına gelir, [watchStatus] bunu `false` sayar. `static`: her ekran
+  /// kendi `PlanService(repository: ...)` örneğini kuruyor (home/profile),
+  /// ama gerçek Pro durumu tek — o yüzden örnek alanı değil sınıf alanı.
+  ///
+  /// Kim yazar: uygulama açılışında [refreshCachedIsPro]; satın alma/geri
+  /// yükleme akışları kendi sonucunu (zaten bir `CustomerInfo` sorgusundan
+  /// geldiği için) doğrudan buraya yazar (bkz. `pro_screen.dart`).
+  static bool? cachedIsPro;
+
+  /// [cachedIsPro]'yu RevenueCat'ten taze bir sorguyla günceller. Uygulama
+  /// açılışında bir kez çağrılır; ağ/SDK hatasında güvenli tarafa (`false`)
+  /// düşer (bkz. `RevenueCatService.checkIsPro`), hiçbir zaman fırlatmaz.
+  static Future<void> refreshCachedIsPro({
+    RevenueCatService revenueCatService = const RevenueCatService(),
+  }) async {
+    cachedIsPro = await revenueCatService.checkIsPro();
+  }
+
   /// Aktif ürün sayısına göre plan durumunu canlı akıtır.
   ///
-  /// `isPro` burada KASITLI olarak hep `false` — RevenueCat sorgusu
-  /// ([checkIsPro]) bilinçli olarak bu akışın içine (`asyncMap`/`async*` ile)
-  /// gömülmedi. Denendi ve widget testlerinde (`tester.tap` +
-  /// `pumpAndSettle`) stream event'inin içine gömülü bir `await`, event hiç
-  /// teslim edilmeden kalıcı olarak kilitleniyor (birden fazla pump/gerçek
-  /// süre denendi, açılmadı) — bu Flutter test altyapısıyla ilgili bir
-  /// zon/stream etkileşim sorunu gibi görünüyor. Bu yüzden `isPro`'nun gerçek
-  /// değeri ayrı, senkron olmayan bir `Future` olan [checkIsPro] ile
-  /// sorgulanır; ekranlar ikisini kendi state'inde birleştirebilir.
+  /// `isPro`, [cachedIsPro]'nun senkron bir okumasıdır — RevenueCat sorgusu
+  /// bilinçli olarak bu akışın içine (`asyncMap`/`async*` ile) gömülmedi.
+  /// Denendi ve widget testlerinde (`tester.tap` + `pumpAndSettle`) stream
+  /// event'inin içine gömülü bir `await`, event hiç teslim edilmeden kalıcı
+  /// olarak kilitleniyor (birden fazla pump/gerçek süre denendi, açılmadı) —
+  /// bu Flutter test altyapısıyla ilgili bir zon/stream etkileşim sorunu
+  /// gibi görünüyor. Bu yüzden Pro durumu ayrı, önceden doldurulmuş bir
+  /// önbellekten ([cachedIsPro]) senkron okunur.
   Stream<PlanStatus> watchStatus() {
     return repository.watchProducts().map(
-      (products) =>
-          PlanStatus(isPro: false, activeProductCount: products.length),
+      (products) => PlanStatus(
+        isPro: cachedIsPro ?? false,
+        activeProductCount: products.length,
+      ),
     );
   }
 
-  /// RevenueCat'ten güncel Pro (entitlement) durumunu sorgular. Key boşken
-  /// (bugün — bkz. `revenuecat_service.dart`) her zaman `false` döner, ağ/SDK
-  /// hatasında da `false`'a düşer. `watchStatus()`'a neden gömülmediği için
-  /// yukarıdaki yoruma bakın.
+  /// RevenueCat'ten güncel Pro (entitlement) durumunu sorgular — [cachedIsPro]'yu
+  /// GÜNCELLEMEZ, yalnız anlık sonucu döner (bkz. [refreshCachedIsPro]). Ağ/SDK
+  /// hatasında `false`'a düşer.
   Future<bool> checkIsPro() => revenueCatService.checkIsPro();
 
   /// "Pro'ya geç" butonuna dokunma niyetini `users/{uid}` dokümanına

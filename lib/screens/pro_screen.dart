@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:purchases_flutter/purchases_flutter.dart' show Package;
+
 import '../l10n/generated/app_localizations.dart';
 import '../services/analytics_service.dart';
 import '../services/plan_service.dart';
+import '../services/revenuecat_service.dart';
 import '../theme/app_theme.dart';
 
 /// [ProScreen]'i tam ekran modal olarak açar (alttan kayarak gelir).
@@ -18,10 +21,11 @@ import '../theme/app_theme.dart';
 /// tanesi için limit doldu") üstte, kapatma butonunun altında bir bilgi
 /// şeridi olarak gösterilir.
 ///
-/// Döndürdüğü `bool`: kullanıcı "Şimdilik devam et" seçtiyse `true` — yalnız
-/// geçici-duvar tetikleyicilerinde (`limit`/`batch_limit`/`export`/`report`,
-/// bkz. `_kBypassableTriggers`) ekranda görünür. Kapatma (X) veya arka plana
-/// dokunma gibi diğer tüm çıkışlarda `false`.
+/// Döndürdüğü `bool`: kullanıcı gerçekten Pro satın aldıysa, satın alımlarını
+/// geri yüklediyse (aktif entitlement bulunduysa) YA DA "Şimdilik devam et"
+/// seçtiyse (yalnız geçici-duvar tetikleyicilerinde — `limit`/`batch_limit`/
+/// `export`/`report`, bkz. `_kBypassableTriggers` — görünür) `true`. Kapatma
+/// (X) veya arka plana dokunma gibi diğer tüm çıkışlarda `false`.
 Future<bool> showProScreen(
   BuildContext context, {
   String? uid,
@@ -49,10 +53,12 @@ enum _ProPlan { monthly, yearly }
 
 /// "Mühür Pro" paywall ekranı — UI konseptindeki 04 numaralı ekrana birebir.
 ///
-/// **Satın alma henüz bağlı DEĞİL**: "Pro'ya geç" butonu şimdilik yalnızca
-/// bir bilgi SnackBar'ı gösterir ve niyet kaydı düşer. Plan seçimi burada
-/// yerel state olarak tutuluyor; RevenueCat entegrasyonu sonraki aşamada bu
-/// seçimi gerçek satın alma akışına bağlayacak.
+/// "Pro'ya geç" butonu artık gerçek RevenueCat/Play satın alma akışını
+/// tetikler: ekran açılışında `default` offering'in aylık/yıllık paketleri
+/// çekilir (fiyat etiketleri SDK'dan gelen `priceString` ile gösterilir,
+/// offering yüklenemezse sabit ₺ metinlerine düşülür), seçili plana karşılık
+/// gelen paket satın alınır. Offering hiç yüklenemediyse (SDK yapılandırılmamış
+/// ya da ağ/panel sorunu) `proComingSoonSnackbar` yedek akışı devreye girer.
 class ProScreen extends StatefulWidget {
   /// Niyet kaydının yazılacağı kullanıcı — `null` ise (oturum bulunamadı)
   /// kayıt atlanır, ekran yine de çalışır.
@@ -73,6 +79,11 @@ class ProScreen extends StatefulWidget {
   /// üzerinden çalışan uygulama tembel oluşturulur.
   final AnalyticsService? analyticsService;
 
+  /// Offering/satın alma/geri yükleme çağrılarının kaynağı. Testler için
+  /// enjekte edilebilir (platform kanalı olmadan sahte paket/entitlement
+  /// dönebilmek için); verilmezse gerçek [RevenueCatService] kullanılır.
+  final RevenueCatService? revenueCatService;
+
   const ProScreen({
     super.key,
     this.uid,
@@ -80,6 +91,7 @@ class ProScreen extends StatefulWidget {
     this.infoMessage,
     this.recordInterest,
     this.analyticsService,
+    this.revenueCatService,
   });
 
   @override
@@ -92,27 +104,125 @@ class _ProScreenState extends State<ProScreen> {
   late final AnalyticsService _analytics =
       widget.analyticsService ?? AnalyticsService();
 
+  late final RevenueCatService _revenueCat =
+      widget.revenueCatService ?? const RevenueCatService();
+
+  /// `null` = henüz yüklenmedi/başarısız oldu — bu durumda fiyat etiketleri
+  /// sabit ₺ metinlerine düşer ve "Pro'ya geç" `proComingSoonSnackbar` yedek
+  /// akışına gider (bkz. `_onUpgradePressed`).
+  ProOfferings? _offerings;
+
+  bool _purchasing = false;
+  bool _restoring = false;
+
   @override
   void initState() {
     super.initState();
     unawaited(_analytics.proScreenShown(trigger: widget.trigger));
+    unawaited(_loadOfferings());
+  }
+
+  Future<void> _loadOfferings() async {
+    final offerings = await _revenueCat.getOfferings();
+    if (!mounted) return;
+    setState(() => _offerings = offerings);
+  }
+
+  Package? get _selectedPackage {
+    final offerings = _offerings;
+    if (offerings == null) return null;
+    return _selected == _ProPlan.monthly
+        ? offerings.monthly
+        : offerings.annual;
   }
 
   Future<void> _onUpgradePressed() async {
+    if (_purchasing) return;
     unawaited(_analytics.proInterest());
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(AppLocalizations.of(context).proComingSoonSnackbar),
-      ),
-    );
 
     final uid = widget.uid;
-    if (uid == null) return;
-    final record = widget.recordInterest ?? PlanService.recordProInterest;
+    if (uid != null) {
+      final record = widget.recordInterest ?? PlanService.recordProInterest;
+      unawaited(
+        record(uid).catchError((_) {
+          // Niyet kaydı başarısız olsa da kullanıcı akışını bozmayalım.
+        }),
+      );
+    }
+
+    final package = _selectedPackage;
+    if (package == null) {
+      // Offering yüklenemedi (SDK yapılandırılmamış, ağ/panel sorunu) —
+      // satın alma yapılamıyor, yedek "yakında" akışı.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).proComingSoonSnackbar),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _purchasing = true);
+    bool success = false;
+    Object? purchaseError;
     try {
-      await record(uid);
-    } catch (_) {
-      // Niyet kaydı başarısız olsa da kullanıcı akışını bozmayalım.
+      success = await _revenueCat.purchasePackage(package);
+    } catch (error) {
+      // Kullanıcı iptali [RevenueCatService.purchasePackage] içinde sessizce
+      // `false`'a düşer, buraya hiç ulaşmaz — burası yalnız GERÇEK hatalar
+      // için (store sorunu, ağ, vb.).
+      purchaseError = error;
+    }
+    if (!mounted) return;
+    setState(() => _purchasing = false);
+
+    if (success) {
+      PlanService.cachedIsPro = true;
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.proPurchaseSuccessSnackbar)),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+      return;
+    }
+
+    if (purchaseError != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).proPurchaseErrorSnackbar),
+        ),
+      );
+    }
+    // Aksi halde kullanıcı satın almayı iptal etti — sessiz kal.
+  }
+
+  /// Cihaz/hesap değiştiren ya da satın alımı farklı bir oturumda yapmış
+  /// kullanıcı için — Google Play politikası gereği ayrıca sunulmalı.
+  Future<void> _onRestorePressed() async {
+    if (_restoring) return;
+    setState(() => _restoring = true);
+    final restored = await _revenueCat.restorePurchases();
+    if (!mounted) return;
+    setState(() => _restoring = false);
+    PlanService.cachedIsPro = restored;
+
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          restored
+              ? l10n.restoreSuccessSnackbar
+              : l10n.restoreNothingFoundSnackbar,
+        ),
+      ),
+    );
+    if (restored) {
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
     }
   }
 
@@ -215,7 +325,13 @@ class _ProScreenState extends State<ProScreen> {
                             Expanded(
                               child: _PlanCard(
                                 title: AppLocalizations.of(context).planMonthly,
-                                price: '₺19,99',
+                                // SDK'dan gelen yerelleştirilmiş gerçek fiyat
+                                // (bkz. `_offerings`); offering yüklenemezse
+                                // Play'deki güncel TR fiyatına düşülür.
+                                price:
+                                    _offerings?.monthly?.storeProduct
+                                        .priceString ??
+                                    '₺19,99',
                                 subNote: '₺239,88/yıl',
                                 selected: _selected == _ProPlan.monthly,
                                 onTap: () => setState(
@@ -227,7 +343,10 @@ class _ProScreenState extends State<ProScreen> {
                             Expanded(
                               child: _PlanCard(
                                 title: AppLocalizations.of(context).planYearly,
-                                price: '₺119,99',
+                                price:
+                                    _offerings?.annual?.storeProduct
+                                        .priceString ??
+                                    '₺119,99',
                                 subNote: '₺10/ay',
                                 badgeText: '%50 avantaj',
                                 selected: _selected == _ProPlan.yearly,
@@ -250,7 +369,7 @@ class _ProScreenState extends State<ProScreen> {
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton(
-                        onPressed: _onUpgradePressed,
+                        onPressed: _purchasing ? null : _onUpgradePressed,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppPalette.accent,
                           foregroundColor: AppPalette.ink,
@@ -258,10 +377,23 @@ class _ProScreenState extends State<ProScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: Text(
-                          AppLocalizations.of(context).upgradeToProButton,
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
+                        child: _purchasing
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.4,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppPalette.ink,
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                AppLocalizations.of(context).upgradeToProButton,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -273,14 +405,34 @@ class _ProScreenState extends State<ProScreen> {
                       ),
                       textAlign: TextAlign.center,
                     ),
-                    // GEÇİCİ KAÇIŞ YOLU — RevenueCat henüz bağlı değil, Pro
-                    // satın alınamıyor. Tüm geçici-duvar tetikleyicilerinde
-                    // (limit/batch_limit/export/report) görünür; kullanıcı
-                    // paywall'ı bilinçli olarak erteler, sessiz limit
-                    // yükseltmesi DEĞİLDİR (DURUM.md, 18 Ağu kararı — aynı
-                    // ilke tüm Pro duvarlarına uygulanır). Abonelik canlıya
-                    // alınınca bu buton ve [_onContinueForNowPressed]
-                    // KALDIRILACAK.
+                    const SizedBox(height: 4),
+                    TextButton(
+                      key: const Key('proRestorePurchases'),
+                      onPressed: _restoring ? null : _onRestorePressed,
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppPalette.proSubtitle,
+                        padding: EdgeInsets.zero,
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        AppLocalizations.of(context).restorePurchasesAction,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                    // GEÇİCİ KAÇIŞ YOLU — mevcut kaçış yolu bilinçli olarak
+                    // KALDI: RevenueCat bağlandı ama kapalı testte satın alma
+                    // uçtan uca doğrulanana kadar bir satın alma sorunu
+                    // (yanlış ürün eşlemesi, imza sorunu, vb.) kullanıcıyı
+                    // tıkamasın diye tüm geçici-duvar tetikleyicilerinde
+                    // (limit/batch_limit/export/report) görünür kalıyor;
+                    // kullanıcı paywall'ı bilinçli olarak erteler, sessiz
+                    // limit yükseltmesi DEĞİLDİR (DURUM.md, 18 Ağu kararı).
+                    // Kapalı testte satın alma doğrulanınca bu buton ve
+                    // [_onContinueForNowPressed] KALDIRILACAK.
                     if (_kBypassableTriggers.contains(widget.trigger)) ...[
                       const SizedBox(height: 10),
                       SizedBox(

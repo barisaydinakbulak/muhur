@@ -1322,6 +1322,36 @@ abstract class AppLocalizations {
   /// **'Şimdilik devam et'**
   String get proContinueForNowButton;
 
+  /// No description provided for @restorePurchasesAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Satın alımları geri yükle'**
+  String get restorePurchasesAction;
+
+  /// No description provided for @proPurchaseSuccessSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mühür Pro etkinleştirildi'**
+  String get proPurchaseSuccessSnackbar;
+
+  /// No description provided for @proPurchaseErrorSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Satın alma tamamlanamadı, tekrar dene'**
+  String get proPurchaseErrorSnackbar;
+
+  /// No description provided for @restoreSuccessSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Satın alımların geri yüklendi'**
+  String get restoreSuccessSnackbar;
+
+  /// No description provided for @restoreNothingFoundSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri yüklenecek bir satın alma bulunamadı'**
+  String get restoreNothingFoundSnackbar;
+
   /// No description provided for @notifPermissionTitle.
   ///
   /// In tr, this message translates to:

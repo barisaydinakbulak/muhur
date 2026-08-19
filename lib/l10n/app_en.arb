@@ -264,6 +264,11 @@
   "upgradeToProButton": "Upgrade to Pro",
   "cancelAnytimeNote": "Cancel anytime · via Google Play",
   "proContinueForNowButton": "Continue for now",
+  "restorePurchasesAction": "Restore purchases",
+  "proPurchaseSuccessSnackbar": "Mühür Pro is now active",
+  "proPurchaseErrorSnackbar": "Purchase couldn't be completed, try again",
+  "restoreSuccessSnackbar": "Your purchases were restored",
+  "restoreNothingFoundSnackbar": "No purchases found to restore",
 
   "notifPermissionTitle": "Let us remind you before your warranty ends?",
   "notifPermissionBody": "We'll notify you 60, 30, and 7 days before your warranty expires. You can turn this off anytime from Profile.",

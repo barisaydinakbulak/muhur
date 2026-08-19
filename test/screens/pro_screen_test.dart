@@ -1,10 +1,80 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/screens/pro_screen.dart';
+import 'package:muhur/services/plan_service.dart';
+import 'package:muhur/services/revenuecat_service.dart';
 import 'package:muhur/theme/app_theme.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
+
+/// Gerçek RevenueCat platform kanalı olmadan satın alma/geri yükleme
+/// akışlarını sınamak için — [RevenueCatService] kapalı (final) bir sınıf
+/// DEĞİL, aynı desen `plan_service_test.dart`daki `_FakeRevenueCatService`
+/// ile.
+class _FakeRevenueCatService implements RevenueCatService {
+  final ProOfferings offerings;
+  final bool purchaseResult;
+  final Object? purchaseError;
+  final bool restoreResult;
+  int purchaseCallCount = 0;
+  int restoreCallCount = 0;
+
+  _FakeRevenueCatService({
+    this.offerings = const ProOfferings(),
+    this.purchaseResult = false,
+    this.purchaseError,
+    this.restoreResult = false,
+  });
+
+  @override
+  Future<void> configure() async {}
+
+  @override
+  Future<bool> checkIsPro({
+    String entitlementId = RevenueCatService.entitlementId,
+  }) async => false;
+
+  @override
+  Future<ProOfferings> getOfferings() async => offerings;
+
+  @override
+  Future<bool> purchasePackage(Package package) async {
+    purchaseCallCount++;
+    final error = purchaseError;
+    if (error != null) throw error;
+    return purchaseResult;
+  }
+
+  @override
+  Future<bool> restorePurchases() async {
+    restoreCallCount++;
+    return restoreResult;
+  }
+}
+
+Package _fakePackage(String rcId, {String priceString = '₺19,99'}) {
+  const offeringContext = PresentedOfferingContext('default', null, null);
+  final storeProduct = StoreProduct(
+    'muhur_pro:x',
+    'Mühür Pro',
+    'Mühür Pro',
+    19.99,
+    priceString,
+    'TRY',
+    presentedOfferingContext: offeringContext,
+  );
+  return Package(
+    rcId,
+    rcId == r'$rc_monthly' ? PackageType.monthly : PackageType.annual,
+    storeProduct,
+    offeringContext,
+  );
+}
 
 void main() {
+  tearDown(() => PlanService.cachedIsPro = null);
+
+
   testWidgets('aydınlık temada tüm içerik render edilir', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -388,5 +458,292 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text('Şimdilik devam et'), findsOneWidget);
+  });
+
+  group('Gerçek satın alma akışı (sahte RevenueCatService)', () {
+    testWidgets(
+      'fiyat etiketleri offering yüklenince SDK\'dan gelen priceString ile '
+      'güncellenir',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: ProOfferings(
+            monthly: _fakePackage(r'$rc_monthly', priceString: '₺25,00'),
+            annual: _fakePackage(r'$rc_annual', priceString: '₺150,00'),
+          ),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProScreen(uid: 'u1', revenueCatService: fake),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('₺25,00'), findsOneWidget);
+        expect(find.text('₺150,00'), findsOneWidget);
+        expect(find.text('₺19,99'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'offering yüklenemezse (boş) sabit ₺ fiyatlarına düşülür',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProScreen(
+              uid: 'u1',
+              revenueCatService: _FakeRevenueCatService(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        expect(find.text('₺19,99'), findsOneWidget);
+        expect(find.text('₺119,99'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'başarılı satın alma: başarı SnackBar\'ı gösterir, cachedIsPro=true '
+      'yapar, ekran true ile kapanır',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: ProOfferings(
+            monthly: _fakePackage(r'$rc_monthly'),
+            annual: _fakePackage(r'$rc_annual'),
+          ),
+          purchaseResult: true,
+        );
+        bool? popped;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      popped = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => ProScreen(
+                            uid: 'u1',
+                            revenueCatService: fake,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Aç'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Aç'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text("Pro'ya geç"));
+        await tester.pump();
+
+        expect(find.text('Mühür Pro etkinleştirildi'), findsOneWidget);
+        expect(PlanService.cachedIsPro, isTrue);
+        expect(fake.purchaseCallCount, 1);
+
+        await tester.pumpAndSettle(const Duration(milliseconds: 800));
+
+        expect(find.text('Mühür Pro'), findsNothing);
+        expect(popped, isTrue);
+      },
+    );
+
+    testWidgets(
+      'kullanıcı satın almayı iptal ederse (false, hata yok) sessiz kalır, '
+      'ekran açık kalır',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: ProOfferings(
+            monthly: _fakePackage(r'$rc_monthly'),
+            annual: _fakePackage(r'$rc_annual'),
+          ),
+          purchaseResult: false,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProScreen(uid: 'u1', revenueCatService: fake),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        await tester.tap(find.text("Pro'ya geç"));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Mühür Pro'), findsOneWidget);
+        expect(find.text('Mühür Pro etkinleştirildi'), findsNothing);
+        expect(
+          find.text('Satın alma tamamlanamadı, tekrar dene'),
+          findsNothing,
+        );
+        expect(find.text('Çok yakında — Pro satışa açıldığında haber vereceğiz'), findsNothing);
+        expect(PlanService.cachedIsPro, isNull);
+      },
+    );
+
+    testWidgets(
+      'satın almada gerçek hata fırlarsa hata SnackBar\'ı gösterir, ekran '
+      'açık kalır',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: ProOfferings(
+            monthly: _fakePackage(r'$rc_monthly'),
+            annual: _fakePackage(r'$rc_annual'),
+          ),
+          purchaseError: Exception('store problemi'),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProScreen(uid: 'u1', revenueCatService: fake),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        await tester.tap(find.text("Pro'ya geç"));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Satın alma tamamlanamadı, tekrar dene'),
+          findsOneWidget,
+        );
+        expect(find.text('Mühür Pro'), findsOneWidget);
+        expect(PlanService.cachedIsPro, isNull);
+      },
+    );
+
+    testWidgets(
+      'offering hiç yüklenmediyse "Pro\'ya geç" yedek "yakında" SnackBar\'ını '
+      'gösterir, satın alma çağrılmaz',
+      (tester) async {
+        final fake = _FakeRevenueCatService();
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProScreen(uid: 'u1', revenueCatService: fake),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        await tester.tap(find.text("Pro'ya geç"));
+        await tester.pump();
+
+        expect(
+          find.text('Çok yakında — Pro satışa açıldığında haber vereceğiz'),
+          findsOneWidget,
+        );
+        expect(fake.purchaseCallCount, 0);
+      },
+    );
+
+    testWidgets(
+      'satın alımları geri yükle: bulunursa başarı SnackBar\'ı + true ile '
+      'kapanır',
+      (tester) async {
+        final fake = _FakeRevenueCatService(restoreResult: true);
+        bool? popped;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      popped = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => ProScreen(
+                            uid: 'u1',
+                            revenueCatService: fake,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Aç'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Aç'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('proRestorePurchases')));
+        await tester.pump();
+
+        expect(find.text('Satın alımların geri yüklendi'), findsOneWidget);
+        expect(PlanService.cachedIsPro, isTrue);
+
+        await tester.pumpAndSettle(const Duration(milliseconds: 800));
+        expect(find.text('Mühür Pro'), findsNothing);
+        expect(popped, isTrue);
+      },
+    );
+
+    testWidgets(
+      'satın alımları geri yükle: bulunamazsa bilgi SnackBar\'ı gösterir, '
+      'ekran açık kalır',
+      (tester) async {
+        final fake = _FakeRevenueCatService(restoreResult: false);
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProScreen(uid: 'u1', revenueCatService: fake),
+          ),
+        );
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('proRestorePurchases')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Geri yüklenecek bir satın alma bulunamadı'),
+          findsOneWidget,
+        );
+        expect(find.text('Mühür Pro'), findsOneWidget);
+        expect(PlanService.cachedIsPro, isFalse);
+      },
+    );
   });
 }

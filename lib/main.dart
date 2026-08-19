@@ -19,6 +19,7 @@ import 'services/notification_service.dart';
 import 'services/onboarding_service.dart';
 import 'services/pdf_thumbnail.dart';
 import 'services/receipt_document_service.dart';
+import 'services/plan_service.dart';
 import 'services/revenuecat_service.dart';
 import 'services/service_links_service.dart';
 import 'services/share_intake_coordinator.dart';
@@ -131,9 +132,17 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    // RevenueCat key henüz boş (bkz. revenuecat_service.dart) — bu çağrı
-    // şimdilik anında sessizce döner. Açılışı bloklamasın diye unawaited.
-    unawaited(const RevenueCatService().configure());
+    // RevenueCat panel tarafı bağlı (bkz. revenuecat_service.dart) — configure
+    // sonrası güncel Pro durumu önbelleğe ([PlanService.cachedIsPro]) yazılır.
+    // Açılışı bloklamasın diye ikisi de unawaited; gate kontrolleri
+    // (`_ensureCanAddProduct`/`_ensureProAccess`) `watchStatus().first`'ü
+    // kullanıcının bir butona dokunduğu ANDA okur, çoğu zaman bu sorgu o ana
+    // kadar tamamlanmış olur.
+    unawaited(
+      const RevenueCatService().configure().then(
+        (_) => PlanService.refreshCachedIsPro(),
+      ),
+    );
     // Crashlytics: yalnız release build'de rapor gönderir (kDebugMode'da
     // geliştirme sırasındaki çökmeler konsolu kirletmesin). Flutter
     // framework hataları ve zone dışı (async) hatalar buraya bağlanır —

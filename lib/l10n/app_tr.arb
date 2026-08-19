@@ -264,6 +264,11 @@
   "upgradeToProButton": "Pro'ya geç",
   "cancelAnytimeNote": "İstediğin an iptal · Google Play üzerinden",
   "proContinueForNowButton": "Şimdilik devam et",
+  "restorePurchasesAction": "Satın alımları geri yükle",
+  "proPurchaseSuccessSnackbar": "Mühür Pro etkinleştirildi",
+  "proPurchaseErrorSnackbar": "Satın alma tamamlanamadı, tekrar dene",
+  "restoreSuccessSnackbar": "Satın alımların geri yüklendi",
+  "restoreNothingFoundSnackbar": "Geri yüklenecek bir satın alma bulunamadı",
 
   "notifPermissionTitle": "Garantin bitmeden haber verelim mi?",
   "notifPermissionBody": "Garanti süresi dolmadan 60, 30 ve 7 gün kala sana bildirim gönderelim. İstediğin zaman Profil'den kapatabilirsin.",

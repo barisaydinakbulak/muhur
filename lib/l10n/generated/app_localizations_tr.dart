@@ -781,6 +781,23 @@ class AppLocalizationsTr extends AppLocalizations {
   String get proContinueForNowButton => 'Şimdilik devam et';
 
   @override
+  String get restorePurchasesAction => 'Satın alımları geri yükle';
+
+  @override
+  String get proPurchaseSuccessSnackbar => 'Mühür Pro etkinleştirildi';
+
+  @override
+  String get proPurchaseErrorSnackbar =>
+      'Satın alma tamamlanamadı, tekrar dene';
+
+  @override
+  String get restoreSuccessSnackbar => 'Satın alımların geri yüklendi';
+
+  @override
+  String get restoreNothingFoundSnackbar =>
+      'Geri yüklenecek bir satın alma bulunamadı';
+
+  @override
   String get notifPermissionTitle => 'Garantin bitmeden haber verelim mi?';
 
   @override
