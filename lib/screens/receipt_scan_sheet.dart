@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
@@ -50,25 +51,25 @@ class ReceiptScanSheetContent extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             _ScanOption(
-              icon: Icons.photo_camera_outlined,
+              icon: PhosphorIconsFill.camera,
               label: l10n.scanCamera,
               colors: colors,
               onTap: () => Navigator.of(context).pop(ReceiptScanChoice.camera),
             ),
             _ScanOption(
-              icon: Icons.photo_library_outlined,
+              icon: PhosphorIconsFill.imagesSquare,
               label: l10n.scanGallery,
               colors: colors,
               onTap: () => Navigator.of(context).pop(ReceiptScanChoice.gallery),
             ),
             _ScanOption(
-              icon: Icons.picture_as_pdf_outlined,
+              icon: PhosphorIconsFill.filePdf,
               label: l10n.scanPdf,
               colors: colors,
               onTap: () => Navigator.of(context).pop(ReceiptScanChoice.pdf),
             ),
             _ScanOption(
-              icon: Icons.edit_outlined,
+              icon: PhosphorIconsFill.notePencil,
               label: l10n.scanManual,
               colors: colors,
               onTap: () => Navigator.of(context).pop(ReceiptScanChoice.manual),

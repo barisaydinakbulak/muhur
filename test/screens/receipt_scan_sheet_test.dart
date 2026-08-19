@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/screens/receipt_scan_sheet.dart';
 import 'package:muhur/theme/app_theme.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 Future<void> _pumpSheetHost(
   WidgetTester tester,
@@ -41,6 +42,29 @@ void main() {
     expect(find.text('PDF seç'), findsOneWidget);
     expect(find.text('Elle ekle'), findsOneWidget);
   });
+
+  testWidgets(
+    'Seçenekler kategori ikonlarıyla aynı Phosphor Fill setini kullanır '
+    '(düz Material ikon YOK — görsel tutarsızlık geri gelmesin)',
+    (tester) async {
+      final resultHolder = ValueNotifier<ReceiptScanChoice?>(null);
+      await _pumpSheetHost(tester, resultHolder);
+
+      await tester.tap(find.text('aç'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(PhosphorIconsFill.camera), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsFill.imagesSquare), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsFill.filePdf), findsOneWidget);
+      expect(find.byIcon(PhosphorIconsFill.notePencil), findsOneWidget);
+
+      // Eski düz Material ikonları geri sızmasın.
+      expect(find.byIcon(Icons.photo_camera_outlined), findsNothing);
+      expect(find.byIcon(Icons.photo_library_outlined), findsNothing);
+      expect(find.byIcon(Icons.picture_as_pdf_outlined), findsNothing);
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+    },
+  );
 
   testWidgets('Kamera seçeneği ReceiptScanChoice.camera döner', (tester) async {
     final resultHolder = ValueNotifier<ReceiptScanChoice?>(null);
