@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'package:muhur/l10n/generated/app_localizations.dart';
 import 'package:muhur/screens/pro_unlocked_screen.dart';
@@ -34,6 +35,7 @@ void main() {
     expect(find.text('Kasayı dışa aktar (PDF/CSV)'), findsOneWidget);
     expect(find.text('Kategori/tarih bazlı harcama raporu'), findsOneWidget);
     expect(find.text('Harika, devam et'), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsFill.crown), findsOneWidget);
   });
 
   testWidgets('karanlık temada da hata fırlatmadan render edilir', (

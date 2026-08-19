@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'package:muhur/l10n/generated/app_localizations.dart';
 import 'package:muhur/theme/app_theme.dart';
@@ -29,7 +30,7 @@ void main() {
 
     expect(find.byKey(const Key('proBadge')), findsOneWidget);
     expect(find.text('PRO'), findsOneWidget);
-    expect(find.byIcon(Icons.workspace_premium_rounded), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsFill.crown), findsOneWidget);
   });
 
   testWidgets('karanlık temada da hata fırlatmadan render edilir', (

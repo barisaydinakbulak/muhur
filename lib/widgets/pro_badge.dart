@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
@@ -21,11 +22,7 @@ class ProBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.workspace_premium_rounded,
-            size: 12,
-            color: AppPalette.ink,
-          ),
+          const Icon(PhosphorIconsFill.crown, size: 12, color: AppPalette.ink),
           const SizedBox(width: 3),
           Text(
             AppLocalizations.of(context).proBadgeLabel,

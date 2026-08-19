@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart' show AuthCredential;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:intl/intl.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:url_launcher/url_launcher.dart' as url_launcher;
 
 import '../data/product_repository.dart';
@@ -809,7 +810,7 @@ class _ProActiveRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Icon(
-              Icons.workspace_premium_rounded,
+              PhosphorIconsFill.crown,
               size: 18,
               color: AppPalette.accent,
             ),

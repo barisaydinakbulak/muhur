@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../services/plan_service.dart';
@@ -59,7 +60,7 @@ class ProUnlockedScreen extends StatelessWidget {
             child: Column(
               children: [
                 const Icon(
-                  Icons.workspace_premium_rounded,
+                  PhosphorIconsFill.crown,
                   size: 56,
                   color: AppPalette.accent,
                 ),

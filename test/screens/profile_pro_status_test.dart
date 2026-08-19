@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
@@ -159,6 +160,8 @@ void main() {
 
       expect(find.byKey(const Key('proActiveRow')), findsOneWidget);
       expect(find.text('Pro aktif'), findsOneWidget);
+      // Hem başlıktaki ProBadge hem de bu satır crown ikonu kullanır.
+      expect(find.byIcon(PhosphorIconsFill.crown), findsNWidgets(2));
 
       await tester.tap(find.byKey(const Key('proActiveRow')));
       await tester.pumpAndSettle();
