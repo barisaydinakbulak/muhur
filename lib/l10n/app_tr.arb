@@ -36,6 +36,7 @@
 
   "guestBannerText": "Misafir moddasın — kasan bu cihazda. Google ile bağla, güvenceye al",
   "guestBannerDismiss": "Kapat",
+  "guestBannerSignInAction": "Giriş yap",
 
   "shareUnsupportedFile": "Bu dosya türünü okuyamıyorum. PDF ya da görsel paylaşabilirsiniz.",
   "addedToVault": "Kasaya eklendi",
@@ -273,7 +274,6 @@
   "planYearly": "Yıllık",
   "upgradeToProButton": "Pro'ya geç",
   "cancelAnytimeNote": "İstediğin an iptal · Google Play üzerinden",
-  "proContinueForNowButton": "Şimdilik devam et",
   "restorePurchasesAction": "Satın alımları geri yükle",
   "proPurchaseSuccessSnackbar": "Mühür Pro etkinleştirildi",
   "proPurchaseErrorSnackbar": "Satın alma tamamlanamadı, tekrar dene",

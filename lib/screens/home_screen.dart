@@ -285,14 +285,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Yeni ürün ekleme akışını (elle/AI tarama/paylaşım) başlatmadan önce
   /// ücretsiz katman limitini kontrol eder. Limit dolmuşsa Pro ekranını açar;
-  /// kullanıcı satın almadan kapatırsa `allowed: false` döner (akış
-  /// başlamaz), ama GEÇİCİ olarak "Şimdilik devam et" seçtiyse
-  /// `allowed: true, bypassed: true` döner ve ekleme akışı devam eder
-  /// (RevenueCat canlıya alınınca bu kaçış yolu kaldırılacak — bkz.
-  /// `pro_screen.dart`). `bypassed`, çağıranın (toplu tarama akışında
-  /// [_startBatchScan]) o TEK işlem için kalan-hak hesabını limitten muaf
-  /// tutabilmesi içindir — aksi halde bypass'a rağmen limit yeniden
-  /// hesaplanınca 0 çıkar ve hiçbir dosya işlenmez.
+  /// kullanıcı satın almadan/geri yüklemeden kapatırsa `allowed: false`
+  /// döner (akış başlamaz). Ekranda gerçek satın alma ya da geri yükleme
+  /// başarılı olursa `allowed: true, bypassed: true` döner ve ekleme akışı
+  /// devam eder. `bypassed`, çağıranın (toplu tarama akışında
+  /// [_startBatchScan]) o TEK işlem için kalan-hak hesabını hemen limitten
+  /// muaf tutabilmesi içindir — `watchStatus()`'un satın alma sonrası
+  /// `isPro`'yu yansıtması için yeniden okunmasını beklemek yerine.
   Future<({bool allowed, bool bypassed})> _ensureCanAddProduct() async {
     final status = await _planService.watchStatus().first;
     if (!status.isAtLimit) return (allowed: true, bypassed: false);
@@ -510,12 +509,11 @@ class _HomeScreenState extends State<HomeScreen> {
     // devreye girer.
     //
     // [bypassLimit]: çağıran ([_ensureCanAddProduct]) bu tek işlem için
-    // kullanıcının GEÇİCİ "Şimdilik devam et" ile devam ettiğini
-    // bildirdiyse, bu tarama Pro kullanıcı gibi davranır — limit burada
-    // TEKRAR uygulanmaz. Aksi halde kullanıcı paywall'ı bilinçli olarak
-    // erteledikten hemen sonra allowance yeniden 0 çıkar ve bypass etkisiz
-    // kalırdı (RevenueCat canlıya alınınca [bypassLimit] ve bu satır
-    // KALDIRILACAK — bkz. `pro_screen.dart`).
+    // kullanıcının paywall'da GERÇEK bir satın alma/geri yükleme
+    // tamamladığını bildirdiyse, bu tarama Pro kullanıcı gibi davranır —
+    // limit burada TEKRAR uygulanmaz. Aksi halde `watchStatus()`'un satın
+    // alma sonrası `isPro`'yu henüz yansıtmaması yüzünden allowance yeniden
+    // 0 çıkar ve az önce satın alan kullanıcı tıkanırdı.
     final status = await _planService.watchStatus().first;
     if (!mounted) return;
     final unlimited = status.isPro || bypassLimit;

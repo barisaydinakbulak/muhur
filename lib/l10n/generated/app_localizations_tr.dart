@@ -95,6 +95,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get guestBannerDismiss => 'Kapat';
 
   @override
+  String get guestBannerSignInAction => 'Giriş yap';
+
+  @override
   String get shareUnsupportedFile =>
       'Bu dosya türünü okuyamıyorum. PDF ya da görsel paylaşabilirsiniz.';
 
@@ -806,9 +809,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get cancelAnytimeNote => 'İstediğin an iptal · Google Play üzerinden';
-
-  @override
-  String get proContinueForNowButton => 'Şimdilik devam et';
 
   @override
   String get restorePurchasesAction => 'Satın alımları geri yükle';

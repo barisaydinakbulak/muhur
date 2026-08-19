@@ -249,15 +249,12 @@ void main() {
   );
 
   testWidgets(
-    // Regresyon: denetci bulgusu — kullanıcı ürün limitinde (15/15) iken
-    // "Şimdilik devam et" ile bypass ettiğinde, [_startBatchScan] kalan
-    // hakkı BAĞIMSIZ olarak yeniden hesaplıyordu
-    // (`PlanService.freeProductLimit - activeProductCount`), bu da hep 0
-    // çıkıyor ve bypass'a rağmen HİÇBİR dosya işlenmiyordu. Artık bypass
-    // kararı [_startBatchScan]'a taşınıyor ve o TEK işlem için Pro
-    // kullanıcı gibi davranıyor.
-    'ürün limitinde "Şimdilik devam et" ile bypass edilirse, paylaşılan '
-    'TÜM dosyalar işlenir (kalan hak yeniden 0 çıkmaz)',
+    // Regresyon: RevenueCat/Play canlıya alınıp satın alma doğrulandıktan
+    // sonra "Şimdilik devam et" ücretsiz-geçiş butonu kaldırıldı (19 Ağu
+    // kararı, bkz. `pro_screen_test.dart`). Ürün limitinde (15/15) artık
+    // kapatma (X) dışında çıkış yok ve HİÇBİR dosya işlenmez.
+    'ürün limitinde Pro ekranında ücretsiz-geçiş butonu yok, kapatınca (X) '
+    'hiçbir dosya işlenmez',
     (tester) async {
       final uploader = _FakeUploader();
       final paths = <String>[];
@@ -268,8 +265,7 @@ void main() {
       }
       final controller = StreamController<ShareIntentResult>();
 
-      // Tam limitte (15/15) — normalde kalan hak 0, hiçbir dosya
-      // işlenmezdi.
+      // Tam limitte (15/15) — kalan hak 0, hiçbir dosya işlenmemeli.
       final repository = _RepositoryWithProducts(15);
 
       await tester.pumpWidget(
@@ -304,22 +300,14 @@ void main() {
       // (trigger: 'limit') — henüz hiçbir dosya ağa gitmedi.
       expect(find.text('Mühür Pro'), findsOneWidget);
       expect(uploader.uploadCount, 0);
+      expect(find.text('Şimdilik devam et'), findsNothing);
+      expect(find.byKey(const Key('proContinueForNow')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('proContinueForNow')));
-      await tester.pump();
-
-      await tester.runAsync(() async {
-        await _waitUntil(tester, () => uploader.uploadCount >= 3);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
-        await tester.pump();
-      });
+      await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
 
-      // Bypass, bu tek işlem için Pro gibi davranmalı — 3 dosyanın 3'ü de
-      // işlendi, kalan hak yeniden 0'a düşüp akışı durdurmadı.
-      expect(uploader.uploadCount, 3);
-      // Hiç dosya atlanmadığı için "batch_limit" Pro ekranı tekrar
-      // açılmaz.
+      // Paywall kapatma dışında çıkış yolu yok — hiçbir dosya işlenmedi.
+      expect(uploader.uploadCount, 0);
       expect(find.text('Mühür Pro'), findsNothing);
 
       await controller.close();

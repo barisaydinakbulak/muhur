@@ -22,10 +22,8 @@ import 'pro_unlocked_screen.dart';
 /// tanesi için limit doldu") üstte, kapatma butonunun altında bir bilgi
 /// şeridi olarak gösterilir.
 ///
-/// Döndürdüğü `bool`: kullanıcı gerçekten Pro satın aldıysa, satın alımlarını
-/// geri yüklediyse (aktif entitlement bulunduysa) YA DA "Şimdilik devam et"
-/// seçtiyse (yalnız geçici-duvar tetikleyicilerinde — `limit`/`batch_limit`/
-/// `export`/`report`, bkz. `_kBypassableTriggers` — görünür) `true`. Kapatma
+/// Döndürdüğü `bool`: kullanıcı gerçekten Pro satın aldıysa YA DA satın
+/// alımlarını geri yüklediyse (aktif entitlement bulunduysa) `true`. Kapatma
 /// (X) veya arka plana dokunma gibi diğer tüm çıkışlarda `false`.
 Future<bool> showProScreen(
   BuildContext context, {
@@ -42,13 +40,6 @@ Future<bool> showProScreen(
   );
   return result ?? false;
 }
-
-/// RevenueCat bağlanana kadar "Şimdilik devam et" kaçış butonunun
-/// göründüğü tetikleyiciler — satın alma yolu olmadığı için kullanıcının
-/// tıkanmaması gereken TÜM geçici Pro duvarları (bkz. yukarıdaki yorum).
-/// `hero`/`profile` gibi kullanıcının kendi isteğiyle açtığı, duvara
-/// toslamadığı girişler kapsam dışıdır.
-const _kBypassableTriggers = {'limit', 'batch_limit', 'export', 'report'};
 
 enum _ProPlan { monthly, yearly }
 
@@ -232,13 +223,6 @@ class _ProScreenState extends State<ProScreen> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
     }
-  }
-
-  // GEÇİCİ — bkz. yukarıdaki buton yorumu. RevenueCat canlıya alınınca bu
-  // metot ve çağıran buton birlikte kaldırılacak.
-  void _onContinueForNowPressed() {
-    unawaited(_analytics.proLimitBypass());
-    Navigator.of(context).pop(true);
   }
 
   @override
@@ -435,46 +419,6 @@ class _ProScreenState extends State<ProScreen> {
                         ),
                       ),
                     ),
-                    // GEÇİCİ KAÇIŞ YOLU — mevcut kaçış yolu bilinçli olarak
-                    // KALDI: RevenueCat bağlandı ama kapalı testte satın alma
-                    // uçtan uca doğrulanana kadar bir satın alma sorunu
-                    // (yanlış ürün eşlemesi, imza sorunu, vb.) kullanıcıyı
-                    // tıkamasın diye tüm geçici-duvar tetikleyicilerinde
-                    // (limit/batch_limit/export/report) görünür kalıyor;
-                    // kullanıcı paywall'ı bilinçli olarak erteler, sessiz
-                    // limit yükseltmesi DEĞİLDİR (DURUM.md, 18 Ağu kararı).
-                    // Kapalı testte satın alma doğrulanınca bu buton ve
-                    // [_onContinueForNowPressed] KALDIRILACAK.
-                    if (_kBypassableTriggers.contains(widget.trigger)) ...[
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 46,
-                        child: OutlinedButton(
-                          key: const Key('proContinueForNow'),
-                          onPressed: _onContinueForNowPressed,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppPalette.proInk,
-                            side: const BorderSide(
-                              color: AppPalette.proSubtitle,
-                            ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                          ),
-                          child: Text(
-                            AppLocalizations.of(
-                              context,
-                            ).proContinueForNowButton,
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: AppPalette.proInk,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
               ),

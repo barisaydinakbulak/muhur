@@ -95,6 +95,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guestBannerDismiss => 'Dismiss';
 
   @override
+  String get guestBannerSignInAction => 'Sign in';
+
+  @override
   String get shareUnsupportedFile =>
       'I can\'t read this file type. Try sharing a PDF or an image.';
 
@@ -807,9 +810,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelAnytimeNote => 'Cancel anytime · via Google Play';
-
-  @override
-  String get proContinueForNowButton => 'Continue for now';
 
   @override
   String get restorePurchasesAction => 'Restore purchases';

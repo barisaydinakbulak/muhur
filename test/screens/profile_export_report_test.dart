@@ -143,14 +143,13 @@ void main() {
     );
 
     testWidgets(
-      // Regresyon: denetci bulgusu — pro_screen.dart'taki kaçış butonu
-      // yalnız trigger:'limit' iken çiziliyordu, bu yüzden export/report
-      // Pro duvarları RevenueCat bağlanana kadar HİÇBİR kullanıcı
-      // tarafından geçilemiyordu (bkz. `pro_screen_test.dart`daki
-      // trigger bazlı testler). "Şimdilik devam et" sonrası format sheet
-      // açılmalı ve seçilen format export servisine gitmeli.
-      'isPro=false iken "Şimdilik devam et" ile devam edilirse format '
-      'sheet açılır ve export çalışır',
+      // Regresyon: RevenueCat/Play canlıya alınıp satın alma doğrulandıktan
+      // sonra tüm geçici Pro duvarlarındaki (limit/batch_limit/export/report)
+      // "Şimdilik devam et" ücretsiz-geçiş butonu kaldırıldı (19 Ağu kararı,
+      // bkz. `pro_screen_test.dart`). Artık export duvarında kapatma (X)
+      // dışında çıkış yok, format sheet ASLA açılmaz.
+      'isPro=false iken "Şimdilik devam et" butonu yok, kapatınca (X) format '
+      'sheet AÇILMAZ',
       (tester) async {
         String? writtenFileName;
         final exportService = VaultExportService(
@@ -171,20 +170,15 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(ProScreen), findsOneWidget);
-        await tester.tap(find.byKey(const Key('proContinueForNow')));
+        expect(find.text('Şimdilik devam et'), findsNothing);
+        expect(find.byKey(const Key('proContinueForNow')), findsNothing);
+
+        await tester.tap(find.byIcon(Icons.close));
         await tester.pumpAndSettle();
 
-        // find.text('Mühür Pro') KULLANMA — profil ekranında kalıcı bir
-        // "Mühür Pro" giriş noktası (satırı) var, paywall kapansa da o
-        // satır her zaman görünür; asıl kanıt paywall widget'ının
-        // (ProScreen) kalkmış olması ve format sheet'in açılmış olması.
         expect(find.byType(ProScreen), findsNothing);
-        expect(find.text('Nasıl dışa aktaralım?'), findsOneWidget);
-
-        await tester.tap(find.text('CSV (e-tablo)'));
-        await tester.pumpAndSettle();
-
-        expect(writtenFileName, 'muhur-kasa.csv');
+        expect(find.text('Nasıl dışa aktaralım?'), findsNothing);
+        expect(writtenFileName, isNull);
       },
     );
 
@@ -325,10 +319,10 @@ void main() {
     });
 
     testWidgets(
-      // Regresyon: bkz. yukarıdaki "Kasayı dışa aktar" bypass testinin
-      // yorumu — aynı kaçış yolu Harcama raporu için de çalışmalı.
-      'isPro=false iken "Şimdilik devam et" ile devam edilirse rapor '
-      'ekranı açılır',
+      // Regresyon: bkz. yukarıdaki "Kasayı dışa aktar" testinin yorumu —
+      // aynı şekilde Harcama raporu duvarında da ücretsiz-geçiş yok.
+      'isPro=false iken "Şimdilik devam et" butonu yok, kapatınca (X) rapor '
+      'ekranı AÇILMAZ',
       (tester) async {
         await _pumpProfile(tester, products: [_product('p1')]);
 
@@ -336,11 +330,14 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(ProScreen), findsOneWidget);
-        await tester.tap(find.byKey(const Key('proContinueForNow')));
+        expect(find.text('Şimdilik devam et'), findsNothing);
+        expect(find.byKey(const Key('proContinueForNow')), findsNothing);
+
+        await tester.tap(find.byIcon(Icons.close));
         await tester.pumpAndSettle();
 
         expect(find.byType(ProScreen), findsNothing);
-        expect(find.byType(SpendingReportScreen), findsOneWidget);
+        expect(find.byType(SpendingReportScreen), findsNothing);
       },
     );
   });

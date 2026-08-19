@@ -36,6 +36,7 @@
 
   "guestBannerText": "You're in guest mode — your vault lives on this device. Connect with Google to keep it safe.",
   "guestBannerDismiss": "Dismiss",
+  "guestBannerSignInAction": "Sign in",
 
   "shareUnsupportedFile": "I can't read this file type. Try sharing a PDF or an image.",
   "addedToVault": "Added to your vault",
@@ -273,7 +274,6 @@
   "planYearly": "Yearly",
   "upgradeToProButton": "Upgrade to Pro",
   "cancelAnytimeNote": "Cancel anytime · via Google Play",
-  "proContinueForNowButton": "Continue for now",
   "restorePurchasesAction": "Restore purchases",
   "proPurchaseSuccessSnackbar": "Mühür Pro is now active",
   "proPurchaseErrorSnackbar": "Purchase couldn't be completed, try again",

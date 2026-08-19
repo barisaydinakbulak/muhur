@@ -128,9 +128,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   /// "Kasayı dışa aktar"/"Harcama raporu" için ortak Pro gate: ücretsizse
-  /// [showProScreen] açar, kullanıcı "Şimdilik devam et" seçerse (bkz.
-  /// `pro_screen.dart`daki GEÇİCİ kaçış yolu) yine `true` döner — akış
-  /// devam eder. Pro zaten `true` ise Pro ekranı hiç açılmaz.
+  /// [showProScreen] açar; yalnız gerçek satın alma/geri yükleme başarılı
+  /// olursa `true` döner ve akış devam eder. Pro zaten `true` ise Pro ekranı
+  /// hiç açılmaz.
   Future<bool> _ensureProAccess(String trigger) async {
     final status = await _planService.watchStatus().first;
     if (status.isPro) return true;

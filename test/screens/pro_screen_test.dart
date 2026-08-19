@@ -219,8 +219,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Regresyon: RevenueCat canlıya alınana kadar tüm geçici Pro duvarlarında
+  // ("limit"/"batch_limit"/"export"/"report") satın almadan geçmeyi sağlayan
+  // GEÇİCİ "Şimdilik devam et" butonu vardı (bkz. eski `_kBypassableTriggers`,
+  // 18 Ağu kararı) — RevenueCat/Play canlıya alınıp satın alma uçtan uca
+  // doğrulanınca kullanıcı kararıyla KALDIRILDI (19 Ağu). Artık hiçbir
+  // trigger'da ücretsiz-geçiş butonu görünmemeli; tek çıkış yolları kapatma
+  // (X), gerçek satın alma veya geri yükleme.
+  for (final trigger in [
+    'limit',
+    'batch_limit',
+    'export',
+    'report',
+    'hero',
+    'profile',
+  ]) {
+    testWidgets(
+      'trigger "$trigger" iken "Şimdilik devam et" butonu hiç görünmez',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProScreen(uid: 'u1', trigger: trigger),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('Şimdilik devam et'), findsNothing);
+        expect(find.byKey(const Key('proContinueForNow')), findsNothing);
+      },
+    );
+  }
+
   testWidgets(
-    'trigger "limit" iken "Şimdilik devam et" görünür, dokununca true ile kapanır',
+    'trigger "limit" iken kapatma (X) dışında çıkış yolu yok, false ile '
+    'kapanır',
     (tester) async {
       bool? popped;
       await tester.pumpWidget(
@@ -251,100 +287,15 @@ void main() {
       await tester.tap(find.text('Aç'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Şimdilik devam et'), findsOneWidget);
+      expect(find.byKey(const Key('proContinueForNow')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('proContinueForNow')));
+      await tester.tap(find.byIcon(Icons.close));
       await tester.pumpAndSettle();
 
       expect(find.text('Mühür Pro'), findsNothing);
-      expect(popped, isTrue);
+      expect(popped, isFalse);
     },
   );
-
-  testWidgets('trigger "hero" iken "Şimdilik devam et" görünmez', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('tr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.light,
-        home: const ProScreen(uid: 'u1', trigger: 'hero'),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.text('Şimdilik devam et'), findsNothing);
-  });
-
-  testWidgets('trigger "profile" iken "Şimdilik devam et" görünmez', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('tr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        theme: AppTheme.light,
-        home: const ProScreen(uid: 'u1', trigger: 'profile'),
-      ),
-    );
-    await tester.pump();
-
-    expect(find.text('Şimdilik devam et'), findsNothing);
-  });
-
-  // Regresyon: denetci bulgusu — dışa aktarma ve harcama raporu Pro
-  // duvarları "Şimdilik devam et" butonu olmadan açılıyordu; satın alma
-  // yolu (RevenueCat) bağlı olmadığından bu iki özellik fiilen HİÇBİR
-  // kullanıcı tarafından açılamıyordu. `export`/`report`/`batch_limit`
-  // tetikleyicilerinin de `limit` ile aynı GEÇİCİ kaçışa sahip olması
-  // gerekir (bkz. `_kBypassableTriggers`, pro_screen.dart).
-  for (final trigger in ['export', 'report', 'batch_limit']) {
-    testWidgets(
-      'trigger "$trigger" iken "Şimdilik devam et" görünür, dokununca true '
-      'ile kapanır',
-      (tester) async {
-        bool? popped;
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: const Locale('tr'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            theme: AppTheme.light,
-            home: Builder(
-              builder: (context) => Scaffold(
-                body: Center(
-                  child: ElevatedButton(
-                    onPressed: () async {
-                      popped = await showProScreen(
-                        context,
-                        uid: 'u1',
-                        trigger: trigger,
-                      );
-                    },
-                    child: const Text('Aç'),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-
-        await tester.tap(find.text('Aç'));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Şimdilik devam et'), findsOneWidget);
-
-        await tester.tap(find.byKey(const Key('proContinueForNow')));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Mühür Pro'), findsNothing);
-        expect(popped, isTrue);
-      },
-    );
-  }
 
   testWidgets('kapat butonu (X) false ile döner, "devam et" ile karışmaz', (
     tester,
@@ -444,34 +395,43 @@ void main() {
     },
   );
 
-  testWidgets('trigger "limit", 360dp genişlikte, 1.3x textScaler, koyu temada '
-      '"Şimdilik devam et" dahil taşma olmadan render edilir', (tester) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets(
+    '360dp genişlikte, 1.3x textScaler, koyu temada infoMessage şeridi '
+    'dahil taşma olmadan render edilir, "Şimdilik devam et" hiç görünmez',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(
-          size: Size(360, 800),
-          textScaler: TextScaler.linear(1.3),
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 800),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.dark,
+            home: const ProScreen(
+              uid: 'u1',
+              trigger: 'limit',
+              infoMessage: '3 belge işlendi, 4 tanesi için limit doldu',
+            ),
+          ),
         ),
-        child: MaterialApp(
-          locale: const Locale('tr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.dark,
-          home: const ProScreen(uid: 'u1', trigger: 'limit'),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
 
-    expect(tester.takeException(), isNull);
-    expect(find.text('Şimdilik devam et'), findsOneWidget);
-  });
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('proInfoMessage')), findsOneWidget);
+      expect(find.text('Şimdilik devam et'), findsNothing);
+      expect(find.byKey(const Key('proContinueForNow')), findsNothing);
+    },
+  );
 
   group('Gerçek satın alma akışı (sahte RevenueCatService)', () {
     testWidgets(
