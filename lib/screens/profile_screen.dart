@@ -10,6 +10,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
 import '../services/auth_service.dart';
 import '../services/ingest_alias_service.dart';
+import '../services/locale_service.dart';
 import '../services/plan_service.dart';
 import '../services/revenuecat_service.dart';
 import '../services/theme_service.dart';
@@ -25,8 +26,39 @@ import 'vault_export_sheet.dart';
 /// Play'in "Abonelikleri Yönet" sayfası — "Yönet/İptal" satırı bunu açar.
 /// Play kendi hesap eşleşmesini yapar; belirli bir ürün/paket ID'si
 /// GEREKMEZ (`package` parametresi doğru uygulamayı önceden seçili getirir).
-final Uri _playSubscriptionsUri = Uri.parse(
+final Uri playSubscriptionsUri = Uri.parse(
   'https://play.google.com/store/account/subscriptions?package=com.kirpictures.muhur',
+);
+
+/// Harici link açmanın varsayılan uygulaması (aynı desen:
+/// `service_directory_screen.dart`) — testlerde yerine sahte enjekte edilir.
+Future<bool> defaultOpenExternalLink(Uri uri) {
+  return url_launcher.launchUrl(
+    uri,
+    mode: url_launcher.LaunchMode.externalApplication,
+  );
+}
+
+/// Play Abonelikleri sayfasını dış uygulamada açar — Profil'deki "Yönet"
+/// satırı ile paywall'daki (`pro_screen.dart`) "Yönet" butonunun ORTAK
+/// mekanizması; kod tekrarı yapılmaz. Açılamazsa sessiz kalır (kullanıcı
+/// tekrar dener). [launch] testler için enjekte edilebilir.
+Future<void> openPlaySubscriptions({
+  Future<bool> Function(Uri uri)? launch,
+}) async {
+  try {
+    await (launch ?? defaultOpenExternalLink)(playSubscriptionsUri);
+  } catch (_) {
+    // Harici uygulama açılamazsa sessiz kal — kullanıcı tekrar dener.
+  }
+}
+
+/// Yayındaki gizlilik politikası (Firebase Hosting — bkz. `hosting/`).
+/// Play Console'daki gizlilik URL'i ile AYNI adres olmalı: mağaza formunda bir
+/// adres verilip uygulama içinde başka/hiçbir adres gösterilmemesi hem
+/// politika ihlali hem kullanıcı güveni sorunu.
+final Uri _privacyPolicyUri = Uri.parse(
+  'https://muhur-kasa.web.app/gizlilik.html',
 );
 
 /// Google'a bağlanma akışı — Profil sekmesindeki "Google ile bağlan" kartı
@@ -136,10 +168,14 @@ class ProfileScreen extends StatefulWidget {
   /// çalışan uygulama tembel oluşturulur.
   final IngestAliasService? ingestAliasService;
 
-  /// "GÖRÜNÜM" kartındaki tema seçimini kaydeden/uygulayan kaynak. Testler
+  /// "Görünüm" kartındaki tema seçimini kaydeden/uygulayan kaynak. Testler
   /// için enjekte edilebilir (gerçek SharedPreferences'a dokunmadan); aynı
   /// desen [ingestAliasService] ile.
   final ThemeService? themeService;
+
+  /// "Dil" kartındaki dil seçimini kaydeden/uygulayan kaynak — [themeService]
+  /// ile birebir aynı desen ve aynı test gerekçesi.
+  final LocaleService? localeService;
 
   /// "Kasayı dışa aktar"/"Harcama raporu" satırlarının Pro gate'i için.
   /// Testler için enjekte edilebilir; verilmezse `PlanService(repository:)`
@@ -166,6 +202,7 @@ class ProfileScreen extends StatefulWidget {
     required this.repository,
     this.ingestAliasService,
     this.themeService,
+    this.localeService,
     this.planService,
     this.exportService,
     this.revenueCatService,
@@ -185,6 +222,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   late final ThemeService _themeService = widget.themeService ?? ThemeService();
 
+  late final LocaleService _localeService =
+      widget.localeService ?? LocaleService();
+
   late final PlanService _planService =
       widget.planService ?? PlanService(repository: widget.repository);
 
@@ -195,14 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       widget.revenueCatService ?? const RevenueCatService();
 
   late final Future<bool> Function(Uri uri) _openExternalLink =
-      widget.openExternalLink ?? _defaultOpenExternalLink;
-
-  static Future<bool> _defaultOpenExternalLink(Uri uri) {
-    return url_launcher.launchUrl(
-      uri,
-      mode: url_launcher.LaunchMode.externalApplication,
-    );
-  }
+      widget.openExternalLink ?? defaultOpenExternalLink;
 
   /// "Mühür Pro" satırının şu anki durumu — bkz. [_refreshPlanStatus]. Pro
   /// zaten aktifken bu satır artık paywall'a DEĞİL, "Pro aktif" durumuna
@@ -252,11 +285,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _refreshPlanStatus();
   }
 
-  Future<void> _openManageSubscription() async {
+  Future<void> _openManageSubscription() =>
+      openPlaySubscriptions(launch: _openExternalLink);
+
+  Future<void> _openPrivacyPolicy() async {
     try {
-      await _openExternalLink(_playSubscriptionsUri);
+      await _openExternalLink(_privacyPolicyUri);
     } catch (_) {
-      // Harici uygulama açılamazsa sessiz kal — kullanıcı tekrar dener.
+      // Tarayıcı açılamazsa sessiz kal — [_openManageSubscription] ile aynı
+      // davranış; kullanıcı tekrar dokunabilir.
     }
   }
 
@@ -513,6 +550,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const SizedBox(height: 16),
                 _AppearanceCard(colors: colors, themeService: _themeService),
                 const SizedBox(height: 16),
+                _LanguageCard(colors: colors, localeService: _localeService),
+                const SizedBox(height: 16),
                 if (user != null) ...[
                   // Anonim kullanıcıda alias GÖSTERİLMEZ/ÜRETİLMEZ — geçici
                   // adres hesap geçişinde sahipsiz kalıyordu. Yalnız istemci
@@ -537,6 +576,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 16),
                 ],
                 _FeedbackEntryRow(colors: colors, onTap: _openFeedback),
+                const SizedBox(height: 16),
+                // Yasal: gizlilik politikası hesap silme/çıkış bloğunun hemen
+                // üstünde — hesabıyla ilgili karar veren kullanıcı verisine ne
+                // olduğunu aynı yerde görebilsin.
+                _PrivacyPolicyRow(colors: colors, onTap: _openPrivacyPolicy),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
                   onPressed: busy ? null : _signOut,
@@ -924,11 +968,14 @@ class _ProActiveRow extends StatelessWidget {
   }
 }
 
-/// "GÖRÜNÜM" kartı — Sistem/Açık/Koyu tema seçimi. Seçim
+/// "Görünüm" kartı — Sistem/Açık/Koyu tema seçimi. Seçim
 /// [ThemeService.setThemeMode] ile hem cihaza kaydedilir hem
 /// [ThemeService.modeNotifier] üzerinden tüm uygulamaya (main.dart'taki
 /// [ValueListenableBuilder]) anında yansır — bu ekranın kendisi de aynı
-/// notifier'ı dinleyip seçili çipi günceller.
+/// notifier'ı dinleyip seçili seçeneği günceller.
+///
+/// Görsel gövde [_SettingsChoiceCard]'ta; "Dil" kartıyla AYNI bileşen
+/// paylaşılır (bkz. o sınıfın dokümanı).
 class _AppearanceCard extends StatelessWidget {
   final MuhurColors colors;
   final ThemeService themeService;
@@ -942,99 +989,362 @@ class _AppearanceCard extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeService.modeNotifier,
       builder: (context, mode, _) {
-        return Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: colors.card,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: colors.cardBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.appearanceSectionLabel,
-                style: TextStyle(
-                  color: colors.sectionLabel,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _AppearanceChip(
-                    key: const Key('appearanceSystemChip'),
-                    label: l10n.appearanceSystemLabel,
-                    selected: mode == ThemeMode.system,
-                    colors: colors,
-                    onTap: () => themeService.setThemeMode(ThemeMode.system),
-                  ),
-                  _AppearanceChip(
-                    key: const Key('appearanceLightChip'),
-                    label: l10n.appearanceLightLabel,
-                    selected: mode == ThemeMode.light,
-                    colors: colors,
-                    onTap: () => themeService.setThemeMode(ThemeMode.light),
-                  ),
-                  _AppearanceChip(
-                    key: const Key('appearanceDarkChip'),
-                    label: l10n.appearanceDarkLabel,
-                    selected: mode == ThemeMode.dark,
-                    colors: colors,
-                    onTap: () => themeService.setThemeMode(ThemeMode.dark),
-                  ),
-                ],
-              ),
-            ],
-          ),
+        return _SettingsChoiceCard<ThemeMode>(
+          cardKey: const Key('appearanceCard'),
+          colors: colors,
+          icon: PhosphorIconsFill.palette,
+          title: l10n.appearanceSectionLabel,
+          subtitle: l10n.appearanceCardSubtitle,
+          selected: mode,
+          onSelected: themeService.setThemeMode,
+          choices: [
+            _SettingsChoice(
+              key: const Key('appearanceSystemChip'),
+              value: ThemeMode.system,
+              label: l10n.appearanceSystemLabel,
+              icon: PhosphorIconsFill.circleHalf,
+            ),
+            _SettingsChoice(
+              key: const Key('appearanceLightChip'),
+              value: ThemeMode.light,
+              label: l10n.appearanceLightLabel,
+              icon: PhosphorIconsFill.sun,
+            ),
+            _SettingsChoice(
+              key: const Key('appearanceDarkChip'),
+              value: ThemeMode.dark,
+              label: l10n.appearanceDarkLabel,
+              icon: PhosphorIconsFill.moon,
+            ),
+          ],
         );
       },
     );
   }
 }
 
-/// [_AppearanceCard]'daki "Sistem"/"Açık"/"Koyu" seçenek çipi —
-/// feedback_screen.dart'taki `_CategoryChoiceChip` ile aynı görsel dil.
-class _AppearanceChip extends StatelessWidget {
-  final String label;
-  final bool selected;
+/// "Dil" kartı — Cihaz dili/Türkçe/English. Uygulama dili eskiden YALNIZ
+/// cihaz dil listesinden türetiliyordu (`utils/locale_resolver.dart`);
+/// artık kullanıcı buradan elle de seçebiliyor. "Cihaz dili" seçeneği
+/// [LocaleService.setLocale] `null` demektir ve kararı yine çözümleyiciye
+/// bırakır.
+///
+/// [_AppearanceCard] ile aynı [_SettingsChoiceCard] bileşenini kullanır —
+/// çip görünümü tek yerde tanımlı, iki kart otomatik tutarlı.
+class _LanguageCard extends StatelessWidget {
   final MuhurColors colors;
+  final LocaleService localeService;
+
+  const _LanguageCard({required this.colors, required this.localeService});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return ValueListenableBuilder<Locale?>(
+      valueListenable: LocaleService.localeNotifier,
+      builder: (context, locale, _) {
+        return _SettingsChoiceCard<String?>(
+          cardKey: const Key('languageCard'),
+          colors: colors,
+          icon: PhosphorIconsFill.translate,
+          title: l10n.languageSectionLabel,
+          subtitle: l10n.languageCardSubtitle,
+          // Seçim karşılaştırması `Locale` nesnesi yerine dil KODU üzerinden:
+          // kayıttan/çözümleyiciden gelen `Locale('tr')` ile `Locale('tr','TR')`
+          // eşit değildir, kod karşılaştırması bu tuzağı tamamen kapatır.
+          selected: locale?.languageCode,
+          onSelected: (code) =>
+              localeService.setLocale(code == null ? null : Locale(code)),
+          choices: [
+            _SettingsChoice(
+              key: const Key('languageSystemChip'),
+              value: null,
+              label: l10n.languageSystemLabel,
+              icon: PhosphorIconsFill.deviceMobile,
+            ),
+            _SettingsChoice(
+              key: const Key('languageTrChip'),
+              value: 'tr',
+              label: l10n.languageTurkishLabel,
+              icon: PhosphorIconsFill.chatCircleText,
+            ),
+            _SettingsChoice(
+              key: const Key('languageEnChip'),
+              value: 'en',
+              label: l10n.languageEnglishLabel,
+              icon: PhosphorIconsFill.globe,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// [_SettingsChoiceCard]'ın tek bir seçeneği.
+class _SettingsChoice<T> {
+  final Key key;
+  final T value;
+  final String label;
+  final IconData icon;
+
+  const _SettingsChoice({
+    required this.key,
+    required this.value,
+    required this.label,
+    required this.icon,
+  });
+}
+
+/// Profil'deki ayar kartlarının ("Görünüm" ve "Dil") ORTAK gövdesi.
+///
+/// Başlık bloğu diğer profil satırlarıyla ([_ExportVaultEntryRow],
+/// [_SpendingReportEntryRow], [_FeedbackEntryRow]) aynı görsel dili kullanır —
+/// 34'lük ikon kutusu + 14 kalın başlık + 12.5 alt başlık — altındaki seçim
+/// şeridi ise eşit üçe bölünmüş, ikonlu segmentlerden oluşur. Eski hâl
+/// (küçük büyük-harf etiket + sola yaslı hap çipler) ekrandaki diğer hiçbir
+/// kartla eşleşmiyordu, kullanıcı geri bildirimi bunun üzerine geldi.
+///
+/// Taşma güvenliği: segmentler [Expanded] ile eşit genişlikte, etiket
+/// [FittedBox] `scaleDown` içinde — büyük `textScaler`'da (2.0'a kadar
+/// doğrulandı) etiket kırpılmadan küçülür, satır asla taşmaz.
+class _SettingsChoiceCard<T> extends StatelessWidget {
+  final Key cardKey;
+  final MuhurColors colors;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<_SettingsChoice<T>> choices;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  const _SettingsChoiceCard({
+    required this.cardKey,
+    required this.colors,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.choices,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: cardKey,
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.iconBoxBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 18, color: AppPalette.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: colors.sectionLabel,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (var i = 0; i < choices.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _SettingsChoiceTile(
+                    key: choices[i].key,
+                    colors: colors,
+                    label: choices[i].label,
+                    icon: choices[i].icon,
+                    selected: choices[i].value == selected,
+                    onTap: () => onSelected(choices[i].value),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// [_SettingsChoiceCard]'ın tek segmenti: üstte ikon, altında etiket.
+/// Seçili hâl DOLU petrol zemin + beyaz yazı DEĞİL — koyu temada bu kombinasyon
+/// düşük kontrast veriyordu; onun yerine tonlu zemin + renkli kenarlık +
+/// renkli mürekkep (bkz. [MuhurColors.selectionInk] ve komşuları).
+class _SettingsChoiceTile extends StatelessWidget {
+  final MuhurColors colors;
+  final String label;
+  final IconData icon;
+  final bool selected;
   final VoidCallback onTap;
 
-  const _AppearanceChip({
+  const _SettingsChoiceTile({
     super.key,
-    required this.label,
-    required this.selected,
     required this.colors,
+    required this.label,
+    required this.icon,
+    required this.selected,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: selected ? AppPalette.primary : colors.iconBoxBg,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: selected ? AppPalette.primary : colors.cardBorder,
+    final foreground = selected ? colors.selectionInk : colors.sectionLabel;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          decoration: BoxDecoration(
+            color: selected ? colors.selectionBg : colors.iconBoxBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? colors.selectionBorder : colors.cardBorder,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: foreground),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.w600,
+                    color: foreground,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : colors.sectionLabel,
-          ),
+      ),
+    );
+  }
+}
+
+/// "Gizlilik Politikası" satırı — yayındaki politikayı ([_privacyPolicyUri])
+/// tarayıcıda açar. Uygulama içinde politikaya erişim hem Play Console
+/// gereği hem kullanıcı güveni için şart; eskiden hiçbir ekranda yoktu.
+class _PrivacyPolicyRow extends StatelessWidget {
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _PrivacyPolicyRow({required this.colors, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return InkWell(
+      key: const Key('privacyPolicyRow'),
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.iconBoxBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                PhosphorIconsFill.shieldCheck,
+                size: 18,
+                color: AppPalette.primary,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.privacyPolicyRowTitle,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    l10n.privacyPolicyRowSubtitle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: colors.sectionLabel,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.open_in_new, size: 18, color: colors.sectionLabel),
+          ],
         ),
       ),
     );
@@ -1406,7 +1716,11 @@ class _EmailIngestRowState extends State<_EmailIngestRow> {
                         ),
                         if (!loading && !failed && !active) ...[
                           const SizedBox(width: 6),
-                          _SoonBadge(colors: colors),
+                          // Flexible ŞART: dar ekran + büyük yazı ölçeğinde
+                          // ("Çok yakında" 2.0'da) rozet satırdan taşıyordu
+                          // (375dp/2.0'da 23 px). Rozet artık kalan alana
+                          // sığar, sığmazsa kendi metnini kısaltır.
+                          Flexible(child: _SoonBadge(colors: colors)),
                         ],
                       ],
                     ),
@@ -1468,6 +1782,8 @@ class _SoonBadge extends StatelessWidget {
       ),
       child: Text(
         AppLocalizations.of(context).comingSoonBadge,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 9.5,
           fontWeight: FontWeight.bold,

@@ -806,6 +806,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get proManageSubscriptionAction => 'Yönet';
 
   @override
+  String get proActivePlanMonthly => 'Pro aktif — Aylık plan';
+
+  @override
+  String get proActivePlanYearly => 'Pro aktif — Yıllık plan';
+
+  @override
+  String get proYearlyTopPlanNote =>
+      'Zaten en kapsamlı plandasın — yapılacak bir yükseltme yok';
+
+  @override
+  String get switchToYearlyButton => 'Yıllığa geç';
+
+  @override
+  String get proSwitchProrationNote =>
+      'Kalan aylık süren yıllık plana aktarılır — aynı dönem için iki kez ödemezsin';
+
+  @override
+  String get proSwitchToYearlySuccessSnackbar => 'Yıllık plana geçildi';
+
+  @override
   String get planMonthly => 'Aylık';
 
   @override
@@ -1239,7 +1259,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get thhInfoSectionLabel => 'BAŞVURU KANALLARI';
 
   @override
-  String get appearanceSectionLabel => 'GÖRÜNÜM';
+  String get appearanceSectionLabel => 'Görünüm';
+
+  @override
+  String get appearanceCardSubtitle => 'Uygulamanın renk temasını seç';
 
   @override
   String get appearanceSystemLabel => 'Sistem';
@@ -1249,6 +1272,27 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get appearanceDarkLabel => 'Koyu';
+
+  @override
+  String get languageSectionLabel => 'Dil';
+
+  @override
+  String get languageCardSubtitle => 'Uygulama dilini seç';
+
+  @override
+  String get languageSystemLabel => 'Cihaz dili';
+
+  @override
+  String get languageTurkishLabel => 'Türkçe';
+
+  @override
+  String get languageEnglishLabel => 'English';
+
+  @override
+  String get privacyPolicyRowTitle => 'Gizlilik Politikası';
+
+  @override
+  String get privacyPolicyRowSubtitle => 'Verilerinin nasıl korunduğunu oku';
 
   @override
   String get exportVaultRowTitle => 'Kasayı dışa aktar';

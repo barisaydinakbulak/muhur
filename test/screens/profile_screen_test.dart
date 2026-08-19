@@ -7,6 +7,7 @@ import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/profile_screen.dart';
 import 'package:muhur/services/auth_service.dart';
 import 'package:muhur/services/ingest_alias_service.dart';
+import 'package:muhur/services/locale_service.dart';
 import 'package:muhur/services/theme_service.dart';
 import 'package:muhur/theme/app_theme.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
@@ -118,6 +119,8 @@ void main() {
     // ThemeService.modeNotifier BİLEREK statik (bkz. theme_service.dart) —
     // önceki testin bıraktığı değer sızmasın diye her testten önce sıfırla.
     ThemeService.modeNotifier.value = ThemeMode.system;
+    // LocaleService.localeNotifier aynı gerekçeyle (bkz. locale_service.dart).
+    LocaleService.localeNotifier.value = null;
   });
 
   tearDown(() {
@@ -191,6 +194,10 @@ void main() {
       );
       await tester.pump();
       await tester.pump();
+
+      // "Görünüm"/"Dil" kartları eklenince bu satır görünür alan dışına
+      // düşüyor — önce kaydır (aynı gerekçe: dosyadaki diğer kaydırmalar).
+      await tester.scrollUntilVisible(find.text('E-posta ile ekle'), 300);
 
       expect(find.text('E-posta ile ekle'), findsOneWidget);
       expect(
@@ -321,6 +328,10 @@ void main() {
       // "Kasayı dışa aktar"/"Harcama raporu" satırları eklenince buton
       // görünür alan dışına düşebiliyor — önce kaydır.
       await tester.scrollUntilVisible(find.text('Google ile bağlan'), 300);
+      // scrollUntilVisible yalnız widget'ın KURULMASINI garanti eder; kartlar
+      // çoğaldıkça satır hâlâ ekranın altında kalıp dokunuşu ıskalıyordu.
+      await tester.ensureVisible(find.text('Google ile bağlan'));
+      await tester.pump();
       await tester.tap(find.text('Google ile bağlan'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -370,6 +381,10 @@ void main() {
     // "Kasayı dışa aktar"/"Harcama raporu" satırları eklenince buton
     // görünür alan dışına düşebiliyor — önce kaydır.
     await tester.scrollUntilVisible(find.text('Google ile bağlan'), 300);
+    // scrollUntilVisible yalnız widget'ın KURULMASINI garanti eder; kartlar
+    // çoğaldıkça satır hâlâ ekranın altında kalıp dokunuşu ıskalıyordu.
+    await tester.ensureVisible(find.text('Google ile bağlan'));
+    await tester.pump();
     await tester.tap(find.text('Google ile bağlan'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -452,6 +467,10 @@ void main() {
       );
       await tester.pump();
 
+      // "Görünüm"/"Dil" kartları eklenince bu satır görünür alan dışına
+      // düşüyor — önce kaydır (aynı gerekçe: dosyadaki diğer kaydırmalar).
+      await tester.scrollUntilVisible(find.text('E-posta ile ekle'), 300);
+
       expect(find.text('E-posta ile ekle'), findsOneWidget);
       expect(
         find.text('kasa-abc123XYZ9@beklemede.muhur.example'),
@@ -495,6 +514,10 @@ void main() {
         ),
       );
       await tester.pump();
+
+      // "Görünüm"/"Dil" kartları eklenince bu satır görünür alan dışına
+      // düşüyor — önce kaydır (aynı gerekçe: dosyadaki diğer kaydırmalar).
+      await tester.scrollUntilVisible(find.text('E-posta ile ekle'), 300);
 
       expect(find.text('Çok yakında'), findsOneWidget);
 
@@ -803,62 +826,101 @@ void main() {
     );
   });
 
-  group('Görünüm (tema seçimi)', () {
+  group('Görünüm ve Dil kartları', () {
+    /// Gerçek telefon genişliği (375x812 mantıksal) — varsayılan 800x600 test
+    /// yüzeyi taşmaları GİZLER; segmentli seçim şeridi asıl darlığı dar
+    /// ekranda yaşar.
+    void usePhoneSurface(WidgetTester tester) {
+      tester.view.physicalSize = const Size(1125, 2436);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+    }
+
+    /// Kartlar profil listesinin ortasında; 800x600 test yüzeyinde bile
+    /// alta düşebiliyorlar. Kaydırma her testte açıkça yapılır ki bir kart
+    /// yanlışlıkla hiç kurulmadığında test SESSİZCE geçmesin.
+    Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+      await tester.scrollUntilVisible(finder, 200);
+      await tester.ensureVisible(finder);
+      await tester.pump();
+    }
+
     Future<void> pump(
       WidgetTester tester, {
-      required ThemeService themeService,
+      ThemeService? themeService,
+      LocaleService? localeService,
+      Future<bool> Function(Uri uri)? openExternalLink,
       ThemeMode themeMode = ThemeMode.light,
+      Locale locale = const Locale('tr'),
+      double textScale = 1.0,
     }) async {
+      usePhoneSurface(tester);
       const user = AuthUserInfo(uid: 'u1', isAnonymous: false);
       final service = AuthService(
         getCurrentUser: () => user,
         watchAuthState: () => Stream.value(user),
       );
       await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('tr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: themeMode,
-          home: ProfileScreen(
-            authService: service,
-            ingestAliasService: _FakeIngestAliasService(),
-            repository: _FakeRepository([]),
-            themeService: themeService,
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+          child: MaterialApp(
+            locale: locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeMode,
+            home: ProfileScreen(
+              authService: service,
+              ingestAliasService: _FakeIngestAliasService(),
+              repository: _FakeRepository([]),
+              themeService:
+                  themeService ??
+                  ThemeService(
+                    loadThemeMode: () async => null,
+                    persistThemeMode: (_) async {},
+                  ),
+              localeService:
+                  localeService ??
+                  LocaleService(
+                    loadLanguageCode: () async => null,
+                    persistLanguageCode: (_) async {},
+                  ),
+              openExternalLink: openExternalLink,
+            ),
           ),
         ),
       );
       await tester.pump();
     }
 
-    testWidgets('üç seçenek gösterir, varsayılan olarak Sistem seçili', (
+    testWidgets('Görünüm kartı üç seçenek gösterir, varsayılan Sistem', (
       tester,
     ) async {
-      final themeService = ThemeService(
-        loadThemeMode: () async => null,
-        persistThemeMode: (_) async {},
-      );
+      await pump(tester);
+      await scrollTo(tester, find.byKey(const Key('appearanceCard')));
 
-      await pump(tester, themeService: themeService);
-
-      expect(find.text('GÖRÜNÜM'), findsOneWidget);
+      expect(find.byKey(const Key('appearanceCard')), findsOneWidget);
+      expect(find.text('Görünüm'), findsOneWidget);
       expect(find.text('Sistem'), findsOneWidget);
       expect(find.text('Açık'), findsOneWidget);
       expect(find.text('Koyu'), findsOneWidget);
+      expect(ThemeService.modeNotifier.value, ThemeMode.system);
     });
 
     testWidgets('"Koyu"ya dokununca hem kaydedilir hem uygulama genelindeki '
         'notifier anında güncellenir', (tester) async {
       final persisted = <ThemeMode>[];
-      final themeService = ThemeService(
-        loadThemeMode: () async => null,
-        persistThemeMode: (mode) async => persisted.add(mode),
+      await pump(
+        tester,
+        themeService: ThemeService(
+          loadThemeMode: () async => null,
+          persistThemeMode: (mode) async => persisted.add(mode),
+        ),
       );
-
-      await pump(tester, themeService: themeService);
       expect(ThemeService.modeNotifier.value, ThemeMode.system);
+      await scrollTo(tester, find.byKey(const Key('appearanceCard')));
 
       await tester.tap(find.byKey(const Key('appearanceDarkChip')));
       await tester.pump();
@@ -867,43 +929,159 @@ void main() {
       expect(persisted, [ThemeMode.dark]);
     });
 
-    testWidgets(
-      'karanlık temada ve büyük textScaler ile taşma olmadan render edilir',
-      (tester) async {
-        final themeService = ThemeService(
-          loadThemeMode: () async => null,
-          persistThemeMode: (_) async {},
-        );
+    testWidgets('Dil kartı üç seçenek gösterir, varsayılan "Cihaz dili"', (
+      tester,
+    ) async {
+      await pump(tester);
+      await scrollTo(tester, find.byKey(const Key('languageCard')));
 
-        await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-            child: MaterialApp(
-              locale: const Locale('tr'),
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              theme: AppTheme.light,
-              darkTheme: AppTheme.dark,
-              themeMode: ThemeMode.dark,
-              home: ProfileScreen(
-                authService: AuthService(
-                  getCurrentUser: () =>
-                      const AuthUserInfo(uid: 'u1', isAnonymous: false),
-                  watchAuthState: () => Stream.value(
-                    const AuthUserInfo(uid: 'u1', isAnonymous: false),
-                  ),
-                ),
-                ingestAliasService: _FakeIngestAliasService(),
-                repository: _FakeRepository([]),
-                themeService: themeService,
-              ),
-            ),
-          ),
+      expect(find.byKey(const Key('languageCard')), findsOneWidget);
+      expect(find.text('Dil'), findsOneWidget);
+      expect(find.text('Cihaz dili'), findsOneWidget);
+      expect(find.text('Türkçe'), findsOneWidget);
+      expect(find.text('English'), findsOneWidget);
+      // Elle seçim yapılmadıkça karar cihaz diline (locale_resolver) kalır.
+      expect(LocaleService.localeNotifier.value, isNull);
+    });
+
+    testWidgets('"English"e dokununca hem kaydedilir hem uygulama genelindeki '
+        'notifier anında güncellenir', (tester) async {
+      final persisted = <String?>[];
+      await pump(
+        tester,
+        localeService: LocaleService(
+          loadLanguageCode: () async => null,
+          persistLanguageCode: (code) async => persisted.add(code),
+        ),
+      );
+
+      await scrollTo(tester, find.byKey(const Key('languageCard')));
+      await tester.tap(find.byKey(const Key('languageEnChip')));
+      await tester.pump();
+
+      expect(LocaleService.localeNotifier.value, const Locale('en'));
+      expect(persisted, ['en']);
+    });
+
+    testWidgets('"Cihaz dili"ne geri dönünce seçim temizlenir (null kaydedilir)',
+        (tester) async {
+      final persisted = <String?>[];
+      await pump(
+        tester,
+        localeService: LocaleService(
+          loadLanguageCode: () async => null,
+          persistLanguageCode: (code) async => persisted.add(code),
+        ),
+      );
+
+      await scrollTo(tester, find.byKey(const Key('languageCard')));
+      await tester.tap(find.byKey(const Key('languageTrChip')));
+      await tester.pump();
+      expect(LocaleService.localeNotifier.value, const Locale('tr'));
+
+      await tester.tap(find.byKey(const Key('languageSystemChip')));
+      await tester.pump();
+
+      expect(LocaleService.localeNotifier.value, isNull);
+      expect(persisted, ['tr', null]);
+    });
+
+    testWidgets('kayıtlı dil tercihi (ör. Locale("tr","TR")) seçili görünür — '
+        'karşılaştırma ülke koduna takılmaz', (tester) async {
+      LocaleService.localeNotifier.value = const Locale('tr', 'TR');
+
+      await pump(tester);
+      await scrollTo(tester, find.byKey(const Key('languageCard')));
+
+      final tile = tester.widget<Semantics>(
+        find.descendant(
+          of: find.byKey(const Key('languageTrChip')),
+          matching: find.byType(Semantics),
+        ).first,
+      );
+      expect(tile.properties.selected, isTrue);
+    });
+
+    testWidgets('Gizlilik Politikası satırı yayındaki politikayı açar', (
+      tester,
+    ) async {
+      final opened = <Uri>[];
+      await pump(
+        tester,
+        openExternalLink: (uri) async {
+          opened.add(uri);
+          return true;
+        },
+      );
+
+      await scrollTo(tester, find.byKey(const Key('privacyPolicyRow')));
+      expect(find.text('Gizlilik Politikası'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('privacyPolicyRow')));
+      await tester.pump();
+
+      expect(opened, [Uri.parse('https://muhur-kasa.web.app/gizlilik.html')]);
+    });
+
+    testWidgets('link açılamazsa (fırlatan launcher) ekran çökmez', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        openExternalLink: (uri) async => throw Exception('tarayıcı yok'),
+      );
+
+      await scrollTo(tester, find.byKey(const Key('privacyPolicyRow')));
+      await tester.tap(find.byKey(const Key('privacyPolicyRow')));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    });
+
+    // Her iki tema x her iki dil, 1.3x yazı ölçeğinde, gerçek telefon
+    // genişliğinde: kartlar taşmadan çizilir ve gizlilik satırına kadar
+    // kaydırılabilir.
+    for (final themeMode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final locale in [const Locale('tr'), const Locale('en')]) {
+        testWidgets(
+          '${themeMode.name}/${locale.languageCode} + 1.3x yazı ölçeğinde '
+          'taşma olmadan render edilir',
+          (tester) async {
+            await pump(
+              tester,
+              themeMode: themeMode,
+              locale: locale,
+              textScale: 1.3,
+            );
+
+            expect(tester.takeException(), isNull);
+            await scrollTo(tester, find.byKey(const Key('appearanceCard')));
+            await scrollTo(tester, find.byKey(const Key('languageCard')));
+            expect(tester.takeException(), isNull);
+
+            await scrollTo(tester, find.byKey(const Key('privacyPolicyRow')));
+            expect(tester.takeException(), isNull);
+          },
         );
-        await tester.pump();
+      }
+    }
+
+    testWidgets(
+      'karanlık temada ve 2.0 yazı ölçeğinde de taşma olmadan render edilir',
+      (tester) async {
+        await pump(tester, themeMode: ThemeMode.dark, textScale: 2.0);
 
         expect(tester.takeException(), isNull);
-        expect(find.text('GÖRÜNÜM'), findsOneWidget);
+        await scrollTo(tester, find.byKey(const Key('appearanceCard')));
+        expect(find.text('Görünüm'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Not: kaydırma sonrası önceki kart görünür alandan çıkıp
+        // KURULMAMIŞ olabilir — her kartın metni kendi kaydırmasından
+        // hemen sonra doğrulanır.
+        await scrollTo(tester, find.byKey(const Key('languageCard')));
+        expect(find.text('Dil'), findsOneWidget);
+        expect(tester.takeException(), isNull);
       },
     );
   });

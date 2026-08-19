@@ -808,6 +808,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get proManageSubscriptionAction => 'Manage';
 
   @override
+  String get proActivePlanMonthly => 'Pro active — Monthly plan';
+
+  @override
+  String get proActivePlanYearly => 'Pro active — Yearly plan';
+
+  @override
+  String get proYearlyTopPlanNote =>
+      'You\'re already on the top plan — nothing to upgrade';
+
+  @override
+  String get switchToYearlyButton => 'Switch to yearly';
+
+  @override
+  String get proSwitchProrationNote =>
+      'Your remaining monthly time is credited to the yearly plan — you never pay twice for the same period';
+
+  @override
+  String get proSwitchToYearlySuccessSnackbar => 'Switched to the yearly plan';
+
+  @override
   String get planMonthly => 'Monthly';
 
   @override
@@ -1238,7 +1258,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thhInfoSectionLabel => 'HOW TO APPLY';
 
   @override
-  String get appearanceSectionLabel => 'APPEARANCE';
+  String get appearanceSectionLabel => 'Appearance';
+
+  @override
+  String get appearanceCardSubtitle => 'Choose the app colour theme';
 
   @override
   String get appearanceSystemLabel => 'System';
@@ -1248,6 +1271,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appearanceDarkLabel => 'Dark';
+
+  @override
+  String get languageSectionLabel => 'Language';
+
+  @override
+  String get languageCardSubtitle => 'Choose the app language';
+
+  @override
+  String get languageSystemLabel => 'Device language';
+
+  @override
+  String get languageTurkishLabel => 'Türkçe';
+
+  @override
+  String get languageEnglishLabel => 'English';
+
+  @override
+  String get privacyPolicyRowTitle => 'Privacy Policy';
+
+  @override
+  String get privacyPolicyRowSubtitle => 'See how your data is protected';
 
   @override
   String get exportVaultRowTitle => 'Export vault';

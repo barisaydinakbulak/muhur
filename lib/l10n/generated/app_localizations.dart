@@ -1364,6 +1364,42 @@ abstract class AppLocalizations {
   /// **'Yönet'**
   String get proManageSubscriptionAction;
 
+  /// No description provided for @proActivePlanMonthly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Pro aktif — Aylık plan'**
+  String get proActivePlanMonthly;
+
+  /// No description provided for @proActivePlanYearly.
+  ///
+  /// In tr, this message translates to:
+  /// **'Pro aktif — Yıllık plan'**
+  String get proActivePlanYearly;
+
+  /// No description provided for @proYearlyTopPlanNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Zaten en kapsamlı plandasın — yapılacak bir yükseltme yok'**
+  String get proYearlyTopPlanNote;
+
+  /// No description provided for @switchToYearlyButton.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yıllığa geç'**
+  String get switchToYearlyButton;
+
+  /// No description provided for @proSwitchProrationNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kalan aylık süren yıllık plana aktarılır — aynı dönem için iki kez ödemezsin'**
+  String get proSwitchProrationNote;
+
+  /// No description provided for @proSwitchToYearlySuccessSnackbar.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yıllık plana geçildi'**
+  String get proSwitchToYearlySuccessSnackbar;
+
   /// No description provided for @planMonthly.
   ///
   /// In tr, this message translates to:
@@ -2111,8 +2147,14 @@ abstract class AppLocalizations {
   /// No description provided for @appearanceSectionLabel.
   ///
   /// In tr, this message translates to:
-  /// **'GÖRÜNÜM'**
+  /// **'Görünüm'**
   String get appearanceSectionLabel;
+
+  /// No description provided for @appearanceCardSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Uygulamanın renk temasını seç'**
+  String get appearanceCardSubtitle;
 
   /// No description provided for @appearanceSystemLabel.
   ///
@@ -2131,6 +2173,48 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Koyu'**
   String get appearanceDarkLabel;
+
+  /// No description provided for @languageSectionLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dil'**
+  String get languageSectionLabel;
+
+  /// No description provided for @languageCardSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Uygulama dilini seç'**
+  String get languageCardSubtitle;
+
+  /// No description provided for @languageSystemLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cihaz dili'**
+  String get languageSystemLabel;
+
+  /// No description provided for @languageTurkishLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Türkçe'**
+  String get languageTurkishLabel;
+
+  /// No description provided for @languageEnglishLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'English'**
+  String get languageEnglishLabel;
+
+  /// No description provided for @privacyPolicyRowTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gizlilik Politikası'**
+  String get privacyPolicyRowTitle;
+
+  /// No description provided for @privacyPolicyRowSubtitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Verilerinin nasıl korunduğunu oku'**
+  String get privacyPolicyRowSubtitle;
 
   /// No description provided for @exportVaultRowTitle.
   ///

@@ -15,6 +15,7 @@ import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/auth_service.dart';
+import 'services/locale_service.dart';
 import 'services/notification_service.dart';
 import 'services/onboarding_service.dart';
 import 'services/pdf_thumbnail.dart';
@@ -44,10 +45,11 @@ class MuhurApp extends StatelessWidget {
   /// açılışında ([home] null iken) kullanılır.
   final GlobalKey<NavigatorState>? navigatorKey;
 
-  /// Testler için: cihaz diline bakılmaksızın locale'i sabitler (Flutter test
-  /// ortamının varsayılan dili genelde `en`, TR metin bekleyen testler bunu
-  /// verir). Üretimde `null` bırakılır — [localeListResolutionCallback]
-  /// devreye girer.
+  /// Testler için: cihaz diline VE kullanıcının kayıtlı dil tercihine
+  /// bakılmaksızın locale'i sabitler (Flutter test ortamının varsayılan dili
+  /// genelde `en`, TR metin bekleyen testler bunu verir). Üretimde `null`
+  /// bırakılır — sırayla [LocaleService.localeNotifier] (profildeki elle
+  /// seçim), o da `null` ise [localeListResolutionCallback] devreye girer.
   final Locale? locale;
 
   const MuhurApp({super.key, this.home, this.navigatorKey, this.locale});
@@ -62,31 +64,42 @@ class MuhurApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: ThemeService.modeNotifier,
       builder: (context, themeMode, _) {
-        return MaterialApp(
-          navigatorKey: navigatorKey,
-          title: 'Mühür',
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: themeMode,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: locale,
-          // Cihaz dil listesinde (öncelik sırası ne olursa olsun) `tr` var mı
-          // diye bakılır; varsa TR, yoksa (boş/null dahil) EN. Flutter'ın
-          // öntanımlı çözümleyicisi eşleşme yoksa `supportedLocales`'teki İLK
-          // locale'e düşer (alfabetik: en) — bu yüzden burada elle karar
-          // veriyoruz, listedeki sıraya bağlı kalmıyoruz. [locale] set
-          // edilmişse (testlerde) bu geri çağırım hiç çağrılmaz. Mantık test
-          // edilebilir saf fonksiyon olarak `utils/locale_resolver.dart`'ta.
-          localeListResolutionCallback: (deviceLocales, supported) =>
-              resolveAppLocale(deviceLocales),
-          home:
-              home ??
-              OnboardingGate(
-                onboardingService: OnboardingService(),
-                builder: (context) => _AppBootstrap(navigatorKey: navigatorKey),
-              ),
+        // Dil tercihi de aynı desende ([LocaleService.localeNotifier]) canlı
+        // dinlenir: profildeki "DİL" kartındaki seçim buraya ulaşır. Değer
+        // `null` iken (cihaz dili) MaterialApp.locale null kalır ve karar
+        // aşağıdaki localeListResolutionCallback'e düşer.
+        return ValueListenableBuilder<Locale?>(
+          valueListenable: LocaleService.localeNotifier,
+          builder: (context, selectedLocale, _) => MaterialApp(
+            navigatorKey: navigatorKey,
+            title: 'Mühür',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: themeMode,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            // Öncelik: testlerin sabitlediği [locale] > kullanıcının
+            // profilden seçtiği dil > (ikisi de null ise) cihaz dili.
+            locale: locale ?? selectedLocale,
+            // Cihaz dil listesinde (öncelik sırası ne olursa olsun) `tr` var mı
+            // diye bakılır; varsa TR, yoksa (boş/null dahil) EN. Flutter'ın
+            // öntanımlı çözümleyicisi eşleşme yoksa `supportedLocales`'teki İLK
+            // locale'e düşer (alfabetik: en) — bu yüzden burada elle karar
+            // veriyoruz, listedeki sıraya bağlı kalmıyoruz. Yukarıdaki `locale`
+            // set edilmişse (testlerde ya da kullanıcı elle dil seçmişse) bu
+            // geri çağırım hiç çağrılmaz. Mantık test edilebilir saf fonksiyon
+            // olarak `utils/locale_resolver.dart`'ta.
+            localeListResolutionCallback: (deviceLocales, supported) =>
+                resolveAppLocale(deviceLocales),
+            home:
+                home ??
+                OnboardingGate(
+                  onboardingService: OnboardingService(),
+                  builder: (context) =>
+                      _AppBootstrap(navigatorKey: navigatorKey),
+                ),
+          ),
         );
       },
     );
@@ -141,6 +154,10 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     // [ThemeService.modeNotifier] güncellenince [MuhurApp]'taki
     // ValueListenableBuilder otomatik yeniden çizer.
     unawaited(ThemeService().loadAndApply());
+    // Dil tercihi de aynı gerekçeyle burada, aynı desende yükleniyor:
+    // [LocaleService.localeNotifier] güncellenince [MuhurApp]'taki
+    // ValueListenableBuilder otomatik yeniden çizer.
+    unawaited(LocaleService().loadAndApply());
   }
 
   Future<void> _initialize() async {

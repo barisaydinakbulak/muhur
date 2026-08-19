@@ -181,6 +181,19 @@ class MuhurColors {
           ),
         ];
 
+  /// Ayarlardaki segmentli seçim (Profil'deki "GÖRÜNÜM" ve "DİL" kartları)
+  /// için seçili seçeneğin mürekkebi. Açık temada koyu petrol, koyu temada
+  /// açık petrol — ikisinde de kendi zemininde okunur kalır. Seçiliyi DOLU
+  /// petrolle boyamak koyu temada beyaz yazıyla düşük kontrast veriyordu;
+  /// bu yüzden "tonlu zemin + renkli kenarlık + renkli mürekkep" düzeni.
+  Color get selectionInk =>
+      isDark ? AppPalette.primaryDark : AppPalette.primary;
+
+  Color get selectionBg => selectionInk.withValues(alpha: isDark ? 0.18 : 0.10);
+
+  Color get selectionBorder =>
+      selectionInk.withValues(alpha: isDark ? 0.55 : 0.45);
+
   /// Hero kartının sağ-üst köşesinden yayılan radyal ışıma rengi — koyu
   /// temada belirgin, açıkta hafif.
   Color get heroGlow => isDark
