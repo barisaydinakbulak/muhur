@@ -27,6 +27,7 @@ import 'services/share_intent_service.dart';
 import 'services/theme_service.dart';
 import 'services/warranty_defaults_service.dart';
 import 'theme/app_theme.dart';
+import 'utils/debounce_stream.dart';
 import 'utils/locale_resolver.dart';
 
 void main() {
@@ -110,6 +111,20 @@ class _AppBootstrap extends StatefulWidget {
 class _AppBootstrapState extends State<_AppBootstrap> {
   late final Future<void> _future = _initialize();
   final AuthService _authService = AuthService();
+
+  /// [AuthService.signOut] çıkışta ÖNCE oturumu kapatır (`null`) HEMEN
+  /// ARDINDAN yeni bir anonim oturum açar (uygulama her zaman çalışır kalsın
+  /// diye — bkz. `auth_service.dart`). Bu iki olay debounce edilmeden
+  /// dinlenirse ekran bir anda Karşılama'ya geçip hemen ardından tekrar
+  /// Kasa'ya döner: "tak diye çıkıyor" hissi tam olarak bu çifte geçiş.
+  /// [debounceStream] ara `null` durumunu yutar, yalnız kalıcı son durum
+  /// ekrana yansır. Süre, tipik bir `signInAnonymously()` ağ gidiş-dönüşünü
+  /// (~birkaç yüz ms) güvenle kapsayacak ama gerçek Karşılama<->Kasa
+  /// geçişlerinde fark edilmeyecek şekilde seçildi.
+  late final Stream<AuthUserInfo?> _authStateStream = debounceStream(
+    _authService.authStateChanges(),
+    const Duration(milliseconds: 450),
+  );
 
   /// E-postadaki PDF/görseli "Paylaş" ile doğrudan Mühür'e alma akışı.
   /// Kullanıcı karşılama ekranındaysa paylaşım burada bekletilir, oturum
@@ -211,7 +226,7 @@ class _AppBootstrapState extends State<_AppBootstrap> {
           );
         }
         return StreamBuilder<AuthUserInfo?>(
-          stream: _authService.authStateChanges(),
+          stream: _authStateStream,
           initialData: _authService.currentUser,
           builder: (context, authSnapshot) {
             final user = authSnapshot.data;
@@ -224,24 +239,37 @@ class _AppBootstrapState extends State<_AppBootstrap> {
                 FirebaseCrashlytics.instance.setUserIdentifier(user.uid),
               );
             }
-            if (user == null) {
-              return WelcomeScreen(
-                authService: _authService,
-                countProductsForUid: (uid) async =>
-                    (await FirestoreProductRepository(
-                      uid: uid,
-                    ).watchProducts().first).length,
-              );
-            }
-            return HomeScreen(
-              repository: FirestoreProductRepository(uid: user.uid),
-              uid: user.uid,
-              inboxRepository: FirestoreInboxRepository(uid: user.uid),
-              documentService: FirebaseReceiptDocumentService(),
-              pdfRenderer: PdfxFirstPageRenderer.instance,
-              authService: _authService,
-              pendingShare: _shareCoordinator.takePending(),
-              shareEvents: _shareCoordinator.events,
+            // AnimatedSwitcher: hem gerçek Karşılama<->Kasa geçişini (ör.
+            // "Şimdilik atla") hem de çıkış sonrası kalan geçişi YUMUŞAK bir
+            // çapraz geçişle gösterir — sert bir kesme "tak diye çıkma"
+            // hissini güçlendirirdi. Anahtar uid'e göre: [HomeScreen] uid
+            // değişince (ör. çıkış+otomatik yeni anonim oturum, ya da hesap
+            // çakışmasında mevcut hesaba geçiş) YENİDEN kurulur — aksi halde
+            // Flutter aynı widget türünü (HomeScreen) yerinde günceller,
+            // `_VaultBody`'nin `late final` akışı ESKİ (artık oturumu kapalı)
+            // kullanıcının repository'sine bağlı KALIRDI.
+            return AnimatedSwitcher(
+              duration: const Duration(milliseconds: 300),
+              child: user == null
+                  ? WelcomeScreen(
+                      key: const ValueKey('welcome'),
+                      authService: _authService,
+                      countProductsForUid: (uid) async =>
+                          (await FirestoreProductRepository(
+                            uid: uid,
+                          ).watchProducts().first).length,
+                    )
+                  : HomeScreen(
+                      key: ValueKey('home-${user.uid}'),
+                      repository: FirestoreProductRepository(uid: user.uid),
+                      uid: user.uid,
+                      inboxRepository: FirestoreInboxRepository(uid: user.uid),
+                      documentService: FirebaseReceiptDocumentService(),
+                      pdfRenderer: PdfxFirstPageRenderer.instance,
+                      authService: _authService,
+                      pendingShare: _shareCoordinator.takePending(),
+                      shareEvents: _shareCoordinator.events,
+                    ),
             );
           },
         );

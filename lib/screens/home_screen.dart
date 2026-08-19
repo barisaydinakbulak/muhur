@@ -205,6 +205,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// değildir (her yeni açılışta şerit tekrar değerlendirilir).
   bool _guestBannerDismissed = false;
 
+  /// Misafir şeridindeki "Giriş yap" butonu Google akışını çalıştırırken
+  /// `true` — butonun kendi yükleniyor göstergesi için (bkz. [GuestBanner]).
+  bool _guestConnectBusy = false;
+
   late final ReceiptIntakeController _intakeController =
       widget.receiptIntakeController ??
       ReceiptIntakeController(
@@ -659,6 +663,23 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() => _guestBannerDismissed = true);
   }
 
+  /// Misafir şeridindeki "Giriş yap" butonu — Profil sekmesindeki mevcut
+  /// Google bağlama akışıyla ([connectGoogleAccount], `profile_screen.dart`)
+  /// AYNI fonksiyonu çağırır, kod tekrarı yapılmaz. Eskiden bu buton yalnız
+  /// Profil sekmesine geçiyordu (kullanıcı bildirimi: "çok saçma" — giriş
+  /// akışını başlatmadan yalnız sekme değiştiriyordu); artık şeritten
+  /// DOĞRUDAN giriş akışı başlar.
+  Future<void> _connectGuestGoogle() async {
+    await connectGoogleAccount(
+      context: context,
+      authService: _authService,
+      repository: widget.repository,
+      onBusyChanged: (busy) {
+        if (mounted) setState(() => _guestConnectBusy = busy);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = _selectedIndex == 0
@@ -670,8 +691,9 @@ class _HomeScreenState extends State<HomeScreen> {
             inboxRepository: _inboxRepository,
             onInboxItemTap: _openInboxItem,
             guestBannerDismissed: _guestBannerDismissed,
-            onGuestBannerConnectTap: () => _onNavTap(1),
+            onGuestBannerConnectTap: _connectGuestGoogle,
             onGuestBannerDismiss: _dismissGuestBanner,
+            guestConnectBusy: _guestConnectBusy,
             homeWidgetSyncService: widget.homeWidgetSyncService,
           )
         : ProfileScreen(
@@ -740,6 +762,7 @@ class _VaultBody extends StatefulWidget {
   final bool guestBannerDismissed;
   final VoidCallback onGuestBannerConnectTap;
   final VoidCallback onGuestBannerDismiss;
+  final bool guestConnectBusy;
   final HomeWidgetSyncService? homeWidgetSyncService;
 
   const _VaultBody({
@@ -752,6 +775,7 @@ class _VaultBody extends StatefulWidget {
     required this.guestBannerDismissed,
     required this.onGuestBannerConnectTap,
     required this.onGuestBannerDismiss,
+    this.guestConnectBusy = false,
     this.homeWidgetSyncService,
   });
 
@@ -831,6 +855,7 @@ class _VaultBodyState extends State<_VaultBody> {
             guestBannerDismissed: widget.guestBannerDismissed,
             onGuestBannerConnectTap: widget.onGuestBannerConnectTap,
             onGuestBannerDismiss: widget.onGuestBannerDismiss,
+            guestConnectBusy: widget.guestConnectBusy,
           );
         }
         return StreamBuilder<List<InboxItem>>(
@@ -854,6 +879,7 @@ class _VaultBodyState extends State<_VaultBody> {
                   guestBannerDismissed: widget.guestBannerDismissed,
                   onGuestBannerConnectTap: widget.onGuestBannerConnectTap,
                   onGuestBannerDismiss: widget.onGuestBannerDismiss,
+                  guestConnectBusy: widget.guestConnectBusy,
                 );
               },
             );
@@ -881,6 +907,7 @@ class _VaultContent extends StatefulWidget {
   final bool guestBannerDismissed;
   final VoidCallback onGuestBannerConnectTap;
   final VoidCallback onGuestBannerDismiss;
+  final bool guestConnectBusy;
 
   const _VaultContent({
     this.onAvatarTap,
@@ -895,6 +922,7 @@ class _VaultContent extends StatefulWidget {
     required this.guestBannerDismissed,
     required this.onGuestBannerConnectTap,
     required this.onGuestBannerDismiss,
+    this.guestConnectBusy = false,
   });
 
   @override
@@ -966,6 +994,7 @@ class _VaultContentState extends State<_VaultContent> {
     final guestBannerDismissed = widget.guestBannerDismissed;
     final onGuestBannerConnectTap = widget.onGuestBannerConnectTap;
     final onGuestBannerDismiss = widget.onGuestBannerDismiss;
+    final guestConnectBusy = widget.guestConnectBusy;
 
     final hasActiveFilter =
         _searchQuery.trim().isNotEmpty ||
@@ -1040,6 +1069,7 @@ class _VaultContentState extends State<_VaultContent> {
           dismissed: guestBannerDismissed,
           onConnectTap: onGuestBannerConnectTap,
           onDismiss: onGuestBannerDismiss,
+          busy: guestConnectBusy,
         ),
         if (inboxItems.isNotEmpty) ...[
           _InboxStrip(

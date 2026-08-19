@@ -15,14 +15,20 @@ bool shouldShowGuestBanner({
 }
 
 /// Kasa ekranının üstünde gösterilen ince "misafir moddasın" bilgi şeridi.
-/// Dokununca [onConnectTap] çağrılır (Profil sekmesindeki mevcut Google
-/// bağlama akışına yönlendirmek üzere); X'e dokununca [onDismiss] çağrılır —
-/// kapatma yalnız bu oturum için geçerlidir (bkz. [shouldShowGuestBanner]).
+/// Metne VEYA "Giriş yap" butonuna dokununca [onConnectTap] çağrılır — bu,
+/// artık Profil sekmesine geçmez, `home_screen.dart` tarafından DOĞRUDAN
+/// Profil sekmesindeki giriş akışıyla AYNI fonksiyona ([connectGoogleAccount],
+/// bkz. `screens/profile_screen.dart`) bağlanır: kullanıcı ayrıca sekme
+/// değiştirmek zorunda kalmaz (eski davranış "çok saçma" olarak bildirildi).
+/// X'e dokununca [onDismiss] çağrılır — kapatma yalnız bu oturum için
+/// geçerlidir (bkz. [shouldShowGuestBanner]). [busy] doğru olduğunda buton
+/// bir yükleniyor göstergesine döner ve devre dışı kalır.
 class GuestBanner extends StatelessWidget {
   final AuthService authService;
   final bool dismissed;
   final VoidCallback onConnectTap;
   final VoidCallback onDismiss;
+  final bool busy;
 
   const GuestBanner({
     super.key,
@@ -30,6 +36,7 @@ class GuestBanner extends StatelessWidget {
     required this.dismissed,
     required this.onConnectTap,
     required this.onDismiss,
+    this.busy = false,
   });
 
   @override
@@ -61,8 +68,14 @@ class GuestBanner extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: colors.warningBorder),
             ),
+            // TEK satır (Row) — bilinçli tercih: bir alt satıra ("Column")
+            // ayrı bir buton eklemek şeridin yüksekliğini gözle görülür
+            // artırıyordu, üstteki kartlar (halka/uyarı/güven) kalabalık bir
+            // kasada "TÜM ÜRÜNLER" bölümünü ilk görünür alanın (+cache
+            // extent) dışına itebiliyordu. Buton burada, kapatma X'inin
+            // hemen solunda, kompakt biçimde duruyor.
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Icon(
                   Icons.shield_outlined,
@@ -73,11 +86,19 @@ class GuestBanner extends StatelessWidget {
                 Expanded(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(8),
-                    onTap: onConnectTap,
+                    onTap: busy ? null : onConnectTap,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2),
                       child: Text(
                         l10n.guestBannerText,
+                        // 2 satırla sınırlı: "Giriş yap" butonu artık asıl
+                        // eylem yolu (bkz. dosya başındaki dokümantasyon) —
+                        // bu metin yalnız bağlam veriyor. Sınırsız satır
+                        // bırakılırsa büyük textScaler'da şerit aşırı
+                        // uzayıp altındaki kartları (ör. "TÜM ÜRÜNLER"
+                        // bölümü) görünür alanın dışına itebiliyordu.
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: colors.warningText,
                           fontSize: 12,
@@ -87,6 +108,39 @@ class GuestBanner extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(width: 6),
+                if (busy)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 8),
+                    child: SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                else
+                  OutlinedButton(
+                    key: const Key('guestBannerSignInButton'),
+                    onPressed: onConnectTap,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.warningText,
+                      side: BorderSide(color: colors.warningBorder),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                    ),
+                    child: Text(
+                      l10n.guestBannerSignInAction,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 4),
                 InkWell(
                   borderRadius: BorderRadius.circular(999),
                   onTap: onDismiss,

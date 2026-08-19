@@ -29,6 +29,99 @@ final Uri _playSubscriptionsUri = Uri.parse(
   'https://play.google.com/store/account/subscriptions?package=com.kirpictures.muhur',
 );
 
+/// Google'a bağlanma akışı — Profil sekmesindeki "Google ile bağlan" kartı
+/// VE Kasa sekmesindeki misafir şeridinin ("Giriş yap" butonu, bkz.
+/// `home_screen.dart`/`guest_banner.dart`) ORTAK kullandığı TEK giriş
+/// noktası; kod tekrarı yapılmaz. Hesap çakışması
+/// ([GoogleAccountInUseException]) durumunda bu cihazdaki ürün sayısını
+/// gösterip geçiş onayı ister — hangi ekrandan çağrıldığına bakılmaksızın
+/// aynı diyalog/metin/davranış kullanılır. [onBusyChanged] çağıranın kendi
+/// meşgul göstergesini (buton spinner'ı vb.) yönetmesi için.
+Future<void> connectGoogleAccount({
+  required BuildContext context,
+  required AuthService authService,
+  required ProductRepository repository,
+  required ValueChanged<bool> onBusyChanged,
+}) async {
+  onBusyChanged(true);
+  try {
+    await authService.continueWithGoogle();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).googleConnected)),
+    );
+  } on GoogleSignInCancelledException {
+    // Kullanıcı vazgeçti — sessizce kal.
+  } on GoogleAccountInUseException catch (e) {
+    await _resolveGoogleAccountInUse(
+      context: context,
+      authService: authService,
+      repository: repository,
+      credential: e.credential,
+    );
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).connectFailed('$e'))),
+    );
+  } finally {
+    onBusyChanged(false);
+  }
+}
+
+/// Google hesabı başka bir uid'e bağlıysa: kullanıcıya bu cihazdaki anonim
+/// kasadaki ürün sayısını göstererek "mevcut hesaba geç" ya da "vazgeç"
+/// seçeneği sunar. Geçiş onaylanırsa anonim verinin erişimi kaybolur.
+/// [connectGoogleAccount] tarafından çağrılır — ayrı bir ekran/State'e bağlı
+/// olmadığı için hem Profil hem Kasa (misafir şeridi) akışında aynen
+/// çalışır.
+Future<void> _resolveGoogleAccountInUse({
+  required BuildContext context,
+  required AuthService authService,
+  required ProductRepository repository,
+  required AuthCredential credential,
+}) async {
+  var productCount = 0;
+  try {
+    productCount = (await repository.watchProducts().first).length;
+  } catch (_) {
+    // Sayım alınamazsa uyarıyı 0 ürünle de gösterebiliriz; akış durmasın.
+  }
+  if (!context.mounted) return;
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(AppLocalizations.of(dialogContext).accountInUseTitle),
+      content: Text(
+        AppLocalizations.of(dialogContext).accountInUseBody(productCount),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(AppLocalizations.of(dialogContext).cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(
+            AppLocalizations.of(dialogContext).switchToExistingAccount,
+          ),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  try {
+    await authService.signInWithGoogleCredential(credential);
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).switchFailed('$e'))),
+    );
+  }
+}
+
 /// Profil ekranı — gerçek kullanıcı bilgisi (Google'dan ad/e-posta/avatar),
 /// anonim kullanıcı için "Google ile bağlan" kartı ve her zaman "Çıkış yap".
 class ProfileScreen extends StatefulWidget {
@@ -204,75 +297,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// Gerçek akış (bağlanma + hesap çakışması çözümü) artık paylaşılan
+  /// [connectGoogleAccount]'ta — misafir şeridindeki ("Kasa" sekmesi)
+  /// "Giriş yap" butonuyla AYNI fonksiyonu kullanır, kod tekrarı yapılmaz
+  /// (bkz. dosya başındaki fonksiyon dokümantasyonu).
   Future<void> _connectGoogle() async {
-    setState(() => _busy = true);
-    try {
-      await widget.authService.continueWithGoogle();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).googleConnected)),
-      );
-    } on GoogleSignInCancelledException {
-      // Kullanıcı vazgeçti — sessizce kal.
-    } on GoogleAccountInUseException catch (e) {
-      await _resolveAccountInUse(e.credential);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).connectFailed('$e')),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  /// Google hesabı başka bir uid'e bağlıysa: kullanıcıya bu cihazdaki anonim
-  /// kasadaki ürün sayısını göstererek "mevcut hesaba geç" ya da "vazgeç"
-  /// seçeneği sunar. Geçiş onaylanırsa anonim verinin erişimi kaybolur.
-  Future<void> _resolveAccountInUse(AuthCredential credential) async {
-    var productCount = 0;
-    try {
-      productCount = (await widget.repository.watchProducts().first).length;
-    } catch (_) {
-      // Sayım alınamazsa uyarıyı 0 ürünle de gösterebiliriz; akış durmasın.
-    }
-    if (!mounted) return;
-
-    final confirmed = await showDialog<bool>(
+    await connectGoogleAccount(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(AppLocalizations.of(dialogContext).accountInUseTitle),
-        content: Text(
-          AppLocalizations.of(dialogContext).accountInUseBody(productCount),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(AppLocalizations.of(dialogContext).cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(
-              AppLocalizations.of(dialogContext).switchToExistingAccount,
-            ),
-          ),
-        ],
-      ),
+      authService: widget.authService,
+      repository: widget.repository,
+      onBusyChanged: (busy) {
+        if (mounted) setState(() => _busy = busy);
+      },
     );
-    if (confirmed != true || !mounted) return;
-
-    try {
-      await widget.authService.signInWithGoogleCredential(credential);
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).switchFailed('$e')),
-        ),
-      );
-    }
   }
 
   Future<void> _openFeedback() async {
