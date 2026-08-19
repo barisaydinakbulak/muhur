@@ -254,7 +254,7 @@ class _ProScreenState extends State<ProScreen> {
     setState(() => _purchasing = false);
 
     if (success) {
-      PlanService.cachedIsPro = true;
+      PlanService.cachedEntitlementActive = true;
       final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(
         context,
@@ -295,7 +295,7 @@ class _ProScreenState extends State<ProScreen> {
     final restored = await _revenueCat.restorePurchases();
     if (!mounted) return;
     setState(() => _restoring = false);
-    PlanService.cachedIsPro = restored;
+    PlanService.cachedEntitlementActive = restored;
 
     final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(

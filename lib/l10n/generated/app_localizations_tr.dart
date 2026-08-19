@@ -88,8 +88,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get guestBannerText =>
-      'Misafir moddasın — kasan bu cihazda. Google ile bağla, güvenceye al';
+  String get guestBannerText => 'Misafir moddasın — kasan yalnız bu cihazda';
 
   @override
   String get guestBannerDismiss => 'Kapat';
@@ -1331,8 +1330,4 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get exitConfirmMessage => 'Çıkmak için tekrar basın';
-
-  @override
-  String get addProductSpotlightMessage =>
-      'Fatura/fiş eklemek için buraya dokun';
 }

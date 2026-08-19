@@ -10,9 +10,20 @@ import '../support/fake_auth_service.dart';
 
 /// Ana ekran üst çubuğundaki Pro rozeti — bkz. görev notu (19 Ağu, madde 3
 /// ve 8): Pro aktifken logo/başlık yanında görünmeli, değilken HİÇ
-/// görünmemeli. `PlanService.cachedIsPro` `_TopBar`'ın okuduğu tek kaynak.
+/// görünmemeli. `PlanService.isPro` (merkezî karar) `_TopBar`'ın okuduğu tek
+/// kaynak: entitlement aktif OLSA BİLE hesap Google'a bağlı değilse
+/// (misafir/anonim) rozet görünmez — iş kuralı, 2026-08-19.
 void main() {
-  tearDown(() => PlanService.cachedIsPro = null);
+  tearDown(() {
+    PlanService.cachedEntitlementActive = null;
+    PlanService.debugIsAccountLinkedOverride = null;
+  });
+
+  /// Entitlement aktif + hesap Google'a bağlı — Pro görünmesi GEREKEN durum.
+  void makeLinkedPro() {
+    PlanService.cachedEntitlementActive = true;
+    PlanService.debugIsAccountLinkedOverride = () => true;
+  }
 
   Future<void> pumpHome(WidgetTester tester, {required ThemeData theme}) async {
     await tester.pumpWidget(
@@ -34,17 +45,26 @@ void main() {
   });
 
   testWidgets('isPro=true: başlığın yanında rozet görünür', (tester) async {
-    PlanService.cachedIsPro = true;
+    makeLinkedPro();
     await pumpHome(tester, theme: AppTheme.light);
 
     expect(find.byKey(const Key('proBadge')), findsOneWidget);
     expect(find.text('PRO'), findsOneWidget);
   });
 
+  testWidgets('İŞ KURALI: entitlement aktif ama kullanıcı misafir (anonim) — '
+      'rozet ASLA görünmez', (tester) async {
+    PlanService.cachedEntitlementActive = true;
+    PlanService.debugIsAccountLinkedOverride = () => false;
+    await pumpHome(tester, theme: AppTheme.light);
+
+    expect(find.byKey(const Key('proBadge')), findsNothing);
+  });
+
   testWidgets('isPro=true, karanlık temada da hata fırlatmadan render edilir', (
     tester,
   ) async {
-    PlanService.cachedIsPro = true;
+    makeLinkedPro();
     await pumpHome(tester, theme: AppTheme.dark);
 
     expect(tester.takeException(), isNull);
@@ -59,7 +79,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      PlanService.cachedIsPro = true;
+      makeLinkedPro();
 
       await tester.pumpWidget(
         MediaQuery(

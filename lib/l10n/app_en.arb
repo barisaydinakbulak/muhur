@@ -34,7 +34,7 @@
   "continueFailed": "Couldn't continue: {error}",
   "@continueFailed": {"placeholders": {"error": {"type": "String"}}},
 
-  "guestBannerText": "You're in guest mode — your vault lives on this device. Connect with Google to keep it safe.",
+  "guestBannerText": "Guest mode — your vault lives only on this device",
   "guestBannerDismiss": "Dismiss",
   "guestBannerSignInAction": "Sign in",
 
@@ -453,7 +453,5 @@
   "@spendingItemCount": {"placeholders": {"count": {"type": "int"}}},
   "spendingEmptyState": "No products in this period.",
 
-  "exitConfirmMessage": "Press back again to exit",
-
-  "addProductSpotlightMessage": "Tap here to add a receipt or invoice"
+  "exitConfirmMessage": "Press back again to exit"
 }

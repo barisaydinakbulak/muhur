@@ -68,79 +68,91 @@ class GuestBanner extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: colors.warningBorder),
             ),
-            // TEK satır (Row) — bilinçli tercih: bir alt satıra ("Column")
-            // ayrı bir buton eklemek şeridin yüksekliğini gözle görülür
-            // artırıyordu, üstteki kartlar (halka/uyarı/güven) kalabalık bir
-            // kasada "TÜM ÜRÜNLER" bölümünü ilk görünür alanın (+cache
-            // extent) dışına itebiliyordu. Buton burada, kapatma X'inin
-            // hemen solunda, kompakt biçimde duruyor.
+            // Düzen (saha bulgusu, 19 Ağu): eskiden metin ve "Giriş yap"
+            // butonu AYNI satırdaydı — butonla daralan metin sütunu, metni
+            // 2 satırda bile kırpıyordu ("... güvenceye al" hiç görünmüyordu).
+            // Şimdi metin üstte tam genişlikte (3 satıra kadar, kırpılmadan),
+            // buton onun altında kendi satırında. Metin de kısaltıldı (bkz.
+            // `guestBannerText`) — asıl eylem çağrısı zaten buton.
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.shield_outlined,
-                  size: 16,
-                  color: colors.warningText,
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.shield_outlined,
+                    size: 16,
+                    color: colors.warningText,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(8),
-                    onTap: busy ? null : onConnectTap,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Text(
-                        l10n.guestBannerText,
-                        // 2 satırla sınırlı: "Giriş yap" butonu artık asıl
-                        // eylem yolu (bkz. dosya başındaki dokümantasyon) —
-                        // bu metin yalnız bağlam veriyor. Sınırsız satır
-                        // bırakılırsa büyük textScaler'da şerit aşırı
-                        // uzayıp altındaki kartları (ör. "TÜM ÜRÜNLER"
-                        // bölümü) görünür alanın dışına itebiliyordu.
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: colors.warningText,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: busy ? null : onConnectTap,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Text(
+                            l10n.guestBannerText,
+                            // 3 satırla sınırlı: sınırsız satır bırakılırsa
+                            // büyük textScaler'da şerit aşırı uzayıp
+                            // altındaki kartları (ör. "TÜM ÜRÜNLER" bölümü)
+                            // görünür alanın dışına itebiliyordu. Kısaltılmış
+                            // metin 360dp + 1.3x ölçekte bile bu sınıra
+                            // kırpılmadan sığar (testi var).
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: colors.warningText,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(height: 6),
+                      if (busy)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          child: SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      else
+                        OutlinedButton(
+                          key: const Key('guestBannerSignInButton'),
+                          onPressed: onConnectTap,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: colors.warningText,
+                            side: BorderSide(color: colors.warningBorder),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                          ),
+                          child: Text(
+                            l10n.guestBannerSignInAction,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 6),
-                if (busy)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  )
-                else
-                  OutlinedButton(
-                    key: const Key('guestBannerSignInButton'),
-                    onPressed: onConnectTap,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colors.warningText,
-                      side: BorderSide(color: colors.warningBorder),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                    ),
-                    child: Text(
-                      l10n.guestBannerSignInAction,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                const SizedBox(width: 4),
                 InkWell(
                   borderRadius: BorderRadius.circular(999),
                   onTap: onDismiss,

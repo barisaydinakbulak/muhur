@@ -143,7 +143,7 @@ Package _fakePackage(String rcId, {String priceString = '₺19,99'}) {
 }
 
 void main() {
-  tearDown(() => PlanService.cachedIsPro = null);
+  tearDown(() => PlanService.cachedEntitlementActive = null);
 
   testWidgets('aydınlık temada tüm içerik render edilir', (tester) async {
     await tester.pumpWidget(
@@ -551,7 +551,7 @@ void main() {
     });
 
     testWidgets(
-      'başarılı satın alma: başarı SnackBar\'ı gösterir, cachedIsPro=true '
+      'başarılı satın alma: başarı SnackBar\'ı gösterir, cachedEntitlementActive=true '
       'yapar, ekran true ile kapanır',
       (tester) async {
         final fake = _FakeRevenueCatService(
@@ -602,7 +602,7 @@ void main() {
         await tester.pump();
 
         expect(find.text('Mühür Pro etkinleştirildi'), findsOneWidget);
-        expect(PlanService.cachedIsPro, isTrue);
+        expect(PlanService.cachedEntitlementActive, isTrue);
         expect(fake.purchaseCallCount, 1);
 
         // 700ms bekleme sonrası "neler kazandın" özeti (ProUnlockedScreen)
@@ -662,7 +662,7 @@ void main() {
           find.text('Çok yakında — Pro satışa açıldığında haber vereceğiz'),
           findsNothing,
         );
-        expect(PlanService.cachedIsPro, isNull);
+        expect(PlanService.cachedEntitlementActive, isNull);
       },
     );
 
@@ -702,7 +702,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Mühür Pro'), findsOneWidget);
-        expect(PlanService.cachedIsPro, isNull);
+        expect(PlanService.cachedEntitlementActive, isNull);
       },
     );
 
@@ -773,7 +773,7 @@ void main() {
         await tester.pump();
 
         expect(find.text('Satın alımların geri yüklendi'), findsOneWidget);
-        expect(PlanService.cachedIsPro, isTrue);
+        expect(PlanService.cachedEntitlementActive, isTrue);
 
         await tester.pumpAndSettle(const Duration(milliseconds: 800));
         expect(find.text('Mühür Pro'), findsNothing);
@@ -805,7 +805,7 @@ void main() {
           findsOneWidget,
         );
         expect(find.text('Mühür Pro'), findsOneWidget);
-        expect(PlanService.cachedIsPro, isFalse);
+        expect(PlanService.cachedEntitlementActive, isFalse);
       },
     );
   });
@@ -859,7 +859,7 @@ void main() {
           find.text('Giriş yapılmadı — satın alma başlatılmadı'),
           findsOneWidget,
         );
-        expect(PlanService.cachedIsPro, isNull);
+        expect(PlanService.cachedEntitlementActive, isNull);
         expect(find.text('Mühür Pro'), findsOneWidget); // ekran açık kalır
       },
     );
@@ -941,7 +941,7 @@ void main() {
         // KUYRUKTA olabileceği için burada metni değil ekranı doğruluyoruz).
         await tester.pumpAndSettle(const Duration(milliseconds: 800));
         expect(find.text('Mühür Pro etkin!'), findsOneWidget);
-        expect(PlanService.cachedIsPro, isTrue);
+        expect(PlanService.cachedEntitlementActive, isTrue);
 
         await tester.tap(find.byKey(const Key('proUnlockedContinue')));
         await tester.pumpAndSettle();
@@ -1051,7 +1051,7 @@ void main() {
         find.text('Giriş yapılmadı — satın alma başlatılmadı'),
         findsOneWidget,
       );
-      expect(PlanService.cachedIsPro, isNull);
+      expect(PlanService.cachedEntitlementActive, isNull);
     });
   });
 }

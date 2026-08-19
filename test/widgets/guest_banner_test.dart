@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
 import 'package:muhur/services/auth_service.dart';
@@ -192,6 +193,62 @@ void main() {
         );
       },
     );
+
+    // Saha bulgusu (19 Ağu): "Giriş yap" butonu eklenince eski uzun metin
+    // ("... Google ile bağla, güvenceye al") 2 satıra sığmayıp kırpılıyordu
+    // — metin kısaltıldı. Bu test yalnız RenderFlex taşmasını değil, metnin
+    // ELLIPSIS'e düşmeden TAM göründüğünü de doğrular (didExceedMaxLines).
+    for (final locale in const [Locale('tr'), Locale('en')]) {
+      testWidgets(
+        '360dp genişlik + 1.3x textScaler (${locale.languageCode}): taşma yok '
+        've şerit metni kırpılmadan tam görünür',
+        (tester) async {
+          tester.view.physicalSize = const Size(360, 800);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(
+                size: Size(360, 800),
+                textScaler: TextScaler.linear(1.3),
+              ),
+              child: MaterialApp(
+                locale: locale,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                theme: AppTheme.light,
+                home: Scaffold(
+                  body: GuestBanner(
+                    authService: fakeAuthService(),
+                    dismissed: false,
+                    onConnectTap: () {},
+                    onDismiss: () {},
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+
+          expect(tester.takeException(), isNull);
+
+          final bannerTextFinder = find.textContaining(
+            locale.languageCode == 'tr' ? 'Misafir moddasın' : 'Guest mode',
+          );
+          expect(bannerTextFinder, findsOneWidget);
+          final paragraph = tester.renderObject<RenderParagraph>(
+            bannerTextFinder,
+          );
+          expect(
+            paragraph.didExceedMaxLines,
+            isFalse,
+            reason: 'Şerit metni ellipsis ile kırpılmamalı — tamamı görünmeli',
+          );
+        },
+      );
+    }
 
     testWidgets(
       '"Giriş yap" butonuna dokununca onConnectTap tetiklenir (bug: eskiden '

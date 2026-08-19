@@ -89,7 +89,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get guestBannerText =>
-      'You\'re in guest mode — your vault lives on this device. Connect with Google to keep it safe.';
+      'Guest mode — your vault lives only on this device';
 
   @override
   String get guestBannerDismiss => 'Dismiss';
@@ -1330,8 +1330,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exitConfirmMessage => 'Press back again to exit';
-
-  @override
-  String get addProductSpotlightMessage =>
-      'Tap here to add a receipt or invoice';
 }

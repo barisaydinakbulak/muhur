@@ -239,7 +239,7 @@ abstract class AppLocalizations {
   /// No description provided for @guestBannerText.
   ///
   /// In tr, this message translates to:
-  /// **'Misafir moddasın — kasan bu cihazda. Google ile bağla, güvenceye al'**
+  /// **'Misafir moddasın — kasan yalnız bu cihazda'**
   String get guestBannerText;
 
   /// No description provided for @guestBannerDismiss.
@@ -2269,12 +2269,6 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Çıkmak için tekrar basın'**
   String get exitConfirmMessage;
-
-  /// No description provided for @addProductSpotlightMessage.
-  ///
-  /// In tr, this message translates to:
-  /// **'Fatura/fiş eklemek için buraya dokun'**
-  String get addProductSpotlightMessage;
 }
 
 class _AppLocalizationsDelegate

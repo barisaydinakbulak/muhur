@@ -151,7 +151,9 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     // sonrası önce RevenueCat kimliği Firebase oturumuyla eşitlenir
     // ([RevenueCatService.syncIdentity] — Google'a bağlı kullanıcıda
     // `logIn(uid)`, misafirde RevenueCat'in kendi anonim kimliği), ardından
-    // güncel Pro durumu önbelleğe ([PlanService.cachedIsPro]) yazılır.
+    // güncel Pro durumu önbelleğe ([PlanService.cachedEntitlementActive])
+    // yazılır. Nihai Pro kararı [PlanService.isPro]'dadır — misafir (anonim)
+    // kullanıcı, entitlement aktif görünse bile hiçbir zaman Pro sayılmaz.
     // Açılışı bloklamasın diye zincir unawaited; gate kontrolleri
     // (`_ensureCanAddProduct`/`_ensureProAccess`) `watchStatus().first`'ü
     // kullanıcının bir butona dokunduğu ANDA okur, çoğu zaman bu sorgu o ana

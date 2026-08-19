@@ -89,10 +89,14 @@ Product _product(String id) => Product(
 );
 
 void main() {
-  // `cachedIsPro` `static` — testler arası sızmasın diye her testten sonra
-  // sıfırlanır (bkz. `plan_service.dart` yorumu: tüm ekranlar aynı gerçek
-  // kaynağı paylaşsın diye örnek değil sınıf alanı).
-  tearDown(() => PlanService.cachedIsPro = null);
+  // `cachedEntitlementActive` ve test override'ı `static` — testler arası
+  // sızmasın diye her testten sonra sıfırlanır (bkz. `plan_service.dart`
+  // yorumu: tüm ekranlar aynı gerçek kaynağı paylaşsın diye örnek değil
+  // sınıf alanı).
+  tearDown(() {
+    PlanService.cachedEntitlementActive = null;
+    PlanService.debugIsAccountLinkedOverride = null;
+  });
 
   test('sabitler: ücretsiz limit 15, yaklaşma eşiği 13', () {
     expect(PlanService.freeProductLimit, 15);
@@ -201,50 +205,103 @@ void main() {
     },
   );
 
-  group('cachedIsPro (static önbellek)', () {
-    test('başlangıçta null — watchStatus() bunu false sayar', () async {
-      expect(PlanService.cachedIsPro, isNull);
+  group(
+    'cachedEntitlementActive (static ham önbellek) + isPro (merkezî karar)',
+    () {
+      test('başlangıçta null — watchStatus() bunu false sayar', () async {
+        expect(PlanService.cachedEntitlementActive, isNull);
 
-      final service = PlanService(
-        repository: _FakeRepository([_product('p0')]),
-      );
-      final status = await service.watchStatus().first;
-
-      expect(status.isPro, isFalse);
-    });
-
-    test('cachedIsPro = true iken watchStatus() isPro:true döner — YENİ bir '
-        'PlanService örneği bile aynı önbelleği okur (home/profile ekranları '
-        'kendi örneğini kurar, static olması bu yüzden şart)', () async {
-      PlanService.cachedIsPro = true;
-
-      final service = PlanService(
-        repository: _FakeRepository([_product('p0')]),
-      );
-      final status = await service.watchStatus().first;
-
-      expect(status.isPro, isTrue);
-      expect(status.isAtLimit, isFalse);
-    });
-
-    test(
-      'refreshCachedIsPro() enjekte edilen RevenueCatService sonucunu yazar',
-      () async {
-        await PlanService.refreshCachedIsPro(
-          revenueCatService: const _FakeRevenueCatService(isPro: true),
+        final service = PlanService(
+          repository: _FakeRepository([_product('p0')]),
         );
+        final status = await service.watchStatus().first;
 
-        expect(PlanService.cachedIsPro, isTrue);
-      },
-    );
+        expect(status.isPro, isFalse);
+      });
 
-    test('refreshCachedIsPro() varsayılan RevenueCatService ile false yazar '
-        '(platform kanalı yok)', () async {
-      await PlanService.refreshCachedIsPro();
+      test('entitlement aktif + hesap Google\'a bağlı iken watchStatus() '
+          'isPro:true döner — YENİ bir PlanService örneği bile aynı önbelleği '
+          'okur (home/profile ekranları kendi örneğini kurar, static olması bu '
+          'yüzden şart)', () async {
+        PlanService.cachedEntitlementActive = true;
+        PlanService.debugIsAccountLinkedOverride = () => true;
 
-      expect(PlanService.cachedIsPro, isFalse);
-    });
-  });
+        final service = PlanService(
+          repository: _FakeRepository([_product('p0')]),
+        );
+        final status = await service.watchStatus().first;
+
+        expect(status.isPro, isTrue);
+        expect(status.isAtLimit, isFalse);
+      });
+
+      test(
+        'İŞ KURALI (2026-08-19): entitlement aktif ama kullanıcı misafir '
+        '(anonim) — isPro HER ZAMAN false; watchStatus() da false akıtır',
+        () async {
+          PlanService.cachedEntitlementActive = true;
+          PlanService.debugIsAccountLinkedOverride = () => false;
+
+          expect(PlanService.isPro, isFalse);
+
+          final service = PlanService(
+            repository: _FakeRepository([_product('p0')]),
+          );
+          final status = await service.watchStatus().first;
+          expect(status.isPro, isFalse);
+        },
+      );
+
+      test(
+        'misafirken Google\'a bağlanma anı: aynı önbellekle isPro false→true '
+        'döner (getter auth durumunu her okumada canlı değerlendirir)',
+        () {
+          PlanService.cachedEntitlementActive = true;
+          var linked = false;
+          PlanService.debugIsAccountLinkedOverride = () => linked;
+
+          expect(PlanService.isPro, isFalse);
+          linked = true;
+          expect(PlanService.isPro, isTrue);
+        },
+      );
+
+      test('entitlement yokken hesap bağlı olsa da isPro false', () {
+        PlanService.cachedEntitlementActive = false;
+        PlanService.debugIsAccountLinkedOverride = () => true;
+
+        expect(PlanService.isPro, isFalse);
+      });
+
+      test(
+        'Firebase başlatılmamış test ortamında (override yok) güvenli taraf: '
+        'entitlement aktif olsa bile isPro false',
+        () {
+          PlanService.cachedEntitlementActive = true;
+
+          expect(PlanService.isPro, isFalse);
+        },
+      );
+
+      test(
+        'refreshCachedIsPro() enjekte edilen RevenueCatService sonucunu yazar',
+        () async {
+          await PlanService.refreshCachedIsPro(
+            revenueCatService: const _FakeRevenueCatService(isPro: true),
+          );
+
+          expect(PlanService.cachedEntitlementActive, isTrue);
+        },
+      );
+
+      test('refreshCachedIsPro() varsayılan RevenueCatService ile false yazar '
+          '(platform kanalı yok)', () async {
+        await PlanService.refreshCachedIsPro();
+
+        expect(PlanService.cachedEntitlementActive, isFalse);
+      });
+    },
+  );
 }
 
 class _StreamRepository implements ProductRepository {

@@ -34,7 +34,7 @@
   "continueFailed": "Devam edilemedi: {error}",
   "@continueFailed": {"placeholders": {"error": {"type": "String"}}},
 
-  "guestBannerText": "Misafir moddasın — kasan bu cihazda. Google ile bağla, güvenceye al",
+  "guestBannerText": "Misafir moddasın — kasan yalnız bu cihazda",
   "guestBannerDismiss": "Kapat",
   "guestBannerSignInAction": "Giriş yap",
 
@@ -453,7 +453,5 @@
   "@spendingItemCount": {"placeholders": {"count": {"type": "int"}}},
   "spendingEmptyState": "Bu dönemde ürün yok.",
 
-  "exitConfirmMessage": "Çıkmak için tekrar basın",
-
-  "addProductSpotlightMessage": "Fatura/fiş eklemek için buraya dokun"
+  "exitConfirmMessage": "Çıkmak için tekrar basın"
 }
