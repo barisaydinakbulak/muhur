@@ -59,6 +59,20 @@ class AppPalette {
   static const Color proSubtitle = Color(0xFFBCD6D1);
   static const Color proCheck = Color(0xFF7FD6B7);
 
+  // Pro "etkin" kutlama ekranı (`pro_unlocked_screen.dart`) — koyu petrol
+  // zeminin üstündeki cam katmanlar. Beyaz/amber alfa değerleri ekranlara
+  // gömülmesin diye token: hex'in tek kaynağı bu dosya.
+  static const Color proCardBg = Color(0x14FFFFFF);
+  static const Color proCardBorder = Color(0x24FFFFFF);
+  static const Color proMedallionBg = Color(0x1AFFFFFF);
+  static const Color proRingTrack = Color(0x1FFFFFFF);
+
+  /// Perk ikon kutusunun amber zemini (accent'in düşük alfalı hali).
+  static const Color proAccentSoft = Color(0x2EEFA53C);
+
+  /// Mühür medalyonunun arkasındaki amber ışıma (radyal degradenin merkezi).
+  static const Color proGlow = Color(0x33EFA53C);
+
   // Kasa hero kartı — sabit koyu petrol degrade, Pro ekranıyla aynı aileden
   // ama kasada her zaman görünen imza öğe olduğu için ayrı token'lar.
   static const Color heroBackgroundTop = Color(0xFF0D3A36);
