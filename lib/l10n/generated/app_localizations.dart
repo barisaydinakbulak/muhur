@@ -614,6 +614,12 @@ abstract class AppLocalizations {
   /// **'Çıkış yapılamadı: {error}'**
   String signOutFailed(String error);
 
+  /// No description provided for @signedOutConfirmation.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çıkış yapıldı'**
+  String get signedOutConfirmation;
+
   /// No description provided for @signOut.
   ///
   /// In tr, this message translates to:

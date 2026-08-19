@@ -376,6 +376,9 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get signedOutConfirmation => 'Çıkış yapıldı';
+
+  @override
   String get signOut => 'Çıkış yap';
 
   @override

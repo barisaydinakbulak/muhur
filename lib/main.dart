@@ -54,6 +54,17 @@ class MuhurApp extends StatelessWidget {
 
   const MuhurApp({super.key, this.home, this.navigatorKey, this.locale});
 
+  /// Belirli bir ekranın `BuildContext`'ine bağlı olmadan SnackBar gösterebilmek
+  /// için (bkz. `_AppBootstrapState`'teki "Çıkış yapıldı" bildirimi): çıkış
+  /// akışını başlatan `ProfileScreen` widget'ı, auth durumu değişip
+  /// `_AppBootstrap` başka bir ekrana (Kasa) geçtiği anda unmount olabilir —
+  /// o widget'ın kendi `context`'i üzerinden `ScaffoldMessenger.of(context)`
+  /// çağırmak bildirimi kaybettirebilir. `MaterialApp.scaffoldMessengerKey`
+  /// uygulama ömrü boyunca sabit kalır, hangi ekran gösteriliyor olursa olsun
+  /// güvenle kullanılabilir.
+  static final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
   @override
   Widget build(BuildContext context) {
     // Tema tercihi (Sistem/Açık/Koyu) [ThemeService.modeNotifier] üzerinden
@@ -72,6 +83,7 @@ class MuhurApp extends StatelessWidget {
           valueListenable: LocaleService.localeNotifier,
           builder: (context, selectedLocale, _) => MaterialApp(
             navigatorKey: navigatorKey,
+            scaffoldMessengerKey: scaffoldMessengerKey,
             title: 'Mühür',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
@@ -112,6 +124,13 @@ class MuhurApp extends StatelessWidget {
 /// ([WelcomeScreen]'deki "Google ile devam et"/"Şimdilik atla" dahil) dinler
 /// ve otomatik geçiş yapar. Firebase başlatma başarısız olursa uygulama
 /// çökmez; kısa bir hata ekranı gösterilir.
+///
+/// Kasıtlı çıkış (bkz. [AuthService.signOut]/[AuthService.deleteAccount])
+/// özel bir durum: oturum kapanır kapanmaz otomatik yeni bir anonim oturum
+/// açılır, ama aradaki `null` penceresi yavaş ağ/cihazda saniyeler sürebilir.
+/// [AuthService.awaitingPostSignOutReauth] `true` iken bu pencerede
+/// [WelcomeScreen] YERİNE nötr bir yükleniyor göstergesi gösterilir — aksi
+/// halde kullanıcı sanki tekrar giriş yapması gerekiyormuş hisseder.
 class _AppBootstrap extends StatefulWidget {
   final GlobalKey<NavigatorState>? navigatorKey;
 
@@ -260,60 +279,187 @@ class _AppBootstrapState extends State<_AppBootstrap> {
             ),
           );
         }
+        // Auth durumuna göre Karşılama/yükleniyor/Kasa geçişi [AuthGate]'e
+        // devredildi — o widget Firebase'e hiç dokunmaz, saf bir "auth
+        // durumu -> ekran" eşlemesidir (bkz. sınıf belgesi). Burada yalnız
+        // bootstrap'a özgü yan etkiler (Crashlytics/RevenueCat kimlik
+        // eşitleme, paylaşım koordinatörü) callback'ler üzerinden bağlanır.
+        return AuthGate(
+          authService: _authService,
+          authStateStream: _authStateStream,
+          onAuthUidChanged: _shareCoordinator.updateAuthUid,
+          onUserSignedIn: (user) {
+            // Anonim kullanıcılar dahil — Crashlytics raporlarını uid'e
+            // bağlar ki saha triyajında hangi kullanıcının etkilendiği
+            // anlaşılabilsin.
+            unawaited(FirebaseCrashlytics.instance.setUserIdentifier(user.uid));
+            // RevenueCat kimliği auth durumunu takip eder: Google'a
+            // bağlanınca `logIn(uid)` (anonim RC geçmişi alias'lanır),
+            // çıkışta (yeni anonim oturumda) `logOut`. Değişiklik yoksa
+            // no-op — her rebuild'de çağrılması zararsız.
+            unawaited(_syncRevenueCatIdentity(user));
+          },
+          welcomeScreenBuilder: (context) => WelcomeScreen(
+            authService: _authService,
+            countProductsForUid: (uid) async =>
+                (await FirestoreProductRepository(
+                  uid: uid,
+                ).watchProducts().first).length,
+          ),
+          homeScreenBuilder: (context, user) => HomeScreen(
+            repository: FirestoreProductRepository(uid: user.uid),
+            uid: user.uid,
+            inboxRepository: FirestoreInboxRepository(uid: user.uid),
+            documentService: FirebaseReceiptDocumentService(),
+            pdfRenderer: PdfxFirstPageRenderer.instance,
+            authService: _authService,
+            pendingShare: _shareCoordinator.takePending(),
+            shareEvents: _shareCoordinator.events,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Oturum durumuna göre [WelcomeScreen] (gerçek ilk açılış), nötr bir
+/// yükleniyor göstergesi (kasıtlı çıkış sonrası otomatik yeniden-giriş
+/// beklenirken — bkz. [AuthService.awaitingPostSignOutReauth]) ya da
+/// [homeScreenBuilder]'ın döndürdüğü ekran arasında geçiş yapan saf "auth
+/// durumu -> ekran" eşlemesi.
+///
+/// Firebase önyüklemesinden ([_AppBootstrap]) BİLEREK ayrıldı:
+/// `Firebase.initializeApp()`'e hiç dokunmaz, tüm bağımlılıkları (auth
+/// servisi, akış, ekran builder'ları) enjekte edilir — böylece widget
+/// testleri gerçek Firebase'e ihtiyaç duymadan bu geçiş mantığını
+/// (özellikle: kasıtlı çıkış sonrası [WelcomeScreen] yerine loading
+/// gösterildiğini, gerçek ilk açılışta hâlâ [WelcomeScreen] göründüğünü)
+/// doğrulayabilir.
+class AuthGate extends StatefulWidget {
+  const AuthGate({
+    super.key,
+    required this.authService,
+    required this.authStateStream,
+    required this.welcomeScreenBuilder,
+    required this.homeScreenBuilder,
+    this.onAuthUidChanged,
+    this.onUserSignedIn,
+  });
+
+  final AuthService authService;
+
+  /// Debounce edilmiş auth durum akışı — bkz.
+  /// `_AppBootstrapState._authStateStream` belgesi (çıkış+otomatik
+  /// yeniden-giriş arasındaki geçici `null`'ı yutar).
+  final Stream<AuthUserInfo?> authStateStream;
+
+  /// `user == null` VE kasıtlı çıkış sonrası yeniden-giriş BEKLENMİYORKEN
+  /// (gerçek ilk açılış) gösterilecek ekranı üretir.
+  final WidgetBuilder welcomeScreenBuilder;
+
+  /// `user != null` iken gösterilecek ekranı üretir.
+  final Widget Function(BuildContext context, AuthUserInfo user)
+  homeScreenBuilder;
+
+  /// Her build'de (user `null` olsa da) `user?.uid` ile çağrılır.
+  final ValueChanged<String?>? onAuthUidChanged;
+
+  /// Yalnız `user != null` iken çağrılır (Crashlytics/RevenueCat kimlik
+  /// eşitleme gibi bootstrap'a özgü yan etkiler için).
+  final ValueChanged<AuthUserInfo>? onUserSignedIn;
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  @override
+  Widget build(BuildContext context) {
+    // [AuthService.awaitingPostSignOutReauth] canlı dinlenir: [AuthService.
+    // signOut] çağrıldığı anda `true` olur (senkron, herhangi bir stream
+    // olayı beklemeden) — bu yüzden ayrı bir ValueListenableBuilder
+    // gerekir, yoksa yalnız auth stream'i dinleyen StreamBuilder bu anlık
+    // değişiklikten haberdar olmaz.
+    return ValueListenableBuilder<bool>(
+      valueListenable: widget.authService.awaitingPostSignOutReauth,
+      builder: (context, awaitingReauth, _) {
         return StreamBuilder<AuthUserInfo?>(
-          stream: _authStateStream,
-          initialData: _authService.currentUser,
+          stream: widget.authStateStream,
+          initialData: widget.authService.currentUser,
           builder: (context, authSnapshot) {
             final user = authSnapshot.data;
-            _shareCoordinator.updateAuthUid(user?.uid);
+            widget.onAuthUidChanged?.call(user?.uid);
             if (user != null) {
-              // Anonim kullanıcılar dahil — Crashlytics raporlarını uid'e
-              // bağlar ki saha triyajında hangi kullanıcının etkilendiği
-              // anlaşılabilsin.
-              unawaited(
-                FirebaseCrashlytics.instance.setUserIdentifier(user.uid),
-              );
-              // RevenueCat kimliği auth durumunu takip eder: Google'a
-              // bağlanınca `logIn(uid)` (anonim RC geçmişi alias'lanır),
-              // çıkışta (yeni anonim oturumda) `logOut`. Değişiklik yoksa
-              // no-op — her rebuild'de çağrılması zararsız.
-              unawaited(_syncRevenueCatIdentity(user));
+              widget.onUserSignedIn?.call(user);
+              if (awaitingReauth) {
+                // Kasıtlı signOut() sonrası yeni oturum ARTIK görünür hale
+                // geldi: bayrağı burada (build SIRASINDA değil, frame
+                // bittikten SONRA) kapat — ValueNotifier.value= senkron
+                // notifyListeners() tetiklediği için build içinde
+                // çağrılırsa "setState() called during build" hatası verir.
+                // Aynı post-frame callback'te "Çıkış yapıldı" onayını da
+                // göster (bkz. [MuhurApp.scaffoldMessengerKey] belgesi —
+                // çıkışı başlatan ekran bu ana kadar çoktan unmount olmuş
+                // olabilir).
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  widget.authService.awaitingPostSignOutReauth.value = false;
+                  if (!mounted) return;
+                  MuhurApp.scaffoldMessengerKey.currentState?.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        AppLocalizations.of(context).signedOutConfirmation,
+                      ),
+                    ),
+                  );
+                });
+              }
             }
             // AnimatedSwitcher: hem gerçek Karşılama<->Kasa geçişini (ör.
             // "Şimdilik atla") hem de çıkış sonrası kalan geçişi YUMUŞAK bir
             // çapraz geçişle gösterir — sert bir kesme "tak diye çıkma"
-            // hissini güçlendirirdi. Anahtar uid'e göre: [HomeScreen] uid
-            // değişince (ör. çıkış+otomatik yeni anonim oturum, ya da hesap
-            // çakışmasında mevcut hesaba geçiş) YENİDEN kurulur — aksi halde
-            // Flutter aynı widget türünü (HomeScreen) yerinde günceller,
-            // `_VaultBody`'nin `late final` akışı ESKİ (artık oturumu kapalı)
-            // kullanıcının repository'sine bağlı KALIRDI.
+            // hissini güçlendirirdi.
             return AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
-              child: user == null
-                  ? WelcomeScreen(
-                      key: const ValueKey('welcome'),
-                      authService: _authService,
-                      countProductsForUid: (uid) async =>
-                          (await FirestoreProductRepository(
-                            uid: uid,
-                          ).watchProducts().first).length,
-                    )
-                  : HomeScreen(
-                      key: ValueKey('home-${user.uid}'),
-                      repository: FirestoreProductRepository(uid: user.uid),
-                      uid: user.uid,
-                      inboxRepository: FirestoreInboxRepository(uid: user.uid),
-                      documentService: FirebaseReceiptDocumentService(),
-                      pdfRenderer: PdfxFirstPageRenderer.instance,
-                      authService: _authService,
-                      pendingShare: _shareCoordinator.takePending(),
-                      shareEvents: _shareCoordinator.events,
-                    ),
+              child: _screenFor(context, user, awaitingReauth),
             );
           },
         );
       },
+    );
+  }
+
+  /// Auth durumuna göre hangi tam ekranın gösterileceğine karar verir.
+  /// `awaitingReauth` yalnız [user] `null` iken anlamlıdır: kasıtlı
+  /// [AuthService.signOut] sonrası otomatik anonim yeniden-giriş bekleniyor
+  /// demektir — bu durumda [WelcomeScreen] (tam "Google ile devam et"
+  /// CTA'sı) YERİNE nötr bir yükleniyor göstergesi döner. Gerçek ilk
+  /// açılışta (`awaitingReauth == false`) davranış eskisiyle birebir
+  /// aynıdır.
+  Widget _screenFor(
+    BuildContext context,
+    AuthUserInfo? user,
+    bool awaitingReauth,
+  ) {
+    if (user != null) {
+      // Anahtar uid'e göre: ekran uid değişince (ör. çıkış+otomatik yeni
+      // anonim oturum, ya da hesap çakışmasında mevcut hesaba geçiş)
+      // YENİDEN kurulur — aksi halde Flutter aynı widget türünü yerinde
+      // günceller, alt ağacın `late final` akışları ESKİ (artık oturumu
+      // kapalı) kullanıcının repository'sine bağlı KALIRDI.
+      return KeyedSubtree(
+        key: ValueKey('home-${user.uid}'),
+        child: widget.homeScreenBuilder(context, user),
+      );
+    }
+    if (awaitingReauth) {
+      return const Scaffold(
+        key: ValueKey('post-signout-loading'),
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return KeyedSubtree(
+      key: const ValueKey('welcome'),
+      child: widget.welcomeScreenBuilder(context),
     );
   }
 }

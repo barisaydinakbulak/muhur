@@ -377,6 +377,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get signedOutConfirmation => 'Signed out';
+
+  @override
   String get signOut => 'Sign out';
 
   @override

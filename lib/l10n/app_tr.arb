@@ -121,6 +121,7 @@
   "@switchFailed": {"placeholders": {"error": {"type": "String"}}},
   "signOutFailed": "Çıkış yapılamadı: {error}",
   "@signOutFailed": {"placeholders": {"error": {"type": "String"}}},
+  "signedOutConfirmation": "Çıkış yapıldı",
   "signOut": "Çıkış yap",
   "guestUserTitle": "Misafir kullanıcı",
   "unknownUser": "Kullanıcı",

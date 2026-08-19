@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart' as gsi;
 
 /// Kullanıcı Google hesap seçiciyi iptal ettiğinde fırlatılır — hata değil,
@@ -126,6 +127,31 @@ class AuthService {
   final Stream<AuthUserInfo?> Function()? _watchAuthState;
   final Future<void> Function() _deleteAccountCall;
 
+  /// [signOut] ÖNCE oturumu kapatır (`null`) HEMEN ARDINDAN yeni bir anonim
+  /// oturum açar (uygulama her zaman çalışır kalsın diye). Bu iki olay
+  /// arasındaki `null` penceresi, ağ/cihaz yavaşsa `main.dart`'taki
+  /// debounce'un (450ms) kapsayabileceğinden çok daha uzun sürebilir (gerçek
+  /// cihazda ~4sn gözlendi) — o pencerede [WelcomeScreen]'in tam "Google ile
+  /// devam et" CTA'sını göstermek yanlış: kullanıcı sanki tekrar giriş
+  /// yapması gerekiyormuş hisseder, oysa bu her zaman otomatik olacak bir
+  /// yeniden-giriş.
+  ///
+  /// [signOut] çağrıldığı AN `true` olur; yeni oturum (anonim ya da Google)
+  /// arayüzde gerçekten görünür hale gelene kadar `true` kalır — `main.dart`
+  /// bu süre boyunca [WelcomeScreen] yerine nötr bir yükleniyor göstergesi
+  /// gösterir. Kapatma sorumluluğu bilerek `main.dart`'a bırakıldı (bkz.
+  /// `_AppBootstrapState`): yalnız [signOut] içinde `signInAnonymously()`
+  /// tamamlanır tamamlanmaz kapatılsaydı, debounce'un stream'e o olayı
+  /// yansıtması için gereken ek 450ms'lik pencerede tekrar (kısaca)
+  /// [WelcomeScreen] görünürdü — tam çözülmeye çalışılan sorunun küçük bir
+  /// tekrarı. `signInAnonymously()` tamamen BAŞARISIZ olursa (ör. ağ hatası)
+  /// bayrak burada `false`'a çekilir — kullanıcı sonsuza dek yükleniyor
+  /// ekranında kilitli kalmasın, gerçek [WelcomeScreen] üzerinden elle
+  /// tekrar deneyebilsin.
+  final ValueNotifier<bool> awaitingPostSignOutReauth = ValueNotifier<bool>(
+    false,
+  );
+
   AuthService({
     FirebaseAuth? auth,
     Future<AuthCredential> Function()? obtainGoogleCredential,
@@ -202,11 +228,23 @@ class AuthService {
 
   /// Google oturumunu ve Firebase oturumunu kapatır, ardından uygulamanın
   /// her zaman çalışır durumda kalması için otomatik yeni bir anonim
-  /// oturum açar.
+  /// oturum açar. Bu akış boyunca [awaitingPostSignOutReauth] `true`'dur
+  /// (bkz. alan belgesi) — arayüz o bayrağa bakarak ara `null` durumunda
+  /// [WelcomeScreen] yerine yükleniyor göstergesi gösterir.
   Future<void> signOut() async {
-    await _signOutGoogle();
-    await _auth.signOut();
-    await _auth.signInAnonymously();
+    awaitingPostSignOutReauth.value = true;
+    try {
+      await _signOutGoogle();
+      await _auth.signOut();
+      await _auth.signInAnonymously();
+    } catch (_) {
+      // Otomatik yeniden-giriş başarısız oldu — kullanıcıyı sonsuz
+      // yükleniyor ekranında bırakmamak için bayrağı burada kapat, gerçek
+      // WelcomeScreen'e düşsün (elle "Şimdilik atla"/Google ile tekrar
+      // dener). Başarı durumunda bayrağı KAPATMIYORUZ — bkz. field belgesi.
+      awaitingPostSignOutReauth.value = false;
+      rethrow;
+    }
   }
 
   /// Hesabı ve TÜM kasa verisini kalıcı olarak siler. Sunucudaki

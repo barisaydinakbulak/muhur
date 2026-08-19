@@ -121,6 +121,7 @@
   "@switchFailed": {"placeholders": {"error": {"type": "String"}}},
   "signOutFailed": "Couldn't sign out: {error}",
   "@signOutFailed": {"placeholders": {"error": {"type": "String"}}},
+  "signedOutConfirmation": "Signed out",
   "signOut": "Sign out",
   "guestUserTitle": "Guest user",
   "unknownUser": "User",
