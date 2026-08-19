@@ -15,29 +15,49 @@ Widget _wrap(Widget child, {ThemeData? theme}) {
   );
 }
 
+ElevatedButton _sendButton(WidgetTester tester) => tester
+    .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Gönder'));
+
 void main() {
   group('FeedbackScreen', () {
-    testWidgets('boş mesajla gönderilemez, hata gösterir', (tester) async {
-      var submitCalled = false;
-      await tester.pumpWidget(
-        _wrap(
-          FeedbackScreen(
-            feedbackService: FeedbackService(
-              currentUid: () => 'u1',
-              submit: (data) async {
-                submitCalled = true;
-              },
+    testWidgets(
+      'kategori seçilmeden ve mesaj boşken Gönder pasif, ikisi de dolunca aktif',
+      (tester) async {
+        var submitCalled = false;
+        await tester.pumpWidget(
+          _wrap(
+            FeedbackScreen(
+              feedbackService: FeedbackService(
+                currentUid: () => 'u1',
+                submit: (data) async {
+                  submitCalled = true;
+                },
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.tap(find.text('Gönder'));
-      await tester.pump();
+        // Başlangıçta hiçbir kategori seçili değil (varsayılan "Diğer" YOK)
+        // ve buton pasif.
+        expect(_sendButton(tester).onPressed, isNull);
 
-      expect(find.text('Lütfen bir mesaj yaz'), findsOneWidget);
-      expect(submitCalled, isFalse);
-    });
+        // Yalnız mesaj yazmak yetmez, kategori zorunlu.
+        await tester.enterText(find.byType(TextField).first, 'a');
+        await tester.pump();
+        expect(_sendButton(tester).onPressed, isNull);
+
+        // Kategori de seçilince ikisi birden tamam, buton etkinleşir.
+        await tester.tap(find.text('Öneri'));
+        await tester.pump();
+        expect(_sendButton(tester).onPressed, isNotNull);
+
+        // Mesajı boşaltınca kategori seçili kalsa bile buton yeniden pasifleşir.
+        await tester.enterText(find.byType(TextField).first, '');
+        await tester.pump();
+        expect(_sendButton(tester).onPressed, isNull);
+        expect(submitCalled, isFalse);
+      },
+    );
 
     testWidgets(
       "'e-postamla iletişime geçilebilir' açıkken e-posta boşsa gönderilemez",
@@ -56,7 +76,9 @@ void main() {
           ),
         );
 
+        await tester.tap(find.text('Hata'));
         await tester.enterText(find.byType(TextField).first, 'Fatura okunmadı');
+        await tester.pump();
         await tester.tap(find.text('E-postamla iletişime geçilebilir'));
         await tester.pump();
         await tester.tap(find.text('Gönder'));
@@ -121,12 +143,14 @@ void main() {
           find.byType(TextField).first,
           'Kategori önerisi ekleyin',
         );
+        await tester.pump();
         await tester.tap(find.text('E-postamla iletişime geçilebilir'));
         await tester.pump();
         await tester.enterText(
           find.byType(TextField).last,
           'kullanici@ornek.com',
         );
+        await tester.pump();
         await tester.tap(find.text('Gönder'));
         await tester.pumpAndSettle();
 
@@ -156,7 +180,9 @@ void main() {
         ),
       );
 
+      await tester.tap(find.text('Diğer'));
       await tester.enterText(find.byType(TextField).first, 'Bir sorun var');
+      await tester.pump();
       await tester.tap(find.text('Gönder'));
       await tester.pumpAndSettle();
 
@@ -164,28 +190,28 @@ void main() {
       expect(find.text('Geri Bildirim'), findsOneWidget); // ekran hâlâ açık
     });
 
-    testWidgets('initialCategory ve initialMessage ile ön dolu açılır', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        _wrap(
-          FeedbackScreen(
-            initialCategory: FeedbackCategory.bug,
-            initialMessage: 'Model: claude-haiku',
-            feedbackService: FeedbackService(
-              currentUid: () => 'u1',
-              submit: (data) async {},
+    testWidgets(
+      'initialCategory ve initialMessage ile ön dolu açılır (AI "sonuç hatalı mıydı" bağlamı)',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrap(
+            FeedbackScreen(
+              initialCategory: FeedbackCategory.bug,
+              initialMessage: 'Model: claude-haiku',
+              feedbackService: FeedbackService(
+                currentUid: () => 'u1',
+                submit: (data) async {},
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Model: claude-haiku'), findsOneWidget);
-      // "Hata" çipi ön seçili olmalı — buton stiline bakmak yerine metnin
-      // varlığını doğrulamak yeterli, seçim state'i widget testinin
-      // kapsamı dışında ayrıca doğrulanıyor (aşağıdaki dokunma testinde).
-      expect(find.text('Hata'), findsOneWidget);
-    });
+        expect(find.text('Model: claude-haiku'), findsOneWidget);
+        // Bağlamdan gelen "Hata" ön seçili olduğu için mesaj da dolu
+        // geldiğinden buton doğrudan aktif olmalı.
+        expect(_sendButton(tester).onPressed, isNotNull);
+      },
+    );
 
     testWidgets('karanlık temada render edilir, hata fırlatmaz', (
       tester,
