@@ -56,11 +56,22 @@ class RevenueCatService {
 
   bool get _isConfigured => _revenueCatAndroidApiKey.isNotEmpty;
 
+  /// [configure] çağrısının tamamlanma anı — [syncIdentity] SDK henüz
+  /// yapılandırılmadan `Purchases.logIn` çağırmasın diye bekletilir
+  /// (configure açılışta `unawaited` koşar, auth dinleyicisi onu geçebilir).
+  static Future<void>? _configureCompleted;
+
   /// Uygulama açılışında bir kez çağrılır. Key boşsa (henüz bağlanmadıysa)
   /// hiçbir şey yapmadan sessizce döner — `Purchases.configure` çağrılmaz,
   /// hata fırlatılmaz.
   Future<void> configure() async {
     if (!_isConfigured) return;
+    final call = _doConfigure();
+    _configureCompleted = call;
+    await call;
+  }
+
+  Future<void> _doConfigure() async {
     try {
       await Purchases.configure(
         PurchasesConfiguration(_revenueCatAndroidApiKey),
@@ -68,6 +79,44 @@ class RevenueCatService {
     } catch (error, stack) {
       // Açılışı asla bloklamaz/çökertmez — Pro durumu yalnız `false`'a düşer.
       debugPrint('RevenueCatService.configure hata: $error\n$stack');
+    }
+  }
+
+  /// RevenueCat kimliğini Firebase oturumuyla eşitler.
+  ///
+  /// [linkedUid]: kullanıcı Google'a bağlıysa Firebase uid'i; misafir
+  /// (anonim) ya da oturum yoksa `null`. Firebase'in GEÇİCİ anonim uid'i
+  /// RevenueCat'e bilinçli olarak YAZILMAZ — yazılsaydı misafirken yapılan
+  /// bir satın alma o çöp uid'e kilitlenir, hesap geçişinde (farklı uid'e
+  /// `logIn`) alias'lanmadan geride kalırdı. Misafirde RevenueCat kendi
+  /// anonim kimliğinde bırakılır; Google'a bağlanınca yapılan `logIn`,
+  /// RevenueCat'in anonim kimliğinde birikmiş olası satın almaları SDK
+  /// davranışı gereği otomatik alias'lar — hiçbir satın alma kaybolmaz.
+  ///
+  /// [linkedUid] `null` iken RevenueCat'te kimlikli bir kullanıcı duruyorsa
+  /// `logOut` çağrılır (yeni anonim kimlik açılır) — çıkış sonrası cihazı
+  /// devralan misafir, önceki sahibin Pro'sunu önbellekten devralmasın.
+  ///
+  /// Kimlik gerçekten değiştiyse `true` döner (çağıran Pro önbelleğini
+  /// tazelemeli); değişiklik yoksa ya da hata olursa `false`. Asla fırlatmaz.
+  Future<bool> syncIdentity({required String? linkedUid}) async {
+    if (!_isConfigured) return false;
+    final configured = _configureCompleted;
+    if (configured != null) await configured;
+    try {
+      final currentId = await Purchases.appUserID;
+      if (linkedUid != null) {
+        if (currentId == linkedUid) return false;
+        await Purchases.logIn(linkedUid);
+        return true;
+      }
+      final anonymous = await Purchases.isAnonymous;
+      if (anonymous) return false;
+      await Purchases.logOut();
+      return true;
+    } catch (error, stack) {
+      debugPrint('RevenueCatService.syncIdentity hata: $error\n$stack');
+      return false;
     }
   }
 

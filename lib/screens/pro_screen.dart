@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 
 import 'package:purchases_flutter/purchases_flutter.dart' show Package;
 
+import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/analytics_service.dart';
+import '../services/auth_service.dart';
 import '../services/plan_service.dart';
 import '../services/revenuecat_service.dart';
 import '../theme/app_theme.dart';
+import 'profile_screen.dart' show connectGoogleAccount;
 import 'pro_unlocked_screen.dart';
 
 /// [ProScreen]'i tam ekran modal olarak açar (alttan kayarak gelir).
@@ -30,12 +33,19 @@ Future<bool> showProScreen(
   String? uid,
   String trigger = 'unknown',
   String? infoMessage,
+  AuthService? authService,
+  ProductRepository? repository,
 }) async {
   final result = await Navigator.of(context).push<bool>(
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) =>
-          ProScreen(uid: uid, trigger: trigger, infoMessage: infoMessage),
+      builder: (_) => ProScreen(
+        uid: uid,
+        trigger: trigger,
+        infoMessage: infoMessage,
+        authService: authService,
+        repository: repository,
+      ),
     ),
   );
   return result ?? false;
@@ -76,6 +86,18 @@ class ProScreen extends StatefulWidget {
   /// dönebilmek için); verilmezse gerçek [RevenueCatService] kullanılır.
   final RevenueCatService? revenueCatService;
 
+  /// Satın alma öncesi MİSAFİR KAPISI için oturum kaynağı: misafir (anonim)
+  /// kullanıcı gerçek parayla satın alma yapmadan önce Google girişi zorunlu
+  /// — Pro üyeliği yalnız cihaza bağlı kalmasın (cihaz/veri kaybında
+  /// "Pro'yum" bağı fiilen kopar, destek yüküne döner). `null` verilirse ya
+  /// da oturum okunamazsa GÜVENLİ tarafta kalınır: satın alma hiç başlamaz
+  /// (fail-closed), kullanıcıya giriş gerektiği söylenir.
+  final AuthService? authService;
+
+  /// Misafir kapısındaki Google bağlama akışının ([connectGoogleAccount])
+  /// hesap-çakışması diyaloğu için gereken ürün sayısı kaynağı.
+  final ProductRepository? repository;
+
   const ProScreen({
     super.key,
     this.uid,
@@ -84,6 +106,8 @@ class ProScreen extends StatefulWidget {
     this.recordInterest,
     this.analyticsService,
     this.revenueCatService,
+    this.authService,
+    this.repository,
   });
 
   @override
@@ -153,6 +177,68 @@ class _ProScreenState extends State<ProScreen> {
       return;
     }
 
+    // --- Misafir kapısı ---
+    // RevenueCat/Play kimliği Firebase oturumundan bağımsız çalışabildiği
+    // için misafir (anonim) kullanıcı da gerçek parayla satın alma
+    // YAPABİLİRDİ — Pro'su yalnız cihaza bağlı kalırdı. Satın almadan önce
+    // Google girişi zorunlu; giriş başarılıysa aynı dokunuşta satın alma
+    // kesintisiz devam eder, iptal/başarısızlıkta hiç başlamaz.
+    final auth = widget.authService;
+    final currentUser = auth?.currentUser;
+    if (currentUser == null || currentUser.isAnonymous) {
+      final repository = widget.repository;
+      if (auth == null || repository == null) {
+        // Oturum kaynağı bu ekrana bağlanmamış — kim olduğunu bilmeden
+        // satın alma başlatılmaz (fail-closed).
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).proSignInRequiredSnackbar,
+            ),
+          ),
+        );
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).proSignInPromptSnackbar),
+        ),
+      );
+      await connectGoogleAccount(
+        context: context,
+        authService: auth,
+        repository: repository,
+        onBusyChanged: (busy) {
+          if (mounted) setState(() => _purchasing = busy);
+        },
+      );
+      if (!mounted) return;
+      final linked = auth.currentUser;
+      if (linked == null || linked.isAnonymous) {
+        // Giriş iptal edildi ya da başarısız oldu — satın alma başlamaz.
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).proSignInRequiredSnackbar,
+            ),
+          ),
+        );
+        return;
+      }
+      // Satın alma, az önce giriş yapan kullanıcının kimliğine yazılsın —
+      // main.dart'taki (debounce'lu) auth dinleyicisini beklemeden burada
+      // eşitle. `syncIdentity` idempotent, asla fırlatmaz.
+      await _revenueCat.syncIdentity(linkedUid: linked.uid);
+      if (!mounted) return;
+    } else {
+      // Google'a bağlı kullanıcıda da kimliğin eşitlendiğini garanti et —
+      // açılıştaki eşitleme (main.dart) henüz koşmamış olabilir.
+      await _revenueCat.syncIdentity(linkedUid: currentUser.uid);
+      if (!mounted) return;
+    }
+
     setState(() => _purchasing = true);
     bool success = false;
     Object? purchaseError;
@@ -178,10 +264,13 @@ class _ProScreenState extends State<ProScreen> {
       // SnackBar'ın overlay girişi ROOT ScaffoldMessenger'a ait — push edilen
       // yeni ekranın (ProUnlockedScreen) ÜSTÜNDE de görünmeye devam eder ve
       // ~4sn boyunca alttaki "devam et" butonunu kapatabilir/dokunuşu
-      // engelleyebilir. "Neler kazandın" özeti — kullanıcı bunu KAPATANA
-      // kadar bekler, sonra bu ekran (ProScreen) `true` ile kapanır (bkz.
-      // `pro_unlocked_screen.dart`).
-      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      // engelleyebilir. `clearSnackBars` (hide değil): misafir kapısı akışında
+      // KUYRUKTA bekleyen SnackBar'lar da olabilir (giriş bilgilendirmesi +
+      // "Google hesabınıza bağlandı") — yalnız görüneni gizlemek kuyruktakini
+      // özetin üstüne çıkarırdı. "Neler kazandın" özeti — kullanıcı bunu
+      // KAPATANA kadar bekler, sonra bu ekran (ProScreen) `true` ile kapanır
+      // (bkz. `pro_unlocked_screen.dart`).
+      ScaffoldMessenger.of(context).clearSnackBars();
       await showProUnlockedScreen(context);
       if (!mounted) return;
       Navigator.of(context).pop(true);

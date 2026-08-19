@@ -34,6 +34,9 @@ class _FakeRevenueCatService implements RevenueCatService {
 
   @override
   Future<bool> restorePurchases() async => false;
+
+  @override
+  Future<bool> syncIdentity({required String? linkedUid}) async => false;
 }
 
 class _FakeRepository implements ProductRepository {

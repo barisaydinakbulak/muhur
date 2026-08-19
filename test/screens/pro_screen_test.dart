@@ -1,6 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart' show AuthCredential;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:muhur/data/product_repository.dart';
+import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/pro_screen.dart';
+import 'package:muhur/services/auth_service.dart';
 import 'package:muhur/services/plan_service.dart';
 import 'package:muhur/services/revenuecat_service.dart';
 import 'package:muhur/theme/app_theme.dart';
@@ -55,7 +59,69 @@ class _FakeRevenueCatService implements RevenueCatService {
     restoreCallCount++;
     return restoreResult;
   }
+
+  @override
+  Future<bool> syncIdentity({required String? linkedUid}) async {
+    syncIdentityCallCount++;
+    lastSyncedUid = linkedUid;
+    return false;
+  }
+
+  int syncIdentityCallCount = 0;
+  String? lastSyncedUid;
 }
+
+class _CredentialFake extends AuthCredential {
+  const _CredentialFake()
+    : super(providerId: 'google.com', signInMethod: 'google.com');
+}
+
+/// Misafir kapısındaki [connectGoogleAccount]'ın hesap-çakışması diyaloğu
+/// için gereken minimal kaynak — bu testlerde o dala hiç girilmez.
+class _EmptyRepository implements ProductRepository {
+  const _EmptyRepository();
+
+  @override
+  Stream<List<Product>> watchProducts() => Stream.value(const []);
+
+  @override
+  Future<void> addProduct(Product product) async {}
+
+  @override
+  Future<void> deleteProduct(String id) async {}
+
+  @override
+  Future<void> updateNotificationPrefs(
+    String id,
+    NotificationPrefs prefs,
+  ) async {}
+
+  @override
+  Future<void> updateReceiptDocument(
+    String id, {
+    required String storagePath,
+    required String mimeType,
+  }) async {}
+
+  @override
+  Future<void> updateMaintenanceReminders(
+    String id,
+    List<MaintenanceReminder> reminders,
+  ) async {}
+
+  @override
+  Future<void> updateProduct(Product product) async {}
+}
+
+/// Google'a bağlı (anonim OLMAYAN) kullanıcı — satın alma kapısından
+/// giriş istemeden geçmeli.
+AuthService _linkedAuthService() => AuthService(
+  getCurrentUser: () => const AuthUserInfo(
+    uid: 'u1',
+    isAnonymous: false,
+    email: 'baris@example.com',
+  ),
+);
 
 Package _fakePackage(String rcId, {String priceString = '₺19,99'}) {
   const offeringContext = PresentedOfferingContext('default', null, null);
@@ -509,8 +575,12 @@ void main() {
                     onPressed: () async {
                       popped = await Navigator.of(context).push<bool>(
                         MaterialPageRoute(
-                          builder: (_) =>
-                              ProScreen(uid: 'u1', revenueCatService: fake),
+                          builder: (_) => ProScreen(
+                            uid: 'u1',
+                            revenueCatService: fake,
+                            authService: _linkedAuthService(),
+                            repository: const _EmptyRepository(),
+                          ),
                         ),
                       );
                     },
@@ -526,6 +596,9 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.text("Pro'ya geç"));
+        await tester.pump();
+        // Kapı: bağlı kullanıcıda kimlik eşitleme (`syncIdentity`) + satın
+        // alma aynı dokunuşta koşar — ek mikro-görevleri işlet.
         await tester.pump();
 
         expect(find.text('Mühür Pro etkinleştirildi'), findsOneWidget);
@@ -565,7 +638,12 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.light,
-            home: ProScreen(uid: 'u1', revenueCatService: fake),
+            home: ProScreen(
+              uid: 'u1',
+              revenueCatService: fake,
+              authService: _linkedAuthService(),
+              repository: const _EmptyRepository(),
+            ),
           ),
         );
         await tester.pump();
@@ -605,7 +683,12 @@ void main() {
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.light,
-            home: ProScreen(uid: 'u1', revenueCatService: fake),
+            home: ProScreen(
+              uid: 'u1',
+              revenueCatService: fake,
+              authService: _linkedAuthService(),
+              repository: const _EmptyRepository(),
+            ),
           ),
         );
         await tester.pump();
@@ -725,5 +808,250 @@ void main() {
         expect(PlanService.cachedIsPro, isFalse);
       },
     );
+  });
+
+  group('Misafir satın alma kapısı (satın alma öncesi Google girişi)', () {
+    ProOfferings realOfferings() => ProOfferings(
+      monthly: _fakePackage(r'$rc_monthly'),
+      annual: _fakePackage(r'$rc_annual'),
+    );
+
+    testWidgets(
+      'misafir: "Pro\'ya geç" önce Google girişini başlatır; giriş İPTAL '
+      'edilirse satın alma HİÇ başlamaz ve net SnackBar gösterilir',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: realOfferings(),
+          purchaseResult: true,
+        );
+        var googleFlowStarted = 0;
+        final auth = AuthService(
+          getCurrentUser: () =>
+              const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+          obtainGoogleCredential: () async {
+            googleFlowStarted++;
+            throw GoogleSignInCancelledException();
+          },
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: ProScreen(
+              uid: 'anon-1',
+              revenueCatService: fake,
+              authService: auth,
+              repository: const _EmptyRepository(),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        await tester.tap(find.text("Pro'ya geç"));
+        await tester.pumpAndSettle();
+
+        expect(googleFlowStarted, 1);
+        expect(fake.purchaseCallCount, 0);
+        expect(
+          find.text('Giriş yapılmadı — satın alma başlatılmadı'),
+          findsOneWidget,
+        );
+        expect(PlanService.cachedIsPro, isNull);
+        expect(find.text('Mühür Pro'), findsOneWidget); // ekran açık kalır
+      },
+    );
+
+    testWidgets(
+      'misafir: Google girişi BAŞARILI olursa aynı dokunuşta satın alma '
+      'kesintisiz devam eder (ikinci dokunuş gerekmez) ve kimlik satın alma '
+      'öncesi eşitlenir',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: realOfferings(),
+          purchaseResult: true,
+        );
+        AuthUserInfo current = const AuthUserInfo(
+          uid: 'anon-1',
+          isAnonymous: true,
+        );
+        final auth = AuthService(
+          getCurrentUser: () => current,
+          obtainGoogleCredential: () async => const _CredentialFake(),
+          linkOrSignIn: (credential) async {
+            // Anonim hesap Google'a bağlandı — uid aynı kalır (link),
+            // isAnonymous düşer.
+            current = const AuthUserInfo(
+              uid: 'anon-1',
+              isAnonymous: false,
+              email: 'baris@example.com',
+            );
+            return current;
+          },
+        );
+        bool? popped;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      popped = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => ProScreen(
+                            uid: 'anon-1',
+                            revenueCatService: fake,
+                            authService: auth,
+                            repository: const _EmptyRepository(),
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Aç'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Aç'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text("Pro'ya geç"));
+        await tester.pump(); // giriş akışı + kimlik eşitleme
+        await tester.pump(); // satın alma mikro-görevleri
+        await tester.pump();
+
+        expect(fake.purchaseCallCount, 1);
+        // Satın almadan ÖNCE RevenueCat kimliği giriş yapan uid'e eşitlendi.
+        expect(fake.lastSyncedUid, 'anon-1');
+        expect(fake.syncIdentityCallCount, greaterThanOrEqualTo(1));
+
+        // 700ms sonra "neler kazandın" özeti (ProUnlockedScreen) açılır —
+        // satın alma akışının başarıyla tamamlandığının ekrandaki kanıtı
+        // (başarı SnackBar'ı misafir bilgilendirme SnackBar'ının arkasında
+        // KUYRUKTA olabileceği için burada metni değil ekranı doğruluyoruz).
+        await tester.pumpAndSettle(const Duration(milliseconds: 800));
+        expect(find.text('Mühür Pro etkin!'), findsOneWidget);
+        expect(PlanService.cachedIsPro, isTrue);
+
+        await tester.tap(find.byKey(const Key('proUnlockedContinue')));
+        await tester.pumpAndSettle();
+        expect(popped, isTrue);
+      },
+    );
+
+    testWidgets(
+      'Google\'a bağlı kullanıcı: giriş İSTENMEZ, satın alma doğrudan başlar',
+      (tester) async {
+        final fake = _FakeRevenueCatService(
+          offerings: realOfferings(),
+          purchaseResult: true,
+        );
+        var googleFlowStarted = 0;
+        final auth = AuthService(
+          getCurrentUser: () => const AuthUserInfo(
+            uid: 'u1',
+            isAnonymous: false,
+            email: 'baris@example.com',
+          ),
+          obtainGoogleCredential: () async {
+            googleFlowStarted++;
+            throw GoogleSignInCancelledException();
+          },
+        );
+        bool? popped;
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      popped = await Navigator.of(context).push<bool>(
+                        MaterialPageRoute(
+                          builder: (_) => ProScreen(
+                            uid: 'u1',
+                            revenueCatService: fake,
+                            authService: auth,
+                            repository: const _EmptyRepository(),
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Aç'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.tap(find.text('Aç'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text("Pro'ya geç"));
+        await tester.pump(); // kimlik eşitleme
+        await tester.pump(); // satın alma mikro-görevleri
+        await tester.pump();
+
+        expect(googleFlowStarted, 0);
+        expect(fake.purchaseCallCount, 1);
+        expect(fake.lastSyncedUid, 'u1');
+        expect(
+          find.text('Giriş yapılmadı — satın alma başlatılmadı'),
+          findsNothing,
+        );
+        expect(find.text('Mühür Pro etkinleştirildi'), findsOneWidget);
+
+        // Başarı akışının sonuna kadar götür — bekleyen zamanlayıcı/rota
+        // kalmasın (aynı desen: yukarıdaki başarı testi).
+        await tester.pumpAndSettle(const Duration(milliseconds: 800));
+        await tester.tap(find.byKey(const Key('proUnlockedContinue')));
+        await tester.pumpAndSettle();
+        expect(popped, isTrue);
+      },
+    );
+
+    testWidgets('oturum kaynağı verilmemişse (authService null) satın alma '
+        'BAŞLATILMAZ — fail-closed', (tester) async {
+      final fake = _FakeRevenueCatService(
+        offerings: realOfferings(),
+        purchaseResult: true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProScreen(uid: 'u1', revenueCatService: fake),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.text("Pro'ya geç"));
+      await tester.pumpAndSettle();
+
+      expect(fake.purchaseCallCount, 0);
+      expect(
+        find.text('Giriş yapılmadı — satın alma başlatılmadı'),
+        findsOneWidget,
+      );
+      expect(PlanService.cachedIsPro, isNull);
+    });
   });
 }

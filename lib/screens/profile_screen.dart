@@ -233,6 +233,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context,
       uid: user?.uid,
       trigger: trigger,
+      authService: widget.authService,
+      repository: widget.repository,
     );
     _refreshPlanStatus();
     return result;
@@ -240,7 +242,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _openProScreen() async {
     final user = widget.authService.currentUser;
-    await showProScreen(context, uid: user?.uid, trigger: 'profile');
+    await showProScreen(
+      context,
+      uid: user?.uid,
+      trigger: 'profile',
+      authService: widget.authService,
+      repository: widget.repository,
+    );
     _refreshPlanStatus();
   }
 

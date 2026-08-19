@@ -148,16 +148,19 @@ class _AppBootstrapState extends State<_AppBootstrap> {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     // RevenueCat panel tarafı bağlı (bkz. revenuecat_service.dart) — configure
-    // sonrası güncel Pro durumu önbelleğe ([PlanService.cachedIsPro]) yazılır.
-    // Açılışı bloklamasın diye ikisi de unawaited; gate kontrolleri
+    // sonrası önce RevenueCat kimliği Firebase oturumuyla eşitlenir
+    // ([RevenueCatService.syncIdentity] — Google'a bağlı kullanıcıda
+    // `logIn(uid)`, misafirde RevenueCat'in kendi anonim kimliği), ardından
+    // güncel Pro durumu önbelleğe ([PlanService.cachedIsPro]) yazılır.
+    // Açılışı bloklamasın diye zincir unawaited; gate kontrolleri
     // (`_ensureCanAddProduct`/`_ensureProAccess`) `watchStatus().first`'ü
     // kullanıcının bir butona dokunduğu ANDA okur, çoğu zaman bu sorgu o ana
     // kadar tamamlanmış olur.
-    unawaited(
-      const RevenueCatService().configure().then(
-        (_) => PlanService.refreshCachedIsPro(),
-      ),
-    );
+    unawaited(() async {
+      await const RevenueCatService().configure();
+      await _syncRevenueCatIdentity(_authService.currentUser);
+      await PlanService.refreshCachedIsPro();
+    }());
     // Crashlytics: yalnız release build'de rapor gönderir (kDebugMode'da
     // geliştirme sırasındaki çökmeler konsolu kirletmesin). Flutter
     // framework hataları ve zone dışı (async) hatalar buraya bağlanır —
@@ -194,6 +197,19 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     // yapabilsin diye aynı gerekçeyle önceden yüklenir.
     unawaited(ServiceLinksService.instance.ensureLoaded());
     await _shareCoordinator.start();
+  }
+
+  /// RevenueCat kimliğini Firebase oturumuyla eşitler; kimlik gerçekten
+  /// değiştiyse Pro önbelleğini de tazeler (ör. Pro'su olan Google hesabına
+  /// geçildiğinde rozet/limitler beklemeden doğrulansın). Hem açılışta
+  /// (configure sonrası) hem her auth durum değişiminde çağrılır —
+  /// [RevenueCatService.syncIdentity] değişiklik yoksa no-op olduğundan
+  /// tekrarlanan çağrılar zararsızdır.
+  Future<void> _syncRevenueCatIdentity(AuthUserInfo? user) async {
+    final changed = await const RevenueCatService().syncIdentity(
+      linkedUid: (user != null && !user.isAnonymous) ? user.uid : null,
+    );
+    if (changed) await PlanService.refreshCachedIsPro();
   }
 
   @override
@@ -238,6 +254,11 @@ class _AppBootstrapState extends State<_AppBootstrap> {
               unawaited(
                 FirebaseCrashlytics.instance.setUserIdentifier(user.uid),
               );
+              // RevenueCat kimliği auth durumunu takip eder: Google'a
+              // bağlanınca `logIn(uid)` (anonim RC geçmişi alias'lanır),
+              // çıkışta (yeni anonim oturumda) `logOut`. Değişiklik yoksa
+              // no-op — her rebuild'de çağrılması zararsız.
+              unawaited(_syncRevenueCatIdentity(user));
             }
             // AnimatedSwitcher: hem gerçek Karşılama<->Kasa geçişini (ör.
             // "Şimdilik atla") hem de çıkış sonrası kalan geçişi YUMUŞAK bir
