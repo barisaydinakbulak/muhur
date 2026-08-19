@@ -1,4 +1,34 @@
-# Mühür — Durum (18 Ağustos 2026, akşam devri)
+# Mühür — Durum (19 Ağustos 2026, gece devri)
+
+## 🌙 GECE PROGRAMI (19 Ağu, kullanıcı onayladı — sıradaki oturum bunları yapacak)
+
+Son push main@c39d781 (gerçek RevenueCat satın alma akışı bağlandı, 602/602 test yeşil,
+sürüm 1.0.0+6, debug APK telefonda kurulu). Kullanıcının gece için istediği liste:
+
+1. **Üretime çıkış için eksiksiz hazırlık** — Play Console'da eksik evrak/adım kalmamalı
+   (mağaza girişi, veri güvenliği formu, içerik derecelendirme, vb. — tam bir kontrol listesi
+   çıkarıp gözden geçir).
+2. **Pro'ya geçince "neler kazandın" ekranı** — satın alma başarılı olunca kullanıcıya hangi
+   avantajlara eriştiğini gösteren bir özet/ekran.
+3. **Tek geri tuşuna basınca uygulama kapanıyor** — bunu düzelt (çift basışta çık gibi bir
+   davranış ya da daha iyi bir UX; hangi ekranlarda olduğunu tespit et).
+4. **Bug**: Pro zaten aktifken profil sekmesinde Pro satın alma ekranı tekrar açılıyor —
+   `isPro` durumu profil sekmesinde kontrol edilmiyor olabilir. Ayrıca Pro aktifken bunu
+   gösteren bir rozet/simge YOK, eklenmeli.
+5. **Pro ekranında (satın almadan önce) neler yapılabildiğini net göster** — mevcut özellik
+   listesi yeterli mi gözden geçir, gerekirse zenginleştir.
+6. **İlk açılışta tanıtım turu** — kullanıcı uygulamada neyin nereden yapıldığını, neler
+   yapılabildiğini gösteren bir onboarding istiyor. NOT: 16 Ağustos'ta "onboarding (3 sayfa)"
+   zaten tamamlanmış görünüyor (bkz. aşağıdaki "Faz 1 TAMAM" notu) — kullanıcının kastı muhtemelen
+   mevcut onboarding'in yetersiz kalması / daha kapsamlı bir özellik turu istemesi, mevcut ekranı
+   incele, çelişkiyi kullanıcıyla netleştirmeden varsayımla üzerine yazma.
+7. **Ana ekranda ürün ekleme akışındaki ikonlar** görsel olarak zayıf, iyileştirilmeli.
+8. **Ana ekranda Pro aktifken logo yanında bir Pro rozeti/damgası** olsun.
+9. **Rakip uygulama analizi** — benzer uygulamalarda olup Mühür'de olmayan, eksikliğimiz olan
+   bir özellik varsa bulup kapatmalıyız (rakip taraması + fark analizi yap, önceliklendir).
+
+Kullanıcı bu turda "clear atıp bypass modunda" yeni bir oturum başlatacağını söyledi — bu liste
+o oturumun başlangıç görev listesi.
 
 ## ✅ 18 AĞUSTOS OTURUMU — P0-P3 yol haritası + ek özellikler, HEPSİ TAMAMLANDI VE PUSH EDİLDİ
 
