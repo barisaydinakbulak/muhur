@@ -1097,8 +1097,12 @@ class _VaultContentState extends State<_VaultContent> {
           // aktif olsa bile HER ZAMAN false (bkz. PlanService.isPro).
           isPro: PlanService.isPro,
         ),
+        // `headerVisible == false` (arama aktif) durumunda bile bu boşluk
+        // KOŞULSUZ kalmalı — aksi halde hemen altındaki arama başlığı satırı
+        // (avatar/kapat düğmesi) TopBar'ın avatarına yapışık render olur
+        // (saha bulgusu: "dip dibe duruyorlar, birbirlerine değiyorlar").
+        const SizedBox(height: 16),
         if (headerVisible) ...[
-          const SizedBox(height: 16),
           VaultHeroCard(
             products: products,
             onBadgeTap: () async {
