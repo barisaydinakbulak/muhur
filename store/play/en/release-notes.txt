@@ -1,7 +1,6 @@
 What's new:
 
-• Verification Card — selling second-hand? Share the receipt and remaining warranty as one clean image.
-• Authorized service shortcut — jump to the brand's service page from the product screen.
-• Petition draft (Türkiye) — AI drafts your Consumer Arbitration application. Your ID details never leave your phone.
-• Reminders now tell you what you can actually do before the warranty ends.
-• Delete your account and all data from inside the app.
+• Pro is here: unlimited items, unlimited batch scanning, watermark-free Verification Card, vault export (PDF/CSV), and spending reports.
+• A new celebration screen greets you after purchase.
+• Refreshed interface and an expanded 6-page intro.
+• Back-button fix and several usability improvements.

@@ -25,6 +25,6 @@ HOW IT WORKS
 2. Mühür fills in the store, item, date, amount, and warranty period automatically.
 3. Save it — Mühür will warn you before the warranty runs out.
 
-Free tier stores up to 15 items. Pro plan coming soon for more items and extra features.
+Free tier stores up to 2 items. Go Pro for unlimited items, unlimited batch scanning, a watermark-free Verification Card, vault export to PDF/CSV, and spending reports by category.
 
 Mühür is a reminder and storage tool to help you stay organized; the information it shows doesn't replace your warranty agreement or your legal rights.

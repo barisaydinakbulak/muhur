@@ -25,6 +25,6 @@ NASIL ÇALIŞIR
 2. Mühür mağaza, ürün, tarih, tutar ve garanti süresini otomatik doldurur.
 3. Kaydet — Mühür süre dolmadan seni uyarır.
 
-Ücretsiz kullanımda 15 ürüne kadar sakla. Pro plan yakında; daha fazla ürün ve ek özellikler için.
+Ücretsiz kullanımda 2 ürüne kadar sakla. Pro ile sınırsız ürün, sınırsız toplu tarama, filigransız Doğrulama Kartı, kasanı PDF/CSV olarak dışa aktarma ve kategori bazlı harcama raporu seni bekliyor.
 
 Mühür, belgelerini düzenli tutman için bir hatırlatma ve saklama aracıdır; sunduğu bilgiler garanti sözleşmesinin veya yasal hakların yerine geçmez.
