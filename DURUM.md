@@ -1,3 +1,79 @@
+# Mühür — Durum (20 Ağustos 2026, akşam devri — canlı kullanıcı testi + tam UX denetimi)
+
+## ✅ 20 AĞUSTOS OTURUMU — canlı test bulguları + 22 maddelik UX denetimi + mağaza materyalleri
+
+19 Ağustos gece programı bittikten sonra kullanıcı uygulamayı GERÇEK cihazda (Pro hesapla)
+test etti, çıkan her sorunu canlı bildirdi. main'de son commit **`36aeba3`** (c2ec094'ten
+bu yana ~30 commit). Tüm commit'lerde `flutter analyze` temiz + `flutter test` yeşil.
+
+### Güvenlik/para akışı düzeltmeleri (canlı testte bulundu)
+- **Misafir satın alma kapısı** (`01828b0`): misafir (anonim) kullanıcı gerçek parayla Pro
+  satın alabiliyordu, kasa verisi cihaza kilitli kalıyordu. Artık satın alma öncesi Google
+  girişi zorunlu; RevenueCat kimliği Firebase'e senkronlanıyor (`syncIdentity`).
+- **Misafir asla Pro değil — merkezi kural** (`8d45113`): `PlanService.isPro` artık hem
+  entitlement aktif HEM hesap Google'a bağlı (`!isAnonymous`) şartını arıyor, tek karar
+  noktası `plan_service.dart:106`.
+- **Sunucu tarafı Pro doğrulama + e-posta ortak limit** (`739b97a`): RevenueCat webhook'u
+  (`revenueCatWebhook`) `users/{uid}.isProActive`'i Firestore'a yazıyor; e-posta ile gelen
+  faturalar da artık aynı ücretsiz limite sayılıyor (önceden sınırsız bypass'tı). **Kullanıcı
+  RevenueCat panelinde webhook'u ekledi (Authorization secret ile), doğrulandı.**
+- **Ücretsiz ürün limiti 15→2** (`5ad67b2`, kullanıcı kararı: "bedavaya 2 ürün, gerisi Pro").
+- **Pro aktifken tekrar satın alma kapatıldı + aylık→yıllık güvenli geçiş** (`6c00477`):
+  paywall artık Pro'ysa satın alma göstermiyor. Yükseltme `WITH_TIME_PRORATION` ile
+  `DEVELOPER_ERROR` veriyordu (Play, aynı ürünün planları arası bu modu reddediyor) —
+  `WITHOUT_PRORATION`'a geçirildi, canlı doğrulandı (`d126bfb`).
+- **Paywall bypass'ı ("Şimdilik devam et") kaldırıldı** (`623ac68`) — RevenueCat canlı olduğu
+  için artık gerekmiyordu, ücretsiz-geçiş deliğiydi.
+- **Gizlilik**: gizlilik.html'deki veri sorumlusu isminden kişisel ad kaldırıldı, "Kirpictures
+  Studio" yazıldı (kullanıcı talebi). İngilizce gizlilik sayfası (`privacy.html`) eklendi,
+  uygulama dile göre doğru sayfayı açıyor (`9531397`). Mağaza ekran görüntüsü hazırlarken
+  bir ekranda kullanıcının GERÇEK kasa e-posta adresi görünüyordu — yer tutucuyla maskelendi.
+
+### UX/arayüz düzeltmeleri (canlı test + tasarım ajanının 28 ekranlık gezintisi)
+- Çıkış sonrası ~4sn süren "Google ile giriş yap" ekranı kaldırıldı, nötr yükleniyor
+  göstergesi + "Çıkış yapıldı" bildirimi eklendi (`f897ef4`).
+- FAB (ürün ekle) yalnızca Profil'de de görünüyordu → yalnız Kasa sekmesinde (`894a218`).
+- Kasa'da arama açıkken avatar ile arama-kapat düğmesi boşluksuz üst üste biniyordu →
+  düzeltildi (`0aa6c57`).
+- Dil seçimi (Sistem/TR/EN) + gizlilik linki + Görünüm/Dil kartları yeniden tasarlandı
+  (`23a4303`).
+- **"Pro etkin" ekranı baştan tasarlandı** — mühür vurma temalı amber darbe animasyonu
+  (`cd7b763`).
+- **22 maddelik kullanılabilirlik denetimi**: bir tasarım ajanı telefonda 28 ekran gezip
+  öncelik sıralı rapor çıkardı, 5 ekran grubuna (Kasa/Ürün ekleme/Ürün detayı/Profil-Pro/
+  Geri bildirim) bölünüp paralel düzeltildi (`a439320`, `2310b33`, `7fb7c20`, `8b78fc3`,
+  `2755a26`). Öne çıkanlar: boş kasa illüstrasyonu hiç render olmuyordu (pubspec assets'te
+  eksikmiş), arama açıkken FAB sonuçların üstüne biniyordu, Pro kilitli satırlar habersizdi,
+  "731g" birim hatası ("731 gün" yerine gram gibi okunuyordu), tutar alanı biçimlenmiyordu
+  (yan bulgu: ondalık nokta hatası tutarı 100 katına çıkarıyordu — düzeltildi), ikon seti
+  Material/Phosphor karışıktı → hepsi Phosphor Fill'e geçti, yıkıcı eylemler artık kırmızı.
+
+### Yayın materyalleri
+- Sürüm **1.0.0+7** (`2ba6506`), yeni AAB kullanıcıya teslim edildi.
+- Play Store ekran görüntüleri (TR+EN) yeniden çekildi — ama ilk turda ÇIPLAK (şablonsuz)
+  çekilmişti; kullanıcı Play Console'daki ESKİ 17 Ağustos görsellerinin (koyu petrol gradyan
+  + telefon çerçevesi + başlık) hâlâ kullanıldığını fark etti. Şablon `store/gorseller/
+  ekran-1..5.png`'den piksel ölçümüyle geri çözülüp `tools/store/vitrin_uret.py` betiğine
+  kodlandı (sadakat testi: ortalama piksel farkı 0.96/255). Güncel 10 görsel (`play-
+  screenshots-{tr,en}-styled/`) üretildi (`4674f66`). **Kullanıcı Play Console'da eski 3
+  fazla görseli silip bu 5'i (her dil) yükleyecek.**
+- Mağaza uzun açıklaması hatalıydı: "15 ürün, Pro yakında" yazıyordu — gerçek durum 2 ürün
+  + Pro zaten canlı. TR+EN düzeltildi, sürüm notları güncellendi, İngilizce feature graphic
+  üretildi (`2fc0209`).
+- **Kirpictures Studio tasarım standardı** belgesi hazırlandı (`~/Downloads/
+  kirpictures-studio-tasarim-standardi.md`, muhur reposunda DEĞİL) — Mühür'de oturan
+  tasarım dili + güvenlik/gizlilik kalıpları + yayın kontrol listesi, stüdyonun diğer
+  uygulamalarında (Takiply, sonrakiler) da kullanılacak.
+
+### Açık / kullanıcının yapması gerekenler
+- Play Console: eski 3 mağaza görselini sil, yeni 5×2 dil görseli yükle.
+- Play Console: 19 Ağustos'ta çıkarılan kontrol listesindeki maddeler (Konum→EVET veri
+  güvenliği formu, testçi e-posta listesi, App Check enforcement açma) hâlâ bekliyor —
+  bu oturumda dokunulmadı.
+- AAB 1.0.0+7 yüklenip kapalı/açık teste alınmadı, kullanıcıda duruyor.
+
+---
+
 # Mühür — Durum (19 Ağustos 2026, gece devri — GECE PROGRAMI TAMAMLANDI)
 
 ## ✅ 19 AĞUSTOS GECE OTURUMU — 9 maddelik liste, hepsi bitti ve push edildi
