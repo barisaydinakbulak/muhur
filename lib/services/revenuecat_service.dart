@@ -205,7 +205,9 @@ class RevenueCatService {
       debugPrint(
         'RevenueCatService.getActiveProPlan aktif entitlement: '
         'productIdentifier=${entitlement.productIdentifier} '
-        'productPlanIdentifier=${entitlement.productPlanIdentifier}',
+        'productPlanIdentifier=${entitlement.productPlanIdentifier} '
+        'store=${entitlement.store} '
+        'isSandbox=${entitlement.isSandbox}',
       );
       return parseActiveProPlan(
         productIdentifier: entitlement.productIdentifier,
