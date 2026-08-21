@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/home_screen.dart';
+import 'package:muhur/screens/profile_screen.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
 
 import '../support/fake_auth_service.dart';
@@ -124,6 +125,47 @@ void main() {
         popCalls.where((c) => c.method == 'SystemNavigator.pop'),
         hasLength(1),
       );
+    });
+  });
+
+  group('Profil sekmesinde geri tuşu', () {
+    testWidgets('Profil sekmesindeyken geri tuşu önce Kasa\'ya döner, çıkış '
+        'SnackBar\'ı GÖRÜNMEZ', (tester) async {
+      final popCalls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          popCalls.add(call);
+          return null;
+        },
+      );
+      addTearDown(() {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        );
+      });
+
+      await _pump(tester);
+
+      // Profil sekmesine geç.
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileScreen), findsOneWidget);
+
+      // Sistem geri tuşu: doğrudan çıkış akışına girmemeli, Kasa'ya dönmeli.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ProfileScreen), findsNothing);
+      expect(find.text('Çıkmak için tekrar basın'), findsNothing);
+      expect(popCalls.where((c) => c.method == 'SystemNavigator.pop'), isEmpty);
+
+      // Kasa'dayken tekrar geri tuşuna basınca mevcut çıkış akışı
+      // (regresyon yok) hâlâ çalışıyor olmalı.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.text('Çıkmak için tekrar basın'), findsOneWidget);
     });
   });
 }

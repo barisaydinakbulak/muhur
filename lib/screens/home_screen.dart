@@ -190,6 +190,12 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _backPressExitWindow = Duration(seconds: 2);
 
   void _handleBackPress() {
+    // Profil sekmesindeyken geri tuşu önce Kasa'ya döner — çıkış akışı
+    // (double-back-to-exit) yalnız Kasa sekmesindeyken tetiklenir.
+    if (_selectedIndex == 1) {
+      _onNavTap(0);
+      return;
+    }
     final now = DateTime.now();
     final last = _lastBackPressAt;
     if (last != null && now.difference(last) <= _backPressExitWindow) {
