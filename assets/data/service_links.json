@@ -218,8 +218,10 @@
     "brand": "Profilo",
     "brandNormalized": "profilo",
     "serviceUrl": "https://www.profilo-yetkiliservisi.com/",
-    "phone": "",
-    "verifiedAt": "2026-08-18",
+    "phone": "444 77 66",
+    "phoneVerifiedAt": "2026-08-21",
+    "phoneSource": "kullanıcı doğruladı (Profilo Çağrı Merkezi)",
+    "verifiedAt": "2026-08-21",
     "serviceFinderTemplate": "https://www.profilo-yetkiliservisi.com/{sehir}",
     "sehirBicimi": "slug",
     "serviceFinderVerifiedAt": "2026-08-18"
@@ -508,7 +510,9 @@
     "brand": "Acer",
     "brandNormalized": "acer",
     "serviceUrl": "https://www.acer.com/tr-tr/support/contact-acer/service-contact",
-    "phone": "",
+    "phone": "0850 222 22 37",
+    "phoneVerifiedAt": "2026-08-21",
+    "phoneSource": "kullanıcı doğruladı + WebSearch",
     "verifiedAt": "2026-08-21"
   }
 ]
