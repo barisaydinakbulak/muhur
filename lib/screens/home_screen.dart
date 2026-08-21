@@ -712,6 +712,7 @@ class _HomeScreenState extends State<HomeScreen> {
             repository: widget.repository,
             authService: _authService,
             uid: widget.uid,
+            analytics: _analytics,
             inboxRepository: _inboxRepository,
             onInboxItemTap: _openInboxItem,
             guestBannerDismissed: _guestBannerDismissed,
@@ -784,6 +785,7 @@ class _VaultBody extends StatefulWidget {
   final ProductRepository repository;
   final AuthService authService;
   final String? uid;
+  final AnalyticsService analytics;
   final InboxRepository? inboxRepository;
   final ValueChanged<InboxItem> onInboxItemTap;
   final bool guestBannerDismissed;
@@ -801,6 +803,7 @@ class _VaultBody extends StatefulWidget {
     required this.repository,
     required this.authService,
     this.uid,
+    required this.analytics,
     this.inboxRepository,
     required this.onInboxItemTap,
     required this.guestBannerDismissed,
@@ -880,6 +883,7 @@ class _VaultBodyState extends State<_VaultBody> {
             repository: widget.repository,
             authService: widget.authService,
             uid: widget.uid,
+            analytics: widget.analytics,
             inboxItems: const [],
             onInboxItemTap: widget.onInboxItemTap,
             failedInboxItems: const [],
@@ -905,6 +909,7 @@ class _VaultBodyState extends State<_VaultBody> {
                   repository: widget.repository,
                   authService: widget.authService,
                   uid: widget.uid,
+                  analytics: widget.analytics,
                   inboxItems: inboxSnapshot.data ?? const [],
                   onInboxItemTap: widget.onInboxItemTap,
                   failedInboxItems: failedSnapshot.data ?? const [],
@@ -930,6 +935,7 @@ class _VaultContent extends StatefulWidget {
   final ProductRepository repository;
   final AuthService authService;
   final String? uid;
+  final AnalyticsService analytics;
   final List<InboxItem> inboxItems;
   final ValueChanged<InboxItem> onInboxItemTap;
 
@@ -952,6 +958,7 @@ class _VaultContent extends StatefulWidget {
     required this.repository,
     required this.authService,
     this.uid,
+    required this.analytics,
     this.inboxItems = const [],
     required this.onInboxItemTap,
     this.failedInboxItems = const [],
@@ -1028,6 +1035,7 @@ class _VaultContentState extends State<_VaultContent> {
     final repository = widget.repository;
     final authService = widget.authService;
     final uid = widget.uid;
+    final analytics = widget.analytics;
     final inboxItems = widget.inboxItems;
     final onInboxItemTap = widget.onInboxItemTap;
     final failedInboxItems = widget.failedInboxItems;
@@ -1291,6 +1299,7 @@ class _VaultContentState extends State<_VaultContent> {
                   colors: colors,
                   repository: repository,
                   uid: uid,
+                  analytics: analytics,
                 ),
               )
             else
@@ -1299,6 +1308,7 @@ class _VaultContentState extends State<_VaultContent> {
                 colors: colors,
                 repository: repository,
                 uid: uid,
+                analytics: analytics,
               ),
             const SizedBox(height: 8),
           ],
@@ -2207,12 +2217,14 @@ class _ProductRow extends StatelessWidget {
   final MuhurColors colors;
   final ProductRepository repository;
   final String? uid;
+  final AnalyticsService analytics;
 
   const _ProductRow({
     required this.product,
     required this.colors,
     required this.repository,
     this.uid,
+    required this.analytics,
   });
 
   @override
@@ -2237,6 +2249,11 @@ class _ProductRow extends StatelessWidget {
           ),
         );
       },
+      // Detay ekranına girmeden hızlı silme (saha isteği, 2026-08-21):
+      // basılı tutunca panel açılır, "Sil" seçilirse detay ekranındakiyle
+      // AYNI onay dialog'u ([_confirmAndDelete]) devreye girer — bu satırda
+      // ekstra bir "hızlı yol, onaysız sil" YOK.
+      onLongPress: () => _onLongPress(context),
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
@@ -2324,6 +2341,149 @@ class _ProductRow extends StatelessWidget {
                 maxLines: 1,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Basılı tutma anındaki hafif titreşim + hızlı eylem paneli. Panel yalnız
+  /// "Sil"e mi basıldığını döner ([bool]); GERÇEK silme burada değil,
+  /// [_confirmAndDelete]'te (onay dialog'undan SONRA) tetiklenir.
+  Future<void> _onLongPress(BuildContext context) async {
+    HapticFeedback.mediumImpact();
+    final wantsDelete = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) =>
+          _ProductQuickActionsSheet(productName: product.name, colors: colors),
+    );
+    if (wantsDelete != true) return;
+    if (!context.mounted) return;
+    await _confirmAndDelete(context);
+  }
+
+  /// Ürün detay ekranındaki ([ProductDetailScreen._confirmDelete]) ile AYNI
+  /// onay dialog'u + hata deseni — kod tekrarı bilinçli: iki yer aynı
+  /// l10n anahtarlarını (`deleteProductTitle`/`deleteProductBody`/`delete`/
+  /// `deleteFailed`) kullanır, ayrı bir paylaşılan widget'a çıkarmak bu
+  /// küçük özellik için gereksiz katman eklerdi.
+  Future<void> _confirmAndDelete(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final danger = Theme.of(context).colorScheme.error;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deleteProductTitle),
+        content: Text(l10n.deleteProductBody(product.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: TextButton.styleFrom(foregroundColor: danger),
+            child: Text(
+              l10n.delete,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await repository.deleteProduct(product.id);
+      unawaited(analytics.productDeleted());
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.deleteFailed('$e'))));
+    }
+  }
+}
+
+/// Ürün satırına basılı tutunca açılan hızlı eylem paneli — kapsam minimal:
+/// tek seçenek (Sil). `Navigator.pop(true)` yalnız "kullanıcı Sil'e bastı"
+/// bilgisini döner, GERÇEK silme çağıranda ([_ProductRow._onLongPress] →
+/// [_ProductRow._confirmAndDelete]) onay dialog'undan sonra olur.
+class _ProductQuickActionsSheet extends StatelessWidget {
+  final String productName;
+  final MuhurColors colors;
+
+  const _ProductQuickActionsSheet({
+    required this.productName,
+    required this.colors,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SafeArea(
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 10),
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.cardBorder,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                productName,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(height: 4),
+            InkWell(
+              key: const Key('productQuickDeleteAction'),
+              onTap: () => Navigator.of(context).pop(true),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 14,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.delete_outline, color: colors.ringRed),
+                    const SizedBox(width: 14),
+                    Text(
+                      l10n.delete,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w600,
+                        color: colors.ringRed,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
           ],
         ),
       ),
