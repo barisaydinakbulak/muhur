@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart' show AuthCredential;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:intl/intl.dart';
@@ -12,6 +14,7 @@ import '../services/auth_service.dart';
 import '../services/ingest_alias_service.dart';
 import '../services/locale_service.dart';
 import '../services/plan_service.dart';
+import '../services/review_service.dart';
 import '../services/revenuecat_service.dart';
 import '../services/theme_service.dart';
 import '../services/vault_export_service.dart';
@@ -611,6 +614,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ],
                 _FeedbackEntryRow(colors: colors, onTap: _openFeedback),
                 const SizedBox(height: 16),
+                // Şartsız her zaman görünür/tıklanabilir — uygunluk kontrolü
+                // yalnız [ReviewService.maybeRequestReview] (otomatik diyalog)
+                // içindir, bu manuel satır her zaman mağaza sayfasını açar.
+                // YALNIZ ANDROID: Mühür şu an yalnız Android'de yayında, iOS
+                // henüz Apple Developer onayı bekliyor — gerçek bir App
+                // Store ID yok. `in_app_review` paketi iOS/macOS'ta
+                // `appStoreId` şartı koşuyor; vermeden çağrılırsa
+                // ArgumentError fırlatıyor (ReviewService yutuyor ama sonuç
+                // sessiz no-op oluyor). Satırı iOS'ta hiç göstermiyoruz.
+                if (defaultTargetPlatform == TargetPlatform.android) ...[
+                  _RateAppEntryRow(
+                    colors: colors,
+                    onTap: ReviewService.openStoreListing,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 // Yasal: gizlilik politikası hesap silme/çıkış bloğunun hemen
                 // üstünde — hesabıyla ilgili karar veren kullanıcı verisine ne
                 // olduğunu aynı yerde görebilsin.
@@ -1445,6 +1464,67 @@ class _FeedbackEntryRow extends StatelessWidget {
             Expanded(
               child: Text(
                 AppLocalizations.of(context).feedbackMenuTitle,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(
+              PhosphorIconsFill.caretRight,
+              size: 18,
+              color: colors.sectionLabel,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Uygulamayı değerlendir" satırı — Profil'den her zaman erişilebilir,
+/// şartsız Play mağaza sayfasını açar ([ReviewService.openStoreListing]).
+/// Otomatik diyalog uygunluk şartına tabidir; bu MANUEL satır değildir.
+class _RateAppEntryRow extends StatelessWidget {
+  final MuhurColors colors;
+  final VoidCallback onTap;
+
+  const _RateAppEntryRow({required this.colors, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: colors.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: colors.iconBoxBg,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                PhosphorIconsFill.star,
+                size: 18,
+                color: colors.iconBoxFg,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                AppLocalizations.of(context).rateAppMenuTitle,
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,

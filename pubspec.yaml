@@ -71,6 +71,7 @@ dependencies:
   # iOS tarafı henüz yok (bkz. android/app/src/main/kotlin/.../MuhurWidgetProvider.kt) —
   # paket iOS'ta da derlenir, yalnız native widget extension'ı eklenmeden hiçbir şey göstermez.
   home_widget: ^0.9.3
+  in_app_review: ^2.0.12
 
 dev_dependencies:
   flutter_test:

@@ -1670,6 +1670,12 @@ abstract class AppLocalizations {
   /// **'Geri bildirim gönder'**
   String get feedbackMenuTitle;
 
+  /// No description provided for @rateAppMenuTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Uygulamayı değerlendir'**
+  String get rateAppMenuTitle;
+
   /// No description provided for @feedbackScreenTitle.
   ///
   /// In tr, this message translates to:

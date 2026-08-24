@@ -328,6 +328,7 @@
   "onboardingBody6": "Every receipt in your vault opens, searches, exports, or shares in one tap.",
 
   "feedbackMenuTitle": "Send feedback",
+  "rateAppMenuTitle": "Rate the app",
   "feedbackScreenTitle": "Feedback",
   "feedbackCategoryLabel": "CATEGORY",
   "feedbackCategoryBug": "Bug",

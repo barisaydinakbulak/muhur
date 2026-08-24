@@ -21,6 +21,7 @@ import 'services/onboarding_service.dart';
 import 'services/pdf_thumbnail.dart';
 import 'services/receipt_document_service.dart';
 import 'services/plan_service.dart';
+import 'services/review_service.dart';
 import 'services/revenuecat_service.dart';
 import 'services/service_links_service.dart';
 import 'services/share_intake_coordinator.dart';
@@ -177,6 +178,9 @@ class _AppBootstrapState extends State<_AppBootstrap> {
     // [LocaleService.localeNotifier] güncellenince [MuhurApp]'taki
     // ValueListenableBuilder otomatik yeniden çizer.
     unawaited(LocaleService().loadAndApply());
+    // Uygulama içi değerlendirme: yalnız açılış sayacı — diyalog burada
+    // ASLA tetiklenmez (bkz. home_screen.dart initState).
+    unawaited(ReviewService.recordLaunch());
   }
 
   Future<void> _initialize() async {

@@ -979,6 +979,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackMenuTitle => 'Send feedback';
 
   @override
+  String get rateAppMenuTitle => 'Rate the app';
+
+  @override
   String get feedbackScreenTitle => 'Feedback';
 
   @override

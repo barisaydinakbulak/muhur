@@ -1,4 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,8 +90,14 @@ Product _product(String id) => Product(
 /// "Hesabı sil" satırı listenin en altında — anonim kullanıcıda (fazladan
 /// "Google ile bağlan" kartı yüzünden) test viewport'unun cache extent'i
 /// dışında kalabiliyor, önce ekrana kaydırılması gerekiyor.
+/// `scrollUntilVisible` yalnız widget'ın KURULMASINI garanti eder (cache
+/// extent içinde olabilir, gerçekte viewport dışında kalabilir) — asıl
+/// hit-test edilebilir görünürlük için `ensureVisible` şart (bkz. satır
+/// ~331 aynı gerekçe).
 Future<void> _scrollToDeleteAccountRow(WidgetTester tester) async {
   await tester.scrollUntilVisible(find.text('Hesabı sil'), 300);
+  await tester.ensureVisible(find.text('Hesabı sil'));
+  await tester.pump();
 }
 
 /// "Hesabı sil" satırına dokunur, ürün sayısı çözülene kadar pump'lar, ilk
@@ -1154,5 +1162,67 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  });
+
+  group('"Uygulamayı değerlendir" satırı (platform gate)', () {
+    // `in_app_review` iOS/macOS'ta `appStoreId` şartı koşuyor; Mühür şu an
+    // yalnız Android'de yayında (App Store'da hiç listelenmedi, gerçek ID
+    // yok) — bu yüzden satır yalnız Android'de görünmeli (bkz.
+    // review_service.dart üstündeki not).
+    Future<void> pumpProfile(WidgetTester tester) async {
+      const user = AuthUserInfo(uid: 'u1', isAnonymous: false);
+      final service = AuthService(
+        getCurrentUser: () => user,
+        watchAuthState: () => Stream.value(user),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProfileScreen(
+            authService: service,
+            ingestAliasService: _FakeIngestAliasService(),
+            repository: _FakeRepository([]),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('Android: satır görünür', (tester) async {
+      // Test invariant kontrolü (`debugAssertAllFoundationVarsUnset`) test
+      // gövdesi bitmeden override'ın null'a dönmüş olmasını şart koşuyor —
+      // addTearDown YETERSİZ (invariants ondan önce çalışıyor), try/finally
+      // şart (bkz. flutter/test/material/expansion_tile_test.dart aynı desen).
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        await pumpProfile(tester);
+
+        await tester.scrollUntilVisible(
+          find.text('Uygulamayı değerlendir'),
+          300,
+        );
+        expect(find.text('Uygulamayı değerlendir'), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('iOS: satır hiç görünmez', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      try {
+        await pumpProfile(tester);
+
+        // scrollUntilVisible bulunamazsa fırlatır — yerine tüm listeyi sona
+        // kadar kaydırıp yokluğu doğruluyoruz.
+        await tester.scrollUntilVisible(find.text('Çıkış yap'), 300);
+        expect(find.text('Uygulamayı değerlendir'), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
   });
 }

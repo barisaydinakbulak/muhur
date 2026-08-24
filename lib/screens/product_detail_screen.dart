@@ -19,6 +19,7 @@ import '../services/pdf_thumbnail.dart';
 import '../services/plan_service.dart';
 import '../services/receipt_document_service.dart';
 import '../services/receipt_uploader.dart';
+import '../services/review_service.dart';
 import '../services/service_links_service.dart';
 import '../services/verification_card_service.dart';
 import '../utils/money.dart';
@@ -364,6 +365,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     ];
     final saved = await _saveMaintenanceReminders(updated);
     if (!saved || !mounted) return;
+    unawaited(ReviewService.recordMaintenanceDone());
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context).maintenanceMarkDoneSnackbar),
@@ -1785,6 +1787,7 @@ class _VerificationCardSheetState extends State<_VerificationCardSheet> {
           isPro: isPro,
         ),
       );
+      unawaited(ReviewService.recordCardShared());
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;

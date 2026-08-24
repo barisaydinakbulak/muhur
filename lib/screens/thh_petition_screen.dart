@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
+import '../services/review_service.dart';
 import '../services/thh_petition_service.dart';
 import '../theme/app_theme.dart';
 
@@ -122,6 +125,9 @@ class _ThhPetitionScreenState extends State<ThhPetitionScreen> {
         remedy: _remedy,
       );
       if (!mounted) return;
+      // Yalnız değer-anı damgası — bu ekranda diyalog KESİNLİKLE tetiklenmez
+      // (kullanıcı arızalı ürün stresinde, bkz. ReviewService dokümanı).
+      unawaited(ReviewService.recordPetitionGenerated());
       setState(() {
         _submitting = false;
         _result = result;
@@ -169,9 +175,9 @@ class _ThhPetitionScreenState extends State<ThhPetitionScreen> {
     if (text == null) return;
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).copiedSnackbar)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).copiedSnackbar)),
+    );
   }
 
   Future<void> _share() async {
@@ -228,15 +234,23 @@ class _ThhPetitionScreenState extends State<ThhPetitionScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: AppPalette.primary,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
         child: _submitting
             ? const SizedBox(
                 width: 22,
                 height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.4,
+                  color: Colors.white,
+                ),
               )
-            : Text(l10n.thhGenerateButton, style: const TextStyle(fontWeight: FontWeight.bold)),
+            : Text(
+                l10n.thhGenerateButton,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
       ),
     );
   }
@@ -267,7 +281,11 @@ class _ThhPetitionScreenState extends State<ThhPetitionScreen> {
     );
   }
 
-  Widget _buildForm(BuildContext context, AppLocalizations l10n, MuhurColors colors) {
+  Widget _buildForm(
+    BuildContext context,
+    AppLocalizations l10n,
+    MuhurColors colors,
+  ) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
       children: [
@@ -278,7 +296,10 @@ class _ThhPetitionScreenState extends State<ThhPetitionScreen> {
           minLines: 4,
           maxLines: 8,
           maxLength: 2000,
-          decoration: InputDecoration(hintText: l10n.thhFaultHint, errorText: _faultError),
+          decoration: InputDecoration(
+            hintText: l10n.thhFaultHint,
+            errorText: _faultError,
+          ),
         ),
         const SizedBox(height: 16),
         Text(l10n.thhRemedySectionLabel, style: _sectionLabelStyle(colors)),
@@ -322,7 +343,10 @@ class _ThhPetitionScreenState extends State<ThhPetitionScreen> {
         const SizedBox(height: 12),
         TextField(
           controller: _adSoyadController,
-          decoration: InputDecoration(labelText: l10n.thhFieldAdSoyad, errorText: _adSoyadError),
+          decoration: InputDecoration(
+            labelText: l10n.thhFieldAdSoyad,
+            errorText: _adSoyadError,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -330,19 +354,28 @@ class _ThhPetitionScreenState extends State<ThhPetitionScreen> {
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
           maxLength: 11,
-          decoration: InputDecoration(labelText: l10n.thhFieldTckn, errorText: _tcknError),
+          decoration: InputDecoration(
+            labelText: l10n.thhFieldTckn,
+            errorText: _tcknError,
+          ),
         ),
         TextField(
           controller: _adresController,
           minLines: 2,
           maxLines: 4,
-          decoration: InputDecoration(labelText: l10n.thhFieldAdres, errorText: _adresError),
+          decoration: InputDecoration(
+            labelText: l10n.thhFieldAdres,
+            errorText: _adresError,
+          ),
         ),
         const SizedBox(height: 12),
         TextField(
           controller: _telefonController,
           keyboardType: TextInputType.phone,
-          decoration: InputDecoration(labelText: l10n.thhFieldTelefon, errorText: _telefonError),
+          decoration: InputDecoration(
+            labelText: l10n.thhFieldTelefon,
+            errorText: _telefonError,
+          ),
         ),
         if (_submitError != null) ...[
           const SizedBox(height: 16),
@@ -422,7 +455,10 @@ class _ThhPetitionScreenState extends State<ThhPetitionScreen> {
             border: Border.all(color: colors.cardBorder),
             boxShadow: colors.cardShadow,
           ),
-          child: SelectableText(filledText, style: const TextStyle(fontSize: 13, height: 1.5)),
+          child: SelectableText(
+            filledText,
+            style: const TextStyle(fontSize: 13, height: 1.5),
+          ),
         ),
         const SizedBox(height: 20),
         Text(l10n.thhInfoSectionLabel, style: _sectionLabelStyle(colors)),
@@ -450,7 +486,12 @@ class _ThhPetitionScreenState extends State<ThhPetitionScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('•  ', style: TextStyle(color: colors.sectionLabel)),
-                      Expanded(child: Text(channel, style: const TextStyle(fontSize: 12.5))),
+                      Expanded(
+                        child: Text(
+                          channel,
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -485,7 +526,9 @@ class _ThhRemedyChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? AppPalette.primary : colors.iconBoxBg,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: selected ? AppPalette.primary : colors.cardBorder),
+          border: Border.all(
+            color: selected ? AppPalette.primary : colors.cardBorder,
+          ),
         ),
         child: Text(
           label,

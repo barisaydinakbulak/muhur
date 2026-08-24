@@ -979,6 +979,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get feedbackMenuTitle => 'Geri bildirim gönder';
 
   @override
+  String get rateAppMenuTitle => 'Uygulamayı değerlendir';
+
+  @override
   String get feedbackScreenTitle => 'Geri Bildirim';
 
   @override

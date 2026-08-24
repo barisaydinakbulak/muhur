@@ -15,6 +15,7 @@ import '../services/feedback_service.dart';
 import '../services/notification_service.dart';
 import '../services/pdf_thumbnail.dart';
 import '../services/receipt_document_service.dart';
+import '../services/review_service.dart';
 import '../services/warranty_defaults_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/amount_input_formatter.dart';
@@ -363,6 +364,10 @@ class _AddProductScreenState extends State<AddProductScreen> {
       // home_screen.dart'ta yapılır. Burada yalnız tekil (manuel/AI) kayıt.
       if (!widget.showSkipButton) {
         await showSealStampOverlay(context);
+        // Ürün sayacı da aynı gerekçeyle yalnız burada: toplu taramada
+        // home_screen.dart kuyruğun tamamı bittiğinde toplu artırır —
+        // burada da artırsaydık çift sayardık.
+        unawaited(ReviewService.recordProductsSaved(1));
       }
       if (!mounted) return;
       Navigator.of(context).pop(true);

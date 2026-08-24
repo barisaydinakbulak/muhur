@@ -27,6 +27,7 @@ import '../services/receipt_document_service.dart';
 import '../services/receipt_intake_controller.dart';
 import '../services/receipt_parser.dart';
 import '../services/receipt_uploader.dart';
+import '../services/review_service.dart';
 import '../services/share_intent_service.dart';
 import '../utils/money.dart';
 import '../theme/app_theme.dart';
@@ -263,6 +264,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (events != null) {
       _shareSub = events.listen(_handleShareResult);
     }
+    // Uygulama içi değerlendirme: soğuk açılışta Kasa ekranı nötr an sayılır
+    // (mimar kararı) — başka HİÇBİR akışın ortasında tetiklenmez. Post-frame:
+    // ilk çizim bitmeden platform diyaloğu açılmaya çalışılmasın.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(ReviewService.maybeRequestReview()),
+    );
   }
 
   @override
@@ -608,6 +615,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // kez gösterilir — tekil kayıtlardaki damga [AddProductScreen] içinde.
     if (savedCount > 0 && mounted) {
       await showSealStampOverlay(context);
+      unawaited(ReviewService.recordProductsSaved(savedCount));
     }
 
     if (!mounted) return;
