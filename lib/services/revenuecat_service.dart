@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart'
     show MissingPluginException, PlatformException;
@@ -10,6 +12,25 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 /// koduna gömülmesi tasarım gereğidir; satın alma doğrulaması sunucu
 /// tarafında Play service account ile yapılır.
 const String _revenueCatAndroidApiKey = 'goog_rTPHWinqJMxsIldOIyjqzvQttuj';
+
+/// RevenueCat iOS genel (public) SDK anahtarı.
+///
+/// RevenueCat panelindeki "Mühür (App Store)" uygulamasının public SDK
+/// anahtarı (28 Ağu 2026'da bağlandı). Android anahtarı gibi sır değildir;
+/// doğrulama sunucu tarafında App Store in-app purchase key + app-specific
+/// shared secret ile yapılır (ikisi de yalnız RevenueCat panelinde durur).
+const String _revenueCatAppleApiKey = 'appl_WnrRHEaCrZNMaCTmmgPRPYoXXIc';
+
+/// Çalışılan platformun public SDK anahtarı — tek karar noktası
+/// (Takiply'deki `revenue_cat_config.dart` deseniyle aynı).
+///
+/// Birim test ortamı (macOS host) ve Android, Android anahtarına düşer;
+/// yalnız gerçek iOS çalıştırması Apple anahtarını alır. `kIsWeb` koruması
+/// web derlemesinde `Platform.isIOS`'un fırlatmasını engeller.
+String get _revenueCatApiKey {
+  if (!kIsWeb && Platform.isIOS) return _revenueCatAppleApiKey;
+  return _revenueCatAndroidApiKey;
+}
 
 /// `default` offering'in aylık/yıllık paketleri (bkz. [RevenueCatService.getOfferings]).
 ///
@@ -76,7 +97,7 @@ class RevenueCatService {
   /// burası (boşluklu ve Türkçe karakterli, aynen böyle kullanılmalı).
   static const String entitlementId = 'Mühür Pro';
 
-  bool get _isConfigured => _revenueCatAndroidApiKey.isNotEmpty;
+  bool get _isConfigured => _revenueCatApiKey.isNotEmpty;
 
   /// [configure] çağrısının tamamlanma anı — [syncIdentity] SDK henüz
   /// yapılandırılmadan `Purchases.logIn` çağırmasın diye bekletilir
@@ -95,9 +116,7 @@ class RevenueCatService {
 
   Future<void> _doConfigure() async {
     try {
-      await Purchases.configure(
-        PurchasesConfiguration(_revenueCatAndroidApiKey),
-      );
+      await Purchases.configure(PurchasesConfiguration(_revenueCatApiKey));
     } catch (error, stack) {
       // Açılışı asla bloklamaz/çökertmez — Pro durumu yalnız `false`'a düşer.
       debugPrint('RevenueCatService.configure hata: $error\n$stack');
@@ -221,11 +240,19 @@ class RevenueCatService {
 
   /// [getActiveProPlan]'ın saf çözümleme çekirdeği — birim testi için ayrık.
   ///
-  /// RevenueCat sürümüne göre `productIdentifier` iki biçimde gelebilir:
-  /// `muhur_pro:monthly` (base plan eki ürün kimliğinin içinde) ya da
-  /// yalnız `muhur_pro` + ayrı `productPlanIdentifier: 'monthly'`. İkisi de
-  /// desteklenir; base plan hiçbir kaynaktan okunamazsa ya da bilinmeyen bir
-  /// değerse `planType` `null` kalır (çağıran fail-closed davranır).
+  /// RevenueCat sürümüne/mağazaya göre `productIdentifier` üç biçimde
+  /// gelebilir:
+  /// - Play: `muhur_pro:monthly` (base plan eki ürün kimliğinin içinde),
+  /// - Play: yalnız `muhur_pro` + ayrı `productPlanIdentifier: 'monthly'`,
+  /// - App Store: `com.kirpictures.muhur.pro.monthly` / `...pro.yearly`
+  ///   (base plan kavramı yok, `productPlanIdentifier` hep `null`; plan türü
+  ///   ürün kimliğinin `.monthly`/`.yearly` son ekinden okunur).
+  ///
+  /// Üçü de desteklenir; plan türü hiçbir kaynaktan okunamazsa ya da
+  /// bilinmeyen bir değerse `planType` `null` kalır (çağıran fail-closed
+  /// davranır). `oldProductId` yalnız Play plan değişikliğinde kullanılır —
+  /// App Store'da aynı abonelik grubundaki diğer ürünü satın almak StoreKit
+  /// tarafında zaten plan değişikliği sayılır, bu kimlik orada okunmaz.
   static ActiveProPlan parseActiveProPlan({
     required String productIdentifier,
     String? productPlanIdentifier,
@@ -236,13 +263,26 @@ class RevenueCatService {
         : productIdentifier;
     final basePlan =
         productPlanIdentifier ??
-        (colon >= 0 ? productIdentifier.substring(colon + 1) : null);
+        (colon >= 0
+            ? productIdentifier.substring(colon + 1)
+            : _appStorePlanSuffix(productIdentifier));
     final planType = switch (basePlan) {
       'monthly' => ProPlanType.monthly,
       'yearly' || 'annual' => ProPlanType.yearly,
       _ => null,
     };
     return ActiveProPlan(planType: planType, oldProductId: oldProductId);
+  }
+
+  /// App Store ürün kimliğinin (`com.kirpictures.muhur.pro.monthly` gibi)
+  /// `.monthly`/`.yearly`/`.annual` son ekini base plan adına çevirir;
+  /// eşleşme yoksa `null` (fail-closed). Nokta İÇEREN kimlik şartı,
+  /// Play'in eksiz `muhur_pro` kimliğinin yanlışlıkla eşleşmesini önler.
+  static String? _appStorePlanSuffix(String productIdentifier) {
+    if (productIdentifier.endsWith('.monthly')) return 'monthly';
+    if (productIdentifier.endsWith('.yearly')) return 'yearly';
+    if (productIdentifier.endsWith('.annual')) return 'annual';
+    return null;
   }
 
   /// `default` offering'in aylık/yıllık paketlerini döner. Offering

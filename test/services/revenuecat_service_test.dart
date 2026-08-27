@@ -190,6 +190,38 @@ void main() {
       expect(plan.planType, isNull);
       expect(plan.oldProductId, 'muhur_pro');
     });
+
+    test('App Store kimliği: com.kirpictures.muhur.pro.monthly → aylık', () {
+      final plan = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'com.kirpictures.muhur.pro.monthly',
+      );
+      expect(plan.planType, ProPlanType.monthly);
+      expect(plan.oldProductId, 'com.kirpictures.muhur.pro.monthly');
+    });
+
+    test('App Store kimliği: com.kirpictures.muhur.pro.yearly → yıllık', () {
+      final plan = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'com.kirpictures.muhur.pro.yearly',
+      );
+      expect(plan.planType, ProPlanType.yearly);
+      expect(plan.oldProductId, 'com.kirpictures.muhur.pro.yearly');
+    });
+
+    test('App Store kimliğinde ayrı productPlanIdentifier gelirse o kazanır '
+        '(kaynak önceliği değişmedi)', () {
+      final plan = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'com.kirpictures.muhur.pro.monthly',
+        productPlanIdentifier: 'yearly',
+      );
+      expect(plan.planType, ProPlanType.yearly);
+    });
+
+    test('tanınmayan App Store son eki → planType null (fail-closed)', () {
+      final plan = RevenueCatService.parseActiveProPlan(
+        productIdentifier: 'com.kirpictures.muhur.pro.lifetime',
+      );
+      expect(plan.planType, isNull);
+    });
   });
 
   group('getActiveProPlan', () {
