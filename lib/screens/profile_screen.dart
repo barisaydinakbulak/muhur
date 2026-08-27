@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:url_launcher/url_launcher.dart' as url_launcher;
 
+import '../core/feature_flags.dart';
 import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
@@ -164,6 +165,91 @@ Future<void> _resolveGoogleAccountInUse({
 
   try {
     await authService.signInWithGoogleCredential(credential);
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).switchFailed('$e'))),
+    );
+  }
+}
+
+/// Apple'a bağlanma akışı — [connectGoogleAccount] ile AYNI yapı, yalnız
+/// Apple'a özgü metin/istisnalarla. Profil ekranındaki "Apple ile bağlan"
+/// düğmesi bunu kullanır (Guideline 4.8 — Google ile EŞİT ağırlıkta ikinci
+/// bir giriş yolu).
+Future<void> connectAppleAccount({
+  required BuildContext context,
+  required AuthService authService,
+  required ProductRepository repository,
+  required ValueChanged<bool> onBusyChanged,
+}) async {
+  onBusyChanged(true);
+  try {
+    await authService.continueWithApple();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).appleConnected)),
+    );
+  } on AppleSignInCancelledException {
+    // Kullanıcı vazgeçti — sessizce kal.
+  } on AppleAccountInUseException catch (e) {
+    await _resolveAppleAccountInUse(
+      context: context,
+      authService: authService,
+      repository: repository,
+      credential: e.credential,
+    );
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).connectFailed('$e'))),
+    );
+  } finally {
+    onBusyChanged(false);
+  }
+}
+
+/// Apple hesabı başka bir uid'e bağlıysa — [_resolveGoogleAccountInUse] ile
+/// AYNI akış, yalnız Apple'a özgü metin/servis çağrısıyla.
+Future<void> _resolveAppleAccountInUse({
+  required BuildContext context,
+  required AuthService authService,
+  required ProductRepository repository,
+  required AuthCredential credential,
+}) async {
+  var productCount = 0;
+  try {
+    productCount = (await repository.watchProducts().first).length;
+  } catch (_) {
+    // Sayım alınamazsa uyarıyı 0 ürünle de gösterebiliriz; akış durmasın.
+  }
+  if (!context.mounted) return;
+
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(AppLocalizations.of(dialogContext).appleAccountInUseTitle),
+      content: Text(
+        AppLocalizations.of(dialogContext).appleAccountInUseBody(productCount),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(AppLocalizations.of(dialogContext).cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(
+            AppLocalizations.of(dialogContext).switchToExistingAccount,
+          ),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  try {
+    await authService.signInWithAppleCredential(credential);
   } catch (e) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -370,6 +456,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   /// (bkz. dosya başındaki fonksiyon dokümantasyonu).
   Future<void> _connectGoogle() async {
     await connectGoogleAccount(
+      context: context,
+      authService: widget.authService,
+      repository: widget.repository,
+      onBusyChanged: (busy) {
+        if (mounted) setState(() => _busy = busy);
+      },
+    );
+  }
+
+  /// [_connectGoogle] ile AYNI desen, Apple için — bkz. `connectAppleAccount`
+  /// belgesi (Guideline 4.8).
+  Future<void> _connectApple() async {
+    await connectAppleAccount(
       context: context,
       authService: widget.authService,
       repository: widget.repository,
@@ -608,6 +707,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   _ConnectGoogleCard(
                     busy: busy,
                     onTap: _connectGoogle,
+                    // Guideline 4.8 — Google girişi sunulan iOS'ta Apple
+                    // girişi de EŞİT ağırlıkta sunulmalı (bkz.
+                    // `core/feature_flags.dart`). `null` verilirse kart
+                    // Apple düğmesini hiç göstermez (Android varsayılanı).
+                    onAppleTap: FeatureFlags.appleSignInEnabled
+                        ? _connectApple
+                        : null,
                     colors: colors,
                   ),
                   const SizedBox(height: 16),
@@ -1982,11 +2088,16 @@ class _SoonBadge extends StatelessWidget {
 class _ConnectGoogleCard extends StatelessWidget {
   final bool busy;
   final VoidCallback onTap;
+
+  /// `null` ise Apple düğmesi hiç oluşturulmaz (Android varsayılanı).
+  /// Verildiğinde Google'ınkiyle EŞİT ağırlıkta gösterilir (Guideline 4.8).
+  final VoidCallback? onAppleTap;
   final MuhurColors colors;
 
   const _ConnectGoogleCard({
     required this.busy,
     required this.onTap,
+    this.onAppleTap,
     required this.colors,
   });
 
@@ -2034,6 +2145,38 @@ class _ConnectGoogleCard extends StatelessWidget {
               ),
             ),
           ),
+          if (onAppleTap != null) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: busy ? null : onAppleTap,
+                icon: busy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      )
+                    : const Icon(
+                        PhosphorIconsFill.appleLogo,
+                        size: 20,
+                        color: Colors.white,
+                      ),
+                label: Text(AppLocalizations.of(context).connectWithApple),
+                // Apple'ın sabit "siyah düğme" kuralı — tema/palet token'ı
+                // DEĞİL, her iki temada da aynı görünür.
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.black,
+                  foregroundColor: Colors.white,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

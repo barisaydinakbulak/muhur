@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../core/feature_flags.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
@@ -107,6 +109,78 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     }
   }
 
+  Future<void> _continueWithApple() async {
+    setState(() => _busy = true);
+    try {
+      await widget.authService.continueWithApple();
+      // Başarılıysa authStateChanges akışı üst widget'ı otomatik yönlendirir.
+    } on AppleSignInCancelledException {
+      // Kullanıcı vazgeçti — sessizce kal.
+    } on AppleAccountInUseException catch (e) {
+      // Bu Apple hesabına bağlı bir kasa zaten var — Google'daki
+      // [_switchToExistingVault] ile AYNI karar akışı.
+      await _switchToExistingAppleVault(e);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).appleSignInFailed('$e')),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _switchToExistingAppleVault(AppleAccountInUseException e) async {
+    var guestCount = 0;
+    final uid = widget.authService.currentUser?.uid;
+    final counter = widget.countProductsForUid;
+    if (uid != null && counter != null) {
+      try {
+        guestCount = await counter(uid);
+      } catch (_) {
+        guestCount = 0; // Sayım başarısızsa geçişi engelleme.
+      }
+    }
+
+    if (guestCount > 0) {
+      if (!mounted) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(AppLocalizations.of(context).vaultAwaitsTitle),
+          content: Text(
+            AppLocalizations.of(context).appleVaultAwaitsBody(guestCount),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(AppLocalizations.of(context).cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(AppLocalizations.of(context).switchToMyVault),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+
+    try {
+      await widget.authService.signInWithAppleCredential(e.credential);
+      // Başarılıysa authStateChanges üst widget'ı kasaya yönlendirir.
+    } catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).vaultSwitchFailed('$err')),
+        ),
+      );
+    }
+  }
+
   Future<void> _continueAnonymously() async {
     setState(() => _busy = true);
     try {
@@ -198,6 +272,61 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         ),
                       ),
                     ),
+                    // Apple ile Giriş: yalnız iOS/macOS'ta görünür (App Store
+                    // Guideline 4.8 — üçüncü taraf giriş sunan iOS
+                    // uygulaması Apple girişini de EŞİT ağırlıkta sunmalı,
+                    // bkz. `core/feature_flags.dart`). Renkler Apple'ın
+                    // sabit "siyah düğme" kuralı gereği SABİT (tema/palet
+                    // token'ı DEĞİL) — aydınlık/karanlık her iki temada da
+                    // aynı görünür, kartın kendisi bağlamdan ayrışır.
+                    if (FeatureFlags.appleSignInEnabled) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          const Expanded(child: Divider()),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            child: Text(
+                              l10n.orDivider,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: colors.sectionLabel,
+                              ),
+                            ),
+                          ),
+                          const Expanded(child: Divider()),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: _busy ? null : _continueWithApple,
+                          icon: _busy
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : const Icon(
+                                  PhosphorIconsFill.appleLogo,
+                                  size: 22,
+                                  color: Colors.white,
+                                ),
+                          label: Text(l10n.continueWithApple),
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            backgroundColor: Colors.black,
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: _busy ? null : _continueAnonymously,

@@ -218,6 +218,30 @@ abstract class AppLocalizations {
   /// **'Bu Google hesabına bağlı bir kasa zaten var. Ona geçersen şu anki misafir kasandaki {count} ürün bu hesaba taşınmaz.'**
   String vaultAwaitsBody(int count);
 
+  /// No description provided for @orDivider.
+  ///
+  /// In tr, this message translates to:
+  /// **'veya'**
+  String get orDivider;
+
+  /// No description provided for @continueWithApple.
+  ///
+  /// In tr, this message translates to:
+  /// **'Apple ile devam et'**
+  String get continueWithApple;
+
+  /// No description provided for @appleSignInFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Apple ile giriş yapılamadı: {error}'**
+  String appleSignInFailed(String error);
+
+  /// No description provided for @appleVaultAwaitsBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu Apple hesabına bağlı bir kasa zaten var. Ona geçersen şu anki misafir kasandaki {count} ürün bu hesaba taşınmaz.'**
+  String appleVaultAwaitsBody(int count);
+
   /// No description provided for @switchToMyVault.
   ///
   /// In tr, this message translates to:
@@ -596,6 +620,12 @@ abstract class AppLocalizations {
   /// **'Google hesabınıza bağlandı'**
   String get googleConnected;
 
+  /// No description provided for @appleConnected.
+  ///
+  /// In tr, this message translates to:
+  /// **'Apple hesabınıza bağlandı'**
+  String get appleConnected;
+
   /// No description provided for @connectFailed.
   ///
   /// In tr, this message translates to:
@@ -613,6 +643,18 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Bu Google hesabı başka bir kasaya bağlı. Mevcut Google hesabındaki kasana geçersen, bu cihazdaki {count} ürünlük anonim kasaya bir daha erişemezsin.'**
   String accountInUseBody(int count);
+
+  /// No description provided for @appleAccountInUseTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu Apple hesabı zaten kullanımda'**
+  String get appleAccountInUseTitle;
+
+  /// No description provided for @appleAccountInUseBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu Apple hesabı başka bir kasaya bağlı. Mevcut Apple hesabındaki kasana geçersen, bu cihazdaki {count} ürünlük anonim kasaya bir daha erişemezsin.'**
+  String appleAccountInUseBody(int count);
 
   /// No description provided for @switchToExistingAccount.
   ///
@@ -709,6 +751,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Google ile bağlan'**
   String get connectWithGoogle;
+
+  /// No description provided for @connectWithApple.
+  ///
+  /// In tr, this message translates to:
+  /// **'Apple ile bağlan'**
+  String get connectWithApple;
 
   /// No description provided for @deleteAccountMenuTitle.
   ///

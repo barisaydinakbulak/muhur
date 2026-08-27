@@ -75,6 +75,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get orDivider => 'or';
+
+  @override
+  String get continueWithApple => 'Continue with Apple';
+
+  @override
+  String appleSignInFailed(String error) {
+    return 'Couldn\'t sign in with Apple: $error';
+  }
+
+  @override
+  String appleVaultAwaitsBody(int count) {
+    return 'A vault is already linked to this Apple account. If you switch to it, the $count products in your current guest vault won\'t move over.';
+  }
+
+  @override
   String get switchToMyVault => 'Switch to my vault';
 
   @override
@@ -364,6 +380,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get googleConnected => 'Connected to your Google account';
 
   @override
+  String get appleConnected => 'Connected to your Apple account';
+
+  @override
   String connectFailed(String error) {
     return 'Couldn\'t connect: $error';
   }
@@ -374,6 +393,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String accountInUseBody(int count) {
     return 'This Google account is already linked to another vault. If you switch to it, you\'ll lose access to the $count products in this device\'s guest vault.';
+  }
+
+  @override
+  String get appleAccountInUseTitle => 'This Apple account is already in use';
+
+  @override
+  String appleAccountInUseBody(int count) {
+    return 'This Apple account is already linked to another vault. If you switch to it, you\'ll lose access to the $count products in this device\'s guest vault.';
   }
 
   @override
@@ -430,6 +457,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get connectWithGoogle => 'Connect with Google';
+
+  @override
+  String get connectWithApple => 'Connect with Apple';
 
   @override
   String get deleteAccountMenuTitle => 'Delete account';

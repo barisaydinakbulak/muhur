@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Apple ile Giriş (App Store Guideline 4.8) — firebase_auth'un iOS'taki
+	     native ASAuthorizationController akışı bu entitlement olmadan çalışmaz.
+	     App ID (com.kirpictures.muhur) üzerinde "Sign in with Apple" yetkisi
+	     Apple Developer portalında da AÇIK olmalı; değilse Xcode imzalama
+	     adımı reddeder (bkz. kardeş proje Takiply'deki 2026-08-25 tecrübesi). -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+</dict>
+</plist>

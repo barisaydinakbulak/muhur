@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+import 'package:muhur/core/feature_flags.dart';
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/models/product.dart';
 import 'package:muhur/screens/profile_screen.dart';
@@ -135,6 +136,8 @@ void main() {
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, null);
+    debugDefaultTargetPlatformOverride = null;
+    FeatureFlags.debugAppleSignInOverride = null;
   });
 
   testWidgets('anonim kullanıcı: misafir metni + bağlan kartı + çıkış yap', (
@@ -172,9 +175,66 @@ void main() {
     // "Mühür Pro") ağaçtan düşürebileceği için bu kontroller EN SONA alındı.
     await tester.scrollUntilVisible(find.text('Google ile bağlan'), 300);
     expect(find.text('Google ile bağlan'), findsOneWidget);
+    // appleSignInEnabled varsayılan test platformunda (Android) KAPALI —
+    // bkz. `core/feature_flags.dart`.
+    expect(find.text('Apple ile bağlan'), findsNothing);
     await tester.scrollUntilVisible(find.text('Çıkış yap'), 300);
     expect(find.text('Çıkış yap'), findsOneWidget);
   });
+
+  testWidgets(
+    'appleSignInEnabled AÇIKKEN anonim kullanıcıda "Apple ile bağlan" '
+    'Google ile EŞİT ağırlıkta görünür ve connectAppleAccount\'ı tetikler',
+    (tester) async {
+      FeatureFlags.debugAppleSignInOverride = true;
+      var appleCalled = false;
+      final service = AuthService(
+        getCurrentUser: () =>
+            const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+        watchAuthState: () =>
+            Stream.value(const AuthUserInfo(uid: 'anon-1', isAnonymous: true)),
+        appleSignInOrLink: () async {
+          appleCalled = true;
+          throw AppleSignInCancelledException();
+        },
+      );
+      final ingestService = _FakeIngestAliasService();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: AppTheme.light,
+          home: ProfileScreen(
+            authService: service,
+            ingestAliasService: ingestService,
+            repository: _FakeRepository([]),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      await tester.scrollUntilVisible(find.text('Google ile bağlan'), 300);
+      expect(find.text('Google ile bağlan'), findsOneWidget);
+      expect(find.text('Apple ile bağlan'), findsOneWidget);
+
+      // "Apple ile bağlan" Google düğmesinin hemen altında — cache extent
+      // içinde kurulmuş olabilir ama hit-test edilebilir görünürlük için
+      // ayrıca ekrana getirilmesi gerekiyor (bkz. dosya başındaki
+      // `_scrollToDeleteAccountRow` ile aynı gerekçe).
+      await tester.scrollUntilVisible(find.text('Apple ile bağlan'), 300);
+      await tester.ensureVisible(find.text('Apple ile bağlan'));
+      await tester.pump();
+
+      await tester.tap(find.text('Apple ile bağlan'));
+      await tester.pumpAndSettle();
+
+      expect(appleCalled, isTrue);
+      // İptal sessizce yutulur — hata snackbar'ı gösterilmez.
+      expect(find.byType(SnackBar), findsNothing);
+    },
+  );
 
   testWidgets(
     'anonim kullanıcı: "E-posta ile ekle" yerine bağlanma yönlendirmesi '

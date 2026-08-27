@@ -9,6 +9,8 @@ AuthService fakeAuthService({AuthUserInfo? user}) {
     watchAuthState: () => Stream<AuthUserInfo?>.value(user),
     obtainGoogleCredential: () =>
         throw UnimplementedError('fakeAuthService: Google akışı sahte değil'),
+    appleSignInOrLink: () =>
+        throw UnimplementedError('fakeAuthService: Apple akışı sahte değil'),
     signOutGoogle: () async {},
   );
 }

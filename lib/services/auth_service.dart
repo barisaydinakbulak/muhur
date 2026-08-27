@@ -17,6 +17,19 @@ class GoogleAccountInUseException implements Exception {
   const GoogleAccountInUseException(this.credential);
 }
 
+/// Kullanıcı Apple giriş panelini iptal ettiğinde fırlatılır — hata değil,
+/// akış kontrolü. [GoogleSignInCancelledException] ile aynı rol.
+class AppleSignInCancelledException implements Exception {}
+
+/// Apple hesabı zaten başka bir uid'e bağlıyken bağlama denendiğinde
+/// fırlatılır — [GoogleAccountInUseException] ile aynı rol. Çağıran taraf
+/// [AuthService.signInWithAppleCredential] ile mevcut Apple hesabındaki
+/// kasaya geçebilir (anonim kullanıcının o ana kadarki verileri kaybolur).
+class AppleAccountInUseException implements Exception {
+  final AuthCredential credential;
+  const AppleAccountInUseException(this.credential);
+}
+
 /// Ekranların ihtiyaç duyduğu minimal kullanıcı bilgisi — gerçek [User]
 /// nesnesini servis sınırının dışında tutar; böylece [AuthService]'in
 /// dallanma mantığı gerçek Firebase'e dokunmadan sahte fonksiyonlarla test
@@ -97,6 +110,45 @@ Future<AuthUserInfo> _realLinkOrSignIn(AuthCredential credential) async {
   }
 }
 
+/// Apple hesap panelini açar; oturum yoksa doğrudan Apple ile giriş yapar,
+/// anonim oturum varsa mevcut hesaba bağlar (link) — [_realLinkOrSignIn] ile
+/// AYNI karar mantığı (giriş var mı / anonim mi). FARK: Firebase'in
+/// `signInWithProvider`/`linkWithProvider` çağrısı OAuth değişimini TEK
+/// adımda yapar — `google_sign_in`'deki gibi ayrı bir "hesap seçici" adımı
+/// yok, dolayısıyla Google'daki "credential elde et" + "bağla/giriş yap"
+/// ikilisi burada ayrı iki enjekte edilebilir fonksiyona BÖLÜNEMEZ; tek
+/// fonksiyon olarak enjekte edilir (bkz. [AuthService] alanı
+/// `_appleSignInOrLink`). Ayrı bir `sign_in_with_apple` paketi GEREKMEZ —
+/// Firebase'in yerel `AppleAuthProvider` akışı yeterli (iOS'ta native Apple
+/// paneli, App Store Guideline 4.8 şartını karşılar).
+Future<AuthUserInfo> _realAppleSignInOrLink() async {
+  final provider = AppleAuthProvider()
+    ..addScope('email')
+    ..addScope('name');
+  final current = FirebaseAuth.instance.currentUser;
+  try {
+    final result = current == null
+        ? await FirebaseAuth.instance.signInWithProvider(provider)
+        : await current.linkWithProvider(provider);
+    return _toInfo(result.user)!;
+  } on FirebaseAuthException catch (e) {
+    if (e.code == 'credential-already-in-use') {
+      final cred = e.credential;
+      if (cred == null) rethrow;
+      throw AppleAccountInUseException(cred);
+    }
+    const cancelCodes = {
+      'canceled',
+      'web-context-canceled',
+      'popup-closed-by-user',
+    };
+    if (cancelCodes.contains(e.code)) {
+      throw AppleSignInCancelledException();
+    }
+    rethrow;
+  }
+}
+
 /// Sunucudaki `deleteAccount` callable'ını çağırır (Storage + Firestore +
 /// Auth kaydını siler — bkz. functions/src/deleteAccount.ts). Fonksiyon
 /// hangi uid'i sileceğine YALNIZ kendi `request.auth.uid`'inden karar verir;
@@ -121,6 +173,7 @@ class AuthService {
 
   final Future<AuthCredential> Function() _obtainGoogleCredential;
   final Future<AuthUserInfo> Function(AuthCredential) _linkOrSignIn;
+  final Future<AuthUserInfo> Function() _appleSignInOrLink;
   final Future<AuthUserInfo> Function(AuthCredential) _signInWithCredential;
   final Future<void> Function() _signOutGoogle;
   final AuthUserInfo? Function()? _getCurrentUser;
@@ -156,6 +209,7 @@ class AuthService {
     FirebaseAuth? auth,
     Future<AuthCredential> Function()? obtainGoogleCredential,
     Future<AuthUserInfo> Function(AuthCredential)? linkOrSignIn,
+    Future<AuthUserInfo> Function()? appleSignInOrLink,
     Future<AuthUserInfo> Function(AuthCredential)? signInWithCredential,
     Future<void> Function()? signOutGoogle,
     AuthUserInfo? Function()? getCurrentUser,
@@ -165,6 +219,7 @@ class AuthService {
        _obtainGoogleCredential =
            obtainGoogleCredential ?? _realObtainGoogleCredential,
        _linkOrSignIn = linkOrSignIn ?? _realLinkOrSignIn,
+       _appleSignInOrLink = appleSignInOrLink ?? _realAppleSignInOrLink,
        _signInWithCredential =
            signInWithCredential ??
            ((credential) async {
@@ -218,6 +273,27 @@ class AuthService {
       final fresh = await _obtainGoogleCredential();
       return _signInWithCredential(fresh);
     }
+  }
+
+  /// Apple hesap panelini açar; oturum yoksa doğrudan giriş yapar, anonim
+  /// oturumda ise mevcut hesaba bağlar — [continueWithGoogle] ile AYNI karar
+  /// mantığı (bkz. [_realAppleSignInOrLink] belgesi: farkı tek enjekte
+  /// edilebilir fonksiyon olması). Kullanıcı paneli iptal ederse
+  /// [AppleSignInCancelledException], Apple hesabı başka bir uid'e bağlıysa
+  /// [AppleAccountInUseException] fırlatır.
+  Future<AuthUserInfo> continueWithApple() => _appleSignInOrLink();
+
+  /// [AppleAccountInUseException] sonrası kullanıcı "mevcut hesaba geç"
+  /// derse çağrılır. Anonim kullanıcının o ana kadarki verileri kaybolur.
+  ///
+  /// [signInWithGoogleCredential]'ın aksine credential tükenmişse (ör.
+  /// `invalid-credential`) YENİDEN DENEME yapılmaz: Apple'ın
+  /// `signInWithProvider` akışı, Google'daki gibi "hesap seçiciyi aç, taze
+  /// credential al" adımını ayrı sunmuyor (bkz. [_realAppleSignInOrLink]) —
+  /// tükenirse çağıran taraf kullanıcıya "Apple ile devam et"i yeniden
+  /// başlatmasını söylemeli.
+  Future<AuthUserInfo> signInWithAppleCredential(AuthCredential credential) {
+    return _signInWithCredential(credential);
   }
 
   /// "Şimdilik atla" — anonim oturumla devam eder.

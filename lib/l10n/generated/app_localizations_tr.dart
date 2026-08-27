@@ -75,6 +75,22 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get orDivider => 'veya';
+
+  @override
+  String get continueWithApple => 'Apple ile devam et';
+
+  @override
+  String appleSignInFailed(String error) {
+    return 'Apple ile giriş yapılamadı: $error';
+  }
+
+  @override
+  String appleVaultAwaitsBody(int count) {
+    return 'Bu Apple hesabına bağlı bir kasa zaten var. Ona geçersen şu anki misafir kasandaki $count ürün bu hesaba taşınmaz.';
+  }
+
+  @override
   String get switchToMyVault => 'Kasama geç';
 
   @override
@@ -363,6 +379,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get googleConnected => 'Google hesabınıza bağlandı';
 
   @override
+  String get appleConnected => 'Apple hesabınıza bağlandı';
+
+  @override
   String connectFailed(String error) {
     return 'Bağlanılamadı: $error';
   }
@@ -373,6 +392,14 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String accountInUseBody(int count) {
     return 'Bu Google hesabı başka bir kasaya bağlı. Mevcut Google hesabındaki kasana geçersen, bu cihazdaki $count ürünlük anonim kasaya bir daha erişemezsin.';
+  }
+
+  @override
+  String get appleAccountInUseTitle => 'Bu Apple hesabı zaten kullanımda';
+
+  @override
+  String appleAccountInUseBody(int count) {
+    return 'Bu Apple hesabı başka bir kasaya bağlı. Mevcut Apple hesabındaki kasana geçersen, bu cihazdaki $count ürünlük anonim kasaya bir daha erişemezsin.';
   }
 
   @override
@@ -429,6 +456,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get connectWithGoogle => 'Google ile bağlan';
+
+  @override
+  String get connectWithApple => 'Apple ile bağlan';
 
   @override
   String get deleteAccountMenuTitle => 'Hesabı sil';
