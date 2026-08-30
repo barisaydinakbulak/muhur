@@ -311,6 +311,7 @@
   "planYearly": "Yıllık",
   "upgradeToProButton": "Pro'ya geç",
   "cancelAnytimeNote": "İstediğin an iptal · Google Play üzerinden",
+  "cancelAnytimeNoteIos": "İstediğin an iptal · Apple hesabından yönet",
   "restorePurchasesAction": "Satın alımları geri yükle",
   "proPurchaseSuccessSnackbar": "Mühür Pro etkinleştirildi",
   "proPurchaseErrorSnackbar": "Satın alma tamamlanamadı, tekrar dene",

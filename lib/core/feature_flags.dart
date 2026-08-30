@@ -28,4 +28,25 @@ class FeatureFlags {
   /// bayrak durumuyla çalışır.
   @visibleForTesting
   static bool? debugAppleSignInOverride;
+
+  /// Pro ödeme notunda hangi mağazadan bahsedileceği (App Store vs Google
+  /// Play).
+  ///
+  /// MAĞAZA RET SEBEBİ: Apple, iOS'ta çalışırken rakip bir ödeme mağazasına
+  /// ("Google Play üzerinden") atıf yapan metni reddediyor. Android'de
+  /// gerçek tahsilat kanalı Google Play olduğundan o metin DEĞİŞMEDİ; iOS/
+  /// macOS için ayrı bir metin (`...Ios` anahtarı) kullanılır.
+  ///
+  /// `flutter test` ortamında `defaultTargetPlatform` her zaman `android`
+  /// döner (FLUTTER_TEST) — iOS yolunu sınayan testler
+  /// [debugApplePlatformOverride] ya da `debugDefaultTargetPlatformOverride`
+  /// kullanır.
+  static bool get isApplePlatform =>
+      debugApplePlatformOverride ??
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.macOS);
+
+  /// YALNIZ TESTLER İÇİN — bkz. [debugAppleSignInOverride] deseni.
+  @visibleForTesting
+  static bool? debugApplePlatformOverride;
 }

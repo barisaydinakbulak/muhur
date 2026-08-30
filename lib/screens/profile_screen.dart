@@ -34,6 +34,13 @@ final Uri playSubscriptionsUri = Uri.parse(
   'https://play.google.com/store/account/subscriptions?package=com.kirpictures.muhur',
 );
 
+/// Apple'ın "Abonelikleri Yönet" sayfası (App Store) — iOS/macOS'ta
+/// [openPlaySubscriptions] bu adresi açar. Play'in aksine ürün/paket ID'si
+/// gerekmez, Apple ID'ye bağlı tüm abonelikleri listeler.
+final Uri appStoreSubscriptionsUri = Uri.parse(
+  'https://apps.apple.com/account/subscriptions',
+);
+
 /// Harici link açmanın varsayılan uygulaması (aynı desen:
 /// `service_directory_screen.dart`) — testlerde yerine sahte enjekte edilir.
 Future<bool> defaultOpenExternalLink(Uri uri) {
@@ -43,15 +50,22 @@ Future<bool> defaultOpenExternalLink(Uri uri) {
   );
 }
 
-/// Play Abonelikleri sayfasını dış uygulamada açar — Profil'deki "Yönet"
+/// Mağaza Abonelikleri sayfasını dış uygulamada açar — Profil'deki "Yönet"
 /// satırı ile paywall'daki (`pro_screen.dart`) "Yönet" butonunun ORTAK
 /// mekanizması; kod tekrarı yapılmaz. Açılamazsa sessiz kalır (kullanıcı
 /// tekrar dener). [launch] testler için enjekte edilebilir.
+///
+/// PLATFORM KURALI: iOS/macOS'ta gerçek abonelik App Store üzerinden
+/// alındığı için [appStoreSubscriptionsUri] açılır — Play sayfasını açmak
+/// iOS kullanıcısını yanlış (ve işe yaramaz) bir adrese gönderirdi.
 Future<void> openPlaySubscriptions({
   Future<bool> Function(Uri uri)? launch,
 }) async {
+  final uri = FeatureFlags.isApplePlatform
+      ? appStoreSubscriptionsUri
+      : playSubscriptionsUri;
   try {
-    await (launch ?? defaultOpenExternalLink)(playSubscriptionsUri);
+    await (launch ?? defaultOpenExternalLink)(uri);
   } catch (_) {
     // Harici uygulama açılamazsa sessiz kal — kullanıcı tekrar dener.
   }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:purchases_flutter/purchases_flutter.dart' show Package;
 
+import '../core/feature_flags.dart';
 import '../data/product_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../services/analytics_service.dart';
@@ -488,7 +489,11 @@ class _ProScreenState extends State<ProScreen> {
   /// Pro durumlarında (tür bilinmiyor/yüklenmedi) not gösterilmez.
   String? _primaryNoteText(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    if (!_isProAtOpen) return l10n.cancelAnytimeNote;
+    if (!_isProAtOpen) {
+      return FeatureFlags.isApplePlatform
+          ? l10n.cancelAnytimeNoteIos
+          : l10n.cancelAnytimeNote;
+    }
     if (_showSwitchToYearly) return l10n.proSwitchProrationNote;
     if (_activePlan?.planType == ProPlanType.yearly) {
       return l10n.proYearlyTopPlanNote;

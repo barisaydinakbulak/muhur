@@ -1568,6 +1568,12 @@ abstract class AppLocalizations {
   /// **'İstediğin an iptal · Google Play üzerinden'**
   String get cancelAnytimeNote;
 
+  /// No description provided for @cancelAnytimeNoteIos.
+  ///
+  /// In tr, this message translates to:
+  /// **'İstediğin an iptal · Apple hesabından yönet'**
+  String get cancelAnytimeNoteIos;
+
   /// No description provided for @restorePurchasesAction.
   ///
   /// In tr, this message translates to:

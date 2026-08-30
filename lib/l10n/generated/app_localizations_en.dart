@@ -924,6 +924,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelAnytimeNote => 'Cancel anytime · via Google Play';
 
   @override
+  String get cancelAnytimeNoteIos =>
+      'Cancel anytime · manage in your Apple account';
+
+  @override
   String get restorePurchasesAction => 'Restore purchases';
 
   @override

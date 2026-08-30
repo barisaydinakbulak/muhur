@@ -924,6 +924,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cancelAnytimeNote => 'İstediğin an iptal · Google Play üzerinden';
 
   @override
+  String get cancelAnytimeNoteIos =>
+      'İstediğin an iptal · Apple hesabından yönet';
+
+  @override
   String get restorePurchasesAction => 'Satın alımları geri yükle';
 
   @override

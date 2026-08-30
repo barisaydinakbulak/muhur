@@ -1285,4 +1285,43 @@ void main() {
       }
     });
   });
+
+  group('openPlaySubscriptions (mağaza reddi, 2026-08-30)', () {
+    // Apple, iOS'ta rakip mağazaya (Google Play) yönlendiren uygulamayı
+    // reddedebilir — "Yönet" iOS/macOS'ta App Store Abonelikleri sayfasını,
+    // Android'de (gerçek tahsilat kanalı hâlâ Play) Play sayfasını açmalı.
+    test('iOS ve macOS: App Store Abonelikleri adresini açar', () async {
+      for (final p in [TargetPlatform.iOS, TargetPlatform.macOS]) {
+        debugDefaultTargetPlatformOverride = p;
+        try {
+          Uri? opened;
+          await openPlaySubscriptions(
+            launch: (uri) async {
+              opened = uri;
+              return true;
+            },
+          );
+          expect(opened, appStoreSubscriptionsUri, reason: '$p');
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      }
+    });
+
+    test('Android: Play Abonelikleri adresini açar', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        Uri? opened;
+        await openPlaySubscriptions(
+          launch: (uri) async {
+            opened = uri;
+            return true;
+          },
+        );
+        expect(opened, playSubscriptionsUri);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  });
 }

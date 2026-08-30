@@ -311,6 +311,7 @@
   "planYearly": "Yearly",
   "upgradeToProButton": "Upgrade to Pro",
   "cancelAnytimeNote": "Cancel anytime · via Google Play",
+  "cancelAnytimeNoteIos": "Cancel anytime · manage in your Apple account",
   "restorePurchasesAction": "Restore purchases",
   "proPurchaseSuccessSnackbar": "Mühür Pro is now active",
   "proPurchaseErrorSnackbar": "Purchase couldn't be completed, try again",
