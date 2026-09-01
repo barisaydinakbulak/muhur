@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:muhur/core/feature_flags.dart';
 import 'package:muhur/data/product_repository.dart';
 import 'package:muhur/l10n/generated/app_localizations.dart';
 import 'package:muhur/models/product.dart';
@@ -52,10 +53,15 @@ class _CredentialFake extends AuthCredential {
 }
 
 void main() {
+  tearDown(() {
+    FeatureFlags.debugAppleSignInOverride = null;
+  });
+
   group('Kasa ekranındaki misafir şeridi — "Giriş yap" butonu', () {
     testWidgets(
-      'DOĞRUDAN Google giriş akışını başlatır (Profil sekmesine geçmez) — '
-      'bkz. saha bildirimi: eskiden yalnız sekme değiştiriyordu',
+      'seçim sayfasını açar (Profil sekmesine geçmez), Google seçilince '
+      'DOĞRUDAN o giriş akışını başlatır — bkz. saha bildirimi: eskiden '
+      'yalnız sekme değiştiriyordu',
       (tester) async {
         var linkCalled = false;
         final service = AuthService(
@@ -94,6 +100,13 @@ void main() {
           findsOneWidget,
         );
         await tester.tap(find.byKey(const Key('guestBannerSignInButton')));
+        await tester.pumpAndSettle();
+
+        // Seçim sayfası açıldı, giriş henüz BAŞLAMADI.
+        expect(linkCalled, isFalse);
+        expect(find.text('Google ile bağlan'), findsOneWidget);
+
+        await tester.tap(find.text('Google ile bağlan'));
         // pumpAndSettle kullanılmıyor: buton meşgulken gösterilen
         // CircularProgressIndicator süresiz döner (bkz. profile_screen_test.dart
         // içindeki aynı gerekçe).
@@ -108,6 +121,53 @@ void main() {
           find.textContaining('Google hesabınıza bağlandı'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'appleSignInEnabled AÇIKKEN seçim sayfası Apple\'ı da Google ile EŞİT '
+      'ağırlıkta sunar — saha bulgusu (2026-08-31): eskiden bu buton '
+      'DOĞRUDAN Google\'a gidiyordu, Apple hiç sunulmuyordu (Guideline 4.8 '
+      'ihlali riski)',
+      (tester) async {
+        FeatureFlags.debugAppleSignInOverride = true;
+        var appleCalled = false;
+        final service = AuthService(
+          getCurrentUser: () =>
+              const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+          watchAuthState: () => Stream.value(
+            const AuthUserInfo(uid: 'anon-1', isAnonymous: true),
+          ),
+          appleSignInOrLink: () async {
+            appleCalled = true;
+            throw AppleSignInCancelledException();
+          },
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('tr'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: HomeScreen(
+              repository: const _EmptyRepository(),
+              uid: 'anon-1',
+              authService: service,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        await tester.tap(find.byKey(const Key('guestBannerSignInButton')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Google ile bağlan'), findsOneWidget);
+        expect(find.text('Apple ile bağlan'), findsOneWidget);
+
+        await tester.tap(find.text('Apple ile bağlan'));
+        await tester.pump();
+
+        expect(appleCalled, isTrue);
       },
     );
   });

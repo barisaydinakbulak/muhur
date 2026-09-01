@@ -272,6 +272,65 @@ Future<void> _resolveAppleAccountInUse({
   }
 }
 
+/// Kasa sekmesindeki misafir şeridinin ("Giriş yap", bkz.
+/// `widgets/guest_banner.dart`) açtığı seçim sayfası — Google VE (varsa)
+/// Apple'ı EŞİT ağırlıkta gösterir (Guideline 4.8). Şerit tek bir küçük
+/// düğmeye yer açacak kadar dar (bkz. `guest_banner.dart` düzen notu); eskiden
+/// bu düğme doğrudan [connectGoogleAccount]'ı çağırıp Apple'ı hiç sunmuyordu
+/// (saha bulgusu, 2026-08-31) — artık Profil sekmesindeki
+/// [_ConnectGoogleCard] ile AYNI iki düğmeyi bir alt sayfada gösterir.
+Future<void> showSignInOptionsSheet({
+  required BuildContext context,
+  required AuthService authService,
+  required ProductRepository repository,
+}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (sheetContext) {
+      var busy = false;
+      return StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          Future<void> run(
+            Future<void> Function({
+              required BuildContext context,
+              required AuthService authService,
+              required ProductRepository repository,
+              required ValueChanged<bool> onBusyChanged,
+            })
+            action,
+          ) async {
+            await action(
+              context: context,
+              authService: authService,
+              repository: repository,
+              onBusyChanged: (value) => setSheetState(() => busy = value),
+            );
+            if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+          }
+
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              20 + MediaQuery.of(sheetContext).viewInsets.bottom,
+            ),
+            child: _ConnectGoogleCard(
+              busy: busy,
+              onTap: () => run(connectGoogleAccount),
+              onAppleTap: FeatureFlags.appleSignInEnabled
+                  ? () => run(connectAppleAccount)
+                  : null,
+              colors: MuhurColors.of(sheetContext),
+            ),
+          );
+        },
+      );
+    },
+  );
+}
+
 /// Profil ekranı — gerçek kullanıcı bilgisi (Google'dan ad/e-posta/avatar),
 /// anonim kullanıcı için "Google ile bağlan" kartı ve her zaman "Çıkış yap".
 class ProfileScreen extends StatefulWidget {
@@ -669,6 +728,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           isPro: isPro,
                         ),
                         const SizedBox(height: 16),
+                        // Saha bulgusu (2026-08-31): bu kart eskiden sayfanın
+                        // sonuna yakındı (Pro/dışa aktarma/harcama/görünüm/dil
+                        // kartlarının ARDINDAN) — misafir kullanıcı giriş
+                        // seçeneğini görmeden sayfadan çıkıyordu. Başlığın
+                        // hemen altına, ilk görülecek eylem olarak taşındı.
+                        if (isAnonymous) ...[
+                          _ConnectGoogleCard(
+                            busy: busy,
+                            onTap: _connectGoogle,
+                            // Guideline 4.8 — Google girişi sunulan iOS'ta
+                            // Apple girişi de EŞİT ağırlıkta sunulmalı (bkz.
+                            // `core/feature_flags.dart`). `null` verilirse
+                            // kart Apple düğmesini hiç göstermez (Android
+                            // varsayılanı).
+                            onAppleTap: FeatureFlags.appleSignInEnabled
+                                ? _connectApple
+                                : null,
+                            colors: colors,
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         if (isPro)
                           _ProActiveRow(
                             colors: colors,
@@ -715,21 +795,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       colors: colors,
                       service: _ingestAliasService,
                     ),
-                  const SizedBox(height: 16),
-                ],
-                if (isAnonymous) ...[
-                  _ConnectGoogleCard(
-                    busy: busy,
-                    onTap: _connectGoogle,
-                    // Guideline 4.8 — Google girişi sunulan iOS'ta Apple
-                    // girişi de EŞİT ağırlıkta sunulmalı (bkz.
-                    // `core/feature_flags.dart`). `null` verilirse kart
-                    // Apple düğmesini hiç göstermez (Android varsayılanı).
-                    onAppleTap: FeatureFlags.appleSignInEnabled
-                        ? _connectApple
-                        : null,
-                    colors: colors,
-                  ),
                   const SizedBox(height: 16),
                 ],
                 _FeedbackEntryRow(colors: colors, onTap: _openFeedback),

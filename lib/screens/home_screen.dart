@@ -217,9 +217,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// değildir (her yeni açılışta şerit tekrar değerlendirilir).
   bool _guestBannerDismissed = false;
 
-  /// Misafir şeridindeki "Giriş yap" butonu Google akışını çalıştırırken
-  /// `true` — butonun kendi yükleniyor göstergesi için (bkz. [GuestBanner]).
-  bool _guestConnectBusy = false;
+  /// [GuestBanner]'ın kendi yükleniyor göstergesi artık ihtiyaç duymuyor —
+  /// giriş seçimi (Google/Apple) [showSignInOptionsSheet] içindeki alt
+  /// sayfada yapılıyor, o da kendi meşgul durumunu kendi yönetiyor. Şerit
+  /// hep boşta (`false`) kalır; imzayı bozmamak için parametre duruyor.
+  final bool _guestConnectBusy = false;
 
   late final ReceiptIntakeController _intakeController =
       widget.receiptIntakeController ??
@@ -702,19 +704,19 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Misafir şeridindeki "Giriş yap" butonu — Profil sekmesindeki mevcut
-  /// Google bağlama akışıyla ([connectGoogleAccount], `profile_screen.dart`)
-  /// AYNI fonksiyonu çağırır, kod tekrarı yapılmaz. Eskiden bu buton yalnız
+  /// giriş akışıyla ([showSignInOptionsSheet], `profile_screen.dart`) AYNI
+  /// seçim sayfasını açar, kod tekrarı yapılmaz. Eskiden bu buton yalnız
   /// Profil sekmesine geçiyordu (kullanıcı bildirimi: "çok saçma" — giriş
-  /// akışını başlatmadan yalnız sekme değiştiriyordu); artık şeritten
-  /// DOĞRUDAN giriş akışı başlar.
+  /// akışını başlatmadan yalnız sekme değiştiriyordu); DAHA SONRA doğrudan
+  /// Google'a bağlanacak şekilde düzeltildi ama bu kez Apple'ı hiç
+  /// sunmuyordu (saha bulgusu, 2026-08-31 — Guideline 4.8 iOS'ta Apple'ı da
+  /// eşit ağırlıkta gerektiriyor). Artık şerit her iki seçeneği birden
+  /// gösteren aynı alt sayfayı açıyor.
   Future<void> _connectGuestGoogle() async {
-    await connectGoogleAccount(
+    await showSignInOptionsSheet(
       context: context,
       authService: _authService,
       repository: widget.repository,
-      onBusyChanged: (busy) {
-        if (mounted) setState(() => _guestConnectBusy = busy);
-      },
     );
   }
 
