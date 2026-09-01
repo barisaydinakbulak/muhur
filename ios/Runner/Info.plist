@@ -72,6 +72,8 @@
 		<string>Galeriden fatura/fiş görseli seçebilmek için fotoğraflarınıza erişim gerekiyor.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
 		<string>Yetkili servis ekranında "Konumuma göre sırala" düğmesine bastığınızda, size en yakın servisleri gösterebilmek için konumunuza erişim gerekiyor.</string>
+		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+		<string>Yetkili servis ekranında "Konumuma göre sırala" düğmesine bastığınızda, size en yakın servisleri gösterebilmek için konumunuza erişim gerekiyor. Mühür arka planda ya da uygulama kapalıyken konumunuzu asla okumaz.</string>
 		<key>CFBundleURLTypes</key>
 		<array>
 			<dict>
