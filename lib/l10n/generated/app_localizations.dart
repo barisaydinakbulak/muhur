@@ -1580,6 +1580,18 @@ abstract class AppLocalizations {
   /// **'Satın alımları geri yükle'**
   String get restorePurchasesAction;
 
+  /// No description provided for @proTermsOfUseAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kullanım Şartları'**
+  String get proTermsOfUseAction;
+
+  /// No description provided for @proPrivacyPolicyAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gizlilik Politikası'**
+  String get proPrivacyPolicyAction;
+
   /// No description provided for @proPurchaseSuccessSnackbar.
   ///
   /// In tr, this message translates to:

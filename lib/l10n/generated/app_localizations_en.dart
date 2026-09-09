@@ -931,6 +931,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restorePurchasesAction => 'Restore purchases';
 
   @override
+  String get proTermsOfUseAction => 'Terms of Use';
+
+  @override
+  String get proPrivacyPolicyAction => 'Privacy Policy';
+
+  @override
   String get proPurchaseSuccessSnackbar => 'Mühür Pro is now active';
 
   @override

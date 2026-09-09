@@ -21,6 +21,7 @@ import '../services/theme_service.dart';
 import '../services/vault_export_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/avatar_initial.dart';
+import '../utils/legal_links.dart';
 import '../widgets/pro_badge.dart';
 import 'feedback_screen.dart';
 import 'pro_screen.dart';
@@ -69,29 +70,6 @@ Future<void> openPlaySubscriptions({
   } catch (_) {
     // Harici uygulama açılamazsa sessiz kal — kullanıcı tekrar dener.
   }
-}
-
-/// Yayındaki gizlilik politikası (Firebase Hosting — bkz. `hosting/`), dil
-/// bazında iki ayrı sayfa: Play Console'daki gizlilik URL'i TR sürümle AYNI
-/// (mağaza formunda tek adres var), uygulama içi bağlantı ise EFEKTİF dile
-/// göre TR/EN arasında seçim yapar — İngilizce kullanan birine Türkçe yasal
-/// metin göstermek/dinlemek kullanıcı güveni sorunu.
-final Uri _privacyPolicyUriTr = Uri.parse(
-  'https://muhur-kasa.web.app/gizlilik.html',
-);
-final Uri _privacyPolicyUriEn = Uri.parse(
-  'https://muhur-kasa.web.app/privacy.html',
-);
-
-/// Gizlilik politikası bağlantısı için EFEKTİF dil kodu: önce
-/// [LocaleService.localeNotifier] (profilden elle seçim — `null` ise "cihaz
-/// dili" demektir), o `null` ise `Localizations.localeOf(context)` üzerinden
-/// [MuhurApp]'in zaten çözdüğü dil (bkz. `main.dart` ->
-/// `localeListResolutionCallback` -> `resolveAppLocale`). Uygulama yalnız
-/// tr/en destekliyor; `tr` DIŞINDAKİ her kod İngilizce sayılır.
-String _effectivePrivacyPolicyLanguageCode(BuildContext context) {
-  return (LocaleService.localeNotifier.value ?? Localizations.localeOf(context))
-      .languageCode;
 }
 
 /// Google'a bağlanma akışı — Profil sekmesindeki "Google ile bağlan" kartı
@@ -466,10 +444,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       openPlaySubscriptions(launch: _openExternalLink);
 
   Future<void> _openPrivacyPolicy() async {
-    final languageCode = _effectivePrivacyPolicyLanguageCode(context);
-    final uri = languageCode == 'tr'
-        ? _privacyPolicyUriTr
-        : _privacyPolicyUriEn;
+    final uri = effectivePrivacyPolicyUri(context);
     try {
       await _openExternalLink(uri);
     } catch (_) {

@@ -313,6 +313,8 @@
   "cancelAnytimeNote": "İstediğin an iptal · Google Play üzerinden",
   "cancelAnytimeNoteIos": "İstediğin an iptal · Apple hesabından yönet",
   "restorePurchasesAction": "Satın alımları geri yükle",
+  "proTermsOfUseAction": "Kullanım Şartları",
+  "proPrivacyPolicyAction": "Gizlilik Politikası",
   "proPurchaseSuccessSnackbar": "Mühür Pro etkinleştirildi",
   "proPurchaseErrorSnackbar": "Satın alma tamamlanamadı, tekrar dene",
   "restoreSuccessSnackbar": "Satın alımların geri yüklendi",

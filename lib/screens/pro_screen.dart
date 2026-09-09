@@ -13,7 +13,9 @@ import '../services/auth_service.dart';
 import '../services/plan_service.dart';
 import '../services/revenuecat_service.dart';
 import '../theme/app_theme.dart';
-import 'profile_screen.dart' show connectGoogleAccount, openPlaySubscriptions;
+import '../utils/legal_links.dart';
+import 'profile_screen.dart'
+    show connectGoogleAccount, defaultOpenExternalLink, openPlaySubscriptions;
 import 'pro_unlocked_screen.dart';
 
 /// [ProScreen]'i tam ekran modal olarak açar (alttan kayarak gelir).
@@ -528,6 +530,29 @@ class _ProScreenState extends State<ProScreen> {
     }
   }
 
+  /// Guideline 3.1.2(c) — abonelik satın alma ekranında Kullanım Şartları
+  /// (Apple'ın standart EULA'sı) ve Gizlilik Politikası'na FONKSİYONEL,
+  /// tıklanabilir link zorunlu; App Store metadata'ya eklemek yetmiyor.
+  Future<void> _openTermsOfUse() async {
+    try {
+      await (widget.openExternalLink ?? defaultOpenExternalLink)(
+        termsOfUseUri,
+      );
+    } catch (_) {
+      // Tarayıcı açılamazsa sessiz kal — [_onRestorePressed] ile aynı desen.
+    }
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    try {
+      await (widget.openExternalLink ?? defaultOpenExternalLink)(
+        effectivePrivacyPolicyUri(context),
+      );
+    } catch (_) {
+      // Tarayıcı açılamazsa sessiz kal — [_onRestorePressed] ile aynı desen.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -747,6 +772,47 @@ class _ProScreenState extends State<ProScreen> {
                           decoration: TextDecoration.underline,
                         ),
                       ),
+                    ),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        TextButton(
+                          key: const Key('proTermsOfUse'),
+                          onPressed: _openTermsOfUse,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppPalette.proSubtitle,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 28),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            AppLocalizations.of(context).proTermsOfUseAction,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          key: const Key('proPrivacyPolicy'),
+                          onPressed: _openPrivacyPolicy,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppPalette.proSubtitle,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 28),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            AppLocalizations.of(
+                              context,
+                            ).proPrivacyPolicyAction,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

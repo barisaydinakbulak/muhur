@@ -931,6 +931,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get restorePurchasesAction => 'Satın alımları geri yükle';
 
   @override
+  String get proTermsOfUseAction => 'Kullanım Şartları';
+
+  @override
+  String get proPrivacyPolicyAction => 'Gizlilik Politikası';
+
+  @override
   String get proPurchaseSuccessSnackbar => 'Mühür Pro etkinleştirildi';
 
   @override

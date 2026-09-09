@@ -313,6 +313,8 @@
   "cancelAnytimeNote": "Cancel anytime · via Google Play",
   "cancelAnytimeNoteIos": "Cancel anytime · manage in your Apple account",
   "restorePurchasesAction": "Restore purchases",
+  "proTermsOfUseAction": "Terms of Use",
+  "proPrivacyPolicyAction": "Privacy Policy",
   "proPurchaseSuccessSnackbar": "Mühür Pro is now active",
   "proPurchaseErrorSnackbar": "Purchase couldn't be completed, try again",
   "restoreSuccessSnackbar": "Your purchases were restored",
